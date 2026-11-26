@@ -1,5 +1,6 @@
 <template>
-  <div class="auth-bg">
+<div v-if="theme === 'v1'" class="journal-auth"><AppHeader/><div class="journal-auth-layout"><aside class="journal-auth-story"><img src="/images/catalog-v1/auth-garage.jpg" data-media-key="shared:auth" alt="Porsche GT3 RS và xe RC trong studio ARES"/><router-link to="/" class="journal-auth-wordmark">ARES <span>/ TOYS</span><i/></router-link><h1>Trở lại với đam mê<br/>của bạn.</h1></aside><section class="journal-auth-panel"><slot/><router-link class="journal-auth-back" to="/">← Về trang chủ</router-link></section></div></div>
+  <div v-else class="auth-bg">
     <router-link to="/" class="brand">
       <img loading="lazy" decoding="async" src="/images/logo.png" alt="ARES Toys" @error="e => e.target.style.display = 'none'" />
       <span>ARES <b>TOYS</b></span>
@@ -10,6 +11,10 @@
     <router-link to="/" class="back">← Về trang chủ</router-link>
   </div>
 </template>
+<script setup>
+import AppHeader from './AppHeader.vue'
+import { theme } from '../stores/theme'
+</script>
 
 <style scoped>
 /* Giữ nguyên phong cách trang đăng nhập chuẩn của ARES Toys */

@@ -16,12 +16,12 @@ import java.util.*;
 public class OpsController {
     private final ProductRepo products; private final OrderRepo orders; private final UserRepo users; private final AuditRepo audit;
     private final SettingRepo settings; private final AlertRepo alerts; private final AdminController admin; private final OrderService orderService;
-    private final BrandRepo brands; private final NotifyService notify; private final ObjectMapper json = new ObjectMapper();
+    private final BrandRepo brands; private final NotifyService notify; private final PriceHistoryRepo priceHistory; private final ObjectMapper json = new ObjectMapper();
 
     public OpsController(ProductRepo products, OrderRepo orders, UserRepo users, AuditRepo audit, SettingRepo settings, AlertRepo alerts,
-                         AdminController admin, OrderService orderService, BrandRepo brands, NotifyService notify) {
+                         AdminController admin, OrderService orderService, BrandRepo brands, NotifyService notify, PriceHistoryRepo priceHistory) {
         this.products = products; this.orders = orders; this.users = users; this.audit = audit; this.settings = settings; this.alerts = alerts;
-        this.admin = admin; this.orderService = orderService; this.brands = brands; this.notify = notify;
+        this.admin = admin; this.orderService = orderService; this.brands = brands; this.notify = notify; this.priceHistory = priceHistory;
     }
 
     // ===== Hàng loạt =====
@@ -43,6 +43,7 @@ public class OpsController {
         int n = 0; String by = Current.user().email;
         for (Long id : Optional.ofNullable(r.ids()).orElse(List.of())) {
             Product p = products.findById(id).orElse(null); if (p == null) continue;
+            long prevPrice = p.price;
             if (r.active() != null) p.active = r.active();
             if (r.mode() != null && r.value() != null) switch (r.mode()) {
                 case "SET" -> { if (r.value() > 0) p.price = Math.round(r.value()); }
@@ -54,7 +55,13 @@ public class OpsController {
                 }
                 default -> throw ApiException.bad("Chế độ không hợp lệ");
             }
-            products.save(p); n++;
+            products.save(p);
+            if (p.price != prevPrice) {
+                PriceHistory ph = new PriceHistory();
+                ph.productId = p.id; ph.price = p.price; ph.oldPrice = prevPrice; ph.source = "BULK_EDIT";
+                priceHistory.save(ph);
+            }
+            n++;
         }
         return Map.of("updated", n);
     }

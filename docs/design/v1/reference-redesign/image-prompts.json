@@ -1,0 +1,13 @@
+{
+  "tool": "built-in image_gen",
+  "assets": {
+    "hero-reference-v1": [
+      "C:/Users/Chen Qianyu/.codex/generated_images/01a1ef84-a763-7680-943f-75e524317177/exec-2a956764-c270-4789-b31f-adb15a4b7282.png",
+      "Refine the existing burgundy RC coupe hero photograph with grey workshop windows, diagonal window shadows and polished concrete, preserving vehicle details; no interface or typography. Reference: approved 01-home-complete.png."
+    ],
+    "slash-reference-v1": [
+      "C:/Users/Chen Qianyu/.codex/generated_images/01a1ef84-a763-7680-943f-75e524317177/exec-7dec1d97-d7bf-4850-82f7-b8de710b5300.png",
+      "Preserve existing black/red Traxxas Slash miniature and place it in a premium grey industrial workshop with blurred windows and polished concrete, front three-quarter view; no interface or typography. Reference: approved 03-product-detail.png."
+    ]
+  }
+}

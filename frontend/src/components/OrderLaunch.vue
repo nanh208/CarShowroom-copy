@@ -90,10 +90,9 @@ onUnmounted(() => { cancelAnimationFrame(raf); clearTimeout(slowT) })
 </script>
 <style scoped>
 .ol { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: 16px; background: rgba(17,17,17,.6); animation: ol-in .18s ease-out; }
-.ol-card { position: relative; }
+.ol-card { position: relative; width: min(560px, 100%); background: var(--surface); color: var(--text); padding: 28px 28px 24px; border-top: 6px solid var(--accent); box-shadow: 0 30px 80px rgba(0,0,0,.4); text-align: center; }
 .ol-close { position: absolute; top: 12px; right: 14px; background: none; border: none; font-size: 1.6rem; line-height: 1; cursor: pointer; color: var(--muted); z-index: 10; }
 .ol-close:hover { color: var(--text); }
-.ol-card-base { width: min(560px, 100%); background: var(--surface); color: var(--text); padding: 28px 28px 24px; border-top: 6px solid var(--accent); box-shadow: 0 30px 80px rgba(0,0,0,.4); text-align: center; }
 .ol-h { font-size: clamp(1.3rem, 1rem + 1.5vw, 1.8rem); margin-bottom: 28px; }
 .road { position: relative; height: 92px; margin: 0 6px; }
 .asphalt { position: absolute; left: 0; right: 0; top: 30px; height: 14px; background: #2b2b2e; }

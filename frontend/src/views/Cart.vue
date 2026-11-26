@@ -1,6 +1,7 @@
 <template>
-  <div class="container page">
-    <h1 style="margin-bottom:20px">Giỏ hàng</h1>
+  <CartReferenceV1 v-if="theme === 'v1'" :carts="carts" :busy="busy" :restore-warnings="restoreWarnings" :cart-errors="cartErrors" @save-cart="name => { cname = name; saveCart() }" @restore="restore" @undo-restore="undoRestore" @delete-cart="del" />
+  <div v-else class="container page journal-cart">
+    <h1 style="margin-bottom:20px">Giỏ hàng <small class="journal-cart-count">{{cart.count}} sản phẩm</small></h1>
     <div v-if="!cart.items.length && !cart.saved.length" class="empty card" style="margin-bottom:16px"><div class="spinner idle" />Giỏ hàng đang trống. <router-link to="/products">Tiếp tục mua sắm →</router-link></div>
     <div v-else class="layout">
       <div>
@@ -16,7 +17,7 @@
             <small class="muted" style="display:block;margin-top:6px">Vui lòng xoá hoặc giảm số lượng các sản phẩm lỗi bên dưới để tiếp tục thanh toán.</small>
           </div>
           <div v-if="!cart.items.length" class="muted">Giỏ hàng trống — bạn có sản phẩm đã lưu bên dưới.</div>
-          <transition-group name="line" tag="div">
+          <div class="journal-cart-columns"><span>Sản phẩm</span><span>Đơn giá</span><span>Số lượng</span><span>Thành tiền</span></div><transition-group name="line" tag="div">
             <template v-for="i in cart.items" :key="i.key">
               <!-- GÓI COMBO TRỌN GÓI THỐNG NHẤT -->
               <div v-if="i.isBundle" class="bundle-cart-card">
@@ -62,7 +63,7 @@
               </div>
 
               <!-- SẢN PHẨM LẺ BÌNH THƯỜNG -->
-              <div v-else class="line">
+              <div v-else class="line"><input type="checkbox" :disabled="!!i.unavailableReason" :checked="i.selected !== false" :aria-label="'Chọn '+i.name" @change="cart.setSelected(i.key,$event.target.checked)" />
                 <img loading="lazy" decoding="async" :src="i.image" class="cimg" alt="" />
                 <div class="grow">
                   <div class="name-row">
@@ -73,10 +74,11 @@
                     <span v-if="i.bundleTitle" class="bundle-badge">🎁 Gói: {{ i.bundleTitle }}</span>
                   </div>
                   <div v-if="i.variantName" class="muted small">Phân loại: {{ i.variantName }}</div>
+                  <p v-if="i.unavailableReason" class="small muted">{{ i.unavailableReason }}</p>
                   <div class="muted small">Đơn giá {{ vnd(i.unitPrice) }} <s v-if="i.oldPrice">{{ vnd(i.oldPrice) }}</s> <span v-if="i.flash" class="fl">⚡ Flash sale</span></div>
                   <button class="link" @click="cart.saveForLater(i.key)">Lưu để mua sau</button>
                 </div>
-                <div class="qty"><button @click="cart.setQty(i.key, i.quantity - 1)">−</button><span>{{ i.quantity }}</span><button @click="cart.setQty(i.key, i.quantity + 1)">+</button></div>
+                <div class="journal-cart-unit">{{vnd(i.unitPrice)}}</div><div class="qty"><button :disabled="!!i.unavailableReason" @click="cart.setQty(i.key, i.quantity - 1)">−</button><span>{{ i.quantity }}</span><button :disabled="!!i.unavailableReason" @click="cart.setQty(i.key, i.quantity + 1)">+</button></div>
                 <b class="sum">{{ vnd(i.unitPrice * i.quantity) }}</b>
                 <button class="btn btn-sm btn-outline" title="Xoá" @click="cart.remove(i.key)">Xoá</button>
               </div>
@@ -97,9 +99,9 @@
           </div>
         </div>
       </div>
-      <div class="card summary">
-        <h3>Tóm tắt</h3>
-        <div class="row between"><span>Tạm tính ({{ cart.count }} sp)</span><b>{{ vnd(cart.subtotal) }}</b></div>
+      <div class="card summary"><div v-if="restoreWarnings.length" class="alert alert-info"><p v-for="warning in restoreWarnings" :key="warning">{{warning}}</p></div><button v-if="cart.restoreAvailable" class="btn btn-outline" @click="undoRestore">Hoàn tác khôi phục</button>
+        <h3>Tóm tắt đơn hàng</h3>
+        <div class="row between"><span>Tạm tính ({{ cart.checkoutCount }} sp)</span><b>{{ vnd(cart.checkoutSubtotal) }}</b></div>
         <div v-if="bundleOff" class="row between ok">
           <div>
             <span>Combo ưu đãi</span>
@@ -109,13 +111,13 @@
         </div>
         <div v-if="bundleOff" class="row between total-sub" style="font-weight:700;padding:6px 0;border-top:1px dashed var(--border)">
           <span>Tiền hàng sau combo:</span>
-          <b style="color:var(--accent)">{{ vnd(cart.subtotal - bundleOff) }}</b>
+          <b style="color:var(--accent)">{{ vnd(cart.checkoutSubtotal - bundleOff) }}</b>
         </div>
-        <router-link v-else to="/bundles" class="small">🎁 Xem combo mua 2 tặng 1, giá gói →</router-link>
+        
         <div class="ship">
-          <div class="road"><div class="fill" :style="{ width: Math.min(100, cart.subtotal * 100 / free) + '%' }" /><span class="car" :style="{ left: Math.min(100, cart.subtotal * 100 / free) + '%' }">🚚</span></div>
-          <small v-if="cart.subtotal >= free" class="ok">Đơn hàng được miễn phí vận chuyển!</small>
-          <small v-else>Mua thêm <b>{{ vnd(free - cart.subtotal) }}</b> để được <b>freeship</b></small>
+          <div class="road"><div class="fill" :style="{ width: Math.min(100, cart.checkoutSubtotal * 100 / free) + '%' }" /><span class="car" :style="{ left: Math.min(100, cart.checkoutSubtotal * 100 / free) + '%' }">🚚</span></div>
+          <small v-if="cart.checkoutSubtotal >= free" class="ok">Đơn hàng được miễn phí vận chuyển!</small>
+          <small v-else>Mua thêm <b>{{ vnd(free - cart.checkoutSubtotal) }}</b> để được <b>freeship</b></small>
         </div>
         <div class="row between muted small"><span>Phí vận chuyển</span><span>Tính theo khu vực ở bước thanh toán</span></div>
         <button
@@ -130,12 +132,12 @@
         <router-link
           v-else
           to="/checkout"
-          :class="['btn btn-block', { disabled: !cart.items.length }]"
+          :class="['btn btn-block', { disabled: !cart.checkoutItems.length }]"
           style="margin-top:16px"
         >
           Tiến hành thanh toán →
         </router-link>
-        <p class="muted small" style="margin-top:10px">Mã giảm tốt nhất được tự áp ở bước thanh toán. <router-link to="/promotions">Xem voucher</router-link></p>
+        <p class="muted small" style="margin-top:10px">Mã giảm tốt nhất được tự áp ở bước thanh toán. <router-link to="/promotions">Xem voucher</router-link></p><router-link v-if="!bundleOff" to="/bundles" class="small journal-cart-combo"><img src="/images/catalog-v1/porsche-gt3rs.jpg" alt="Bộ sưu tập xe ARES"/>Xem combo mua 2 tặng 1, giá gói →</router-link>
       </div>
     </div>
     <section v-if="auth.loggedIn" class="card scarts">
@@ -152,6 +154,9 @@
 </template>
 
 <script setup>
+import {prepareSavedCart} from '../saved-cart-restore'
+import CartReferenceV1 from '../components/CartReferenceV1.vue'
+import { theme } from '../stores/theme' 
 import { computed, ref, watch, onMounted } from 'vue'
 import api, { errMsg } from '../api'
 import { useCart } from '../stores/cart'
@@ -159,10 +164,11 @@ import { useAuth } from '../stores/auth'
 import { toast } from '../stores/prefs'
 import { addById } from '../cartAdd'
 import { vnd, ago, catalog, loadCatalog } from '../format'
+const restoreWarnings=ref([])
 const cart = useCart(), auth = useAuth(); loadCatalog()
 const bundleOff = ref(0), carts = ref([]), cname = ref(''), busy = ref(false), cartErrors = ref([])
 const quote = async () => {
-  const loose = cart.items.filter(i => !i.isBundle)
+  const loose = cart.checkoutItems.filter(i => !i.isBundle)
   bundleOff.value = loose.length ? (await api.post('/public/bundle-quote', loose.map(i => ({ productId: i.productId, variantId: i.variantId, quantity: i.quantity, unitPrice: i.unitPrice })))).data.discount : 0
 }
 
@@ -177,7 +183,7 @@ async function validateCart() {
   }
 }
 
-watch(() => cart.items.map(i => i.key + i.quantity).join(), () => {
+watch(() => cart.items.map(i => i.key + ":" + i.quantity + ":" + (i.selected !== false)).join(), () => {
   quote().catch(() => {})
   validateCart()
 }, { immediate: true })
@@ -185,16 +191,26 @@ watch(() => cart.items.map(i => i.key + i.quantity).join(), () => {
 function getItemError(i) {
   return cartErrors.value.find(e => e.productId === i.productId && (!i.variantId || e.variantId === i.variantId))
 }
-const hasInvalidItems = computed(() => cartErrors.value.some(e => e.type === 'HIDDEN' || e.type === 'OUT_OF_STOCK'))
+const hasInvalidItems = computed(() => cart.checkoutItems.some(i => ['HIDDEN', 'OUT_OF_STOCK'].includes(getItemError(i)?.type)))
 const loadCarts = async () => { if (!auth.loggedIn) return; carts.value = (await api.get('/account/saved-carts')).data.map(c => ({ ...c, items: JSON.parse(c.itemsJson || '[]') })) }
 async function saveCart() {
-  try { await api.post('/account/saved-carts', { name: cname.value, items: cart.items.map(i => ({ productId: i.productId, variantId: i.variantId, name: i.name, image: i.image, quantity: i.quantity, unitPrice: i.unitPrice })) }); cname.value = ''; toast('Đã lưu giỏ hàng'); loadCarts() }
+  try { await api.post('/account/saved-carts', { name: cname.value, items: cart.items.map(i => ({ productId: i.productId, variantId: i.variantId, variantName: i.variantName, name: i.name, image: i.image, quantity: i.quantity, unitPrice: i.unitPrice, oldPrice: i.oldPrice, selected: i.selected, isBundle: i.isBundle, bundleId: i.bundleId, bundleTitle: i.bundleTitle, bundleProducts: i.bundleProducts, save: i.save })) }); cname.value = ''; toast('Đã lưu giỏ hàng'); loadCarts() }
   catch (e) { toast(errMsg(e), 'error') }
 }
+function undoRestore() {
+  cart.undoRestore()
+  restoreWarnings.value = []
+}
 async function restore(c) {
-  busy.value = true; let n = 0
-  try { for (const i of c.items) if (await addById(i.productId, i.quantity, i.variantId)) n++; toast(n === c.items.length ? `Đã khôi phục “${c.name}”` : `Đã thêm ${n}/${c.items.length} món (một số đã hết hàng)`, n ? 'success' : 'error') }
-  finally { busy.value = false }
+  if (busy.value) return
+  busy.value=true
+  try {
+    const result=await prepareSavedCart(c.items,{getProduct:async id=>(await api.get('/products/'+id)).data,getBundles:async()=>(await api.get('/public/bundles')).data})
+    const changed = cart.replaceFromSaved(result.lines)
+    restoreWarnings.value=result.warnings
+    if (changed) toast(`Đã khôi phục ${result.lines.length} mẫu trong “${c.name}”`+(result.warnings.length?' — '+result.warnings.length+' món cần kiểm tra':''))
+  } catch(e) { toast('Chưa khôi phục được đầy đủ dữ liệu. Giỏ hiện tại được giữ nguyên. '+errMsg(e),'error') }
+  finally { busy.value=false }
 }
 async function del(c) { await api.delete('/account/saved-carts/' + c.id); loadCarts() }
 onMounted(() => loadCarts().catch(() => {}))

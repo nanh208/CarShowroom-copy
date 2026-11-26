@@ -30,7 +30,12 @@ const pending = ref(''), name = ref(''), provider = ref(''), email = ref(''), er
 const providerName = computed(() => provider.value === 'facebook' ? 'Facebook' : provider.value === 'google' ? 'Google' : 'mạng xã hội')
 
 const fail = msg => router.replace('/login?error=' + encodeURIComponent(msg || 'Đăng nhập mạng xã hội thất bại'))
-const done = data => { auth.setSession(data.token, data.user); router.replace('/') }
+function done(data) {
+  const target = sessionStorage.getItem('ares.oauth.return')
+  sessionStorage.removeItem('ares.oauth.return')
+  auth.setSession(data.token, data.user)
+  router.replace(target && /^\/(?![\/\\])/.test(target) ? target : '/')
+}
 
 onMounted(async () => {
   const q = route.query

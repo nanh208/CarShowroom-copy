@@ -26,7 +26,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /** Webhook/IPN đầu-cuối: xác thực, đối soát mã đơn + số tiền, chống xử lý trùng. */
-@SpringBootTest
+@SpringBootTest(properties = "app.payment.dev-simulate.enabled=true")
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class PaymentWebhookIntegrationTest {
@@ -205,6 +205,8 @@ class PaymentWebhookIntegrationTest {
     @Test void fakeConfirmationEndpointsAreGone() throws Exception {
         CustomerOrder o = newOrder(50_000, Enums.PaymentMethod.BANK_QR);
         String body = "{\"orderCode\":\"" + o.code + "\",\"paymentMethod\":\"BANK_QR\"}";
+        mvc.perform(post("/api/payment/sandbox-confirm/" + o.code)).andExpect(status().isGone());
+        mvc.perform(get("/api/payment/config", Map.of())).andExpect(jsonPath("$.devSimulate").value(false));
         mvc.perform(post("/api/payment/sandbox/confirm").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(r -> assertTrue(r.getResponse().getStatus() >= 400));
         mvc.perform(post("/api/payment/simulate-transfer").contentType(MediaType.APPLICATION_JSON).content(body))
@@ -216,3 +218,5 @@ class PaymentWebhookIntegrationTest {
         assertEquals(Enums.PaymentStatus.UNPAID, reload(o).paymentStatus);
     }
 }
+
+

@@ -4,12 +4,29 @@ const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || '[]') }
 
 // Dòng giỏ: { key, productId, variantId, variantName, name, image, unitPrice, oldPrice, quantity, stock, flash, isBundle, bundleProducts, save }
 export const useCart = defineStore('cart', {
-  state: () => ({ items: load('cart'), saved: load('cart_saved'), fly: 0 }),
+  state: () => ({ items: load('cart'), saved: load('cart_saved'), restoreBackup: load('cart_restore_backup'), restoreAvailable: localStorage.getItem('cart_restore_backup') !== null, fly: 0 }),
   getters: {
+    checkoutItems: s => s.items.filter(i => i.selected !== false && !i.unavailableReason),
+    checkoutCount: s => s.items.filter(i => i.selected !== false && !i.unavailableReason).reduce((n,i) => n+i.quantity,0),
+    checkoutSubtotal: s => s.items.filter(i => i.selected !== false && !i.unavailableReason).reduce((n,i) => n+i.unitPrice*i.quantity,0),
     count: s => s.items.reduce((a, i) => a + i.quantity, 0),
     subtotal: s => s.items.reduce((a, i) => a + i.unitPrice * i.quantity, 0)
   },
   actions: {
+    replaceFromSaved(lines) {
+      const previous = JSON.stringify(this.items)
+      if (previous === JSON.stringify(lines)) return false
+      this.restoreBackup = JSON.parse(previous)
+      this.restoreAvailable = true
+      localStorage.setItem('cart_restore_backup', previous)
+      this.items = lines
+      this.save()
+      return true
+    },
+    undoRestore() { this.items=this.restoreBackup;this.restoreBackup=[];this.restoreAvailable=false;localStorage.removeItem('cart_restore_backup');this.save() },
+    setSelected(key, selected) { const item=this.items.find(i=>i.key===key); if(item){item.selected=selected && !item.unavailableReason;this.save()} },
+    selectAll(selected) { this.items.forEach(i=>{i.selected=selected && !i.unavailableReason});this.save() },
+    clearCheckout() { this.items=this.items.filter(i=>i.selected===false || i.unavailableReason);this.save() },
     save() {
       localStorage.setItem('cart', JSON.stringify(this.items))
       localStorage.setItem('cart_saved', JSON.stringify(this.saved))
@@ -48,7 +65,7 @@ export const useCart = defineStore('cart', {
     },
     setQty(key, q) {
       const i = this.items.find(x => x.key === key)
-      if (i) { i.quantity = Math.max(1, Math.min(q, i.stock || 99)); this.save() }
+      if (i && !i.unavailableReason) { i.quantity = Math.max(1, Math.min(q, i.stock || 99)); this.save() }
     },
     remove(key) {
       this.items = this.items.filter(i => i.key !== key)

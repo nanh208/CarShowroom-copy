@@ -12,6 +12,7 @@ import java.util.*;
 
 /** Dữ liệu mẫu cửa hàng xe đồ chơi ARES Toys. Chỉ chạy khi DB trống. */
 @Component
+@org.springframework.core.annotation.Order(0)
 public class DataSeeder implements CommandLineRunner {
     private static final long K = 1_000L;
     /** Số ảnh có sẵn cho mỗi sản phẩm trong /images/toys/{slug}-{i}.jpg */
@@ -339,12 +340,7 @@ public class DataSeeder implements CommandLineRunner {
 
     private void ensureApparel() {
         // Ẩn toàn bộ sản phẩm quần áo / thời trang theo yêu cầu
-        for (var p : products.findAll()) {
-            if ("APPAREL".equals(p.type) && p.active) {
-                p.active = false;
-                products.save(p);
-            }
-        }
+        // Never hide existing products during application startup.
         var catOpt = categories.findByCode("APPAREL");
         if (catOpt.isEmpty()) {
             Category x = new Category(); x.code = "APPAREL"; x.name = "Quần áo & Trang phục"; x.grp = "ACCESSORY";
@@ -478,7 +474,7 @@ public class DataSeeder implements CommandLineRunner {
         List<ProductVariant> list = variants.findByProductIdOrderByIdAsc(p.id);
         boolean changed = false;
         for (ProductVariant v : list) {
-            if (imgMap.containsKey(v.name) && (v.image == null || !v.image.equals(imgMap.get(v.name)))) {
+            if (imgMap.containsKey(v.name) && (v.image == null || v.image.isBlank())) {
                 v.image = imgMap.get(v.name);
                 variants.save(v);
                 if (!p.images.contains(v.image)) {
@@ -822,3 +818,4 @@ public class DataSeeder implements CommandLineRunner {
         }
     }
 }
+

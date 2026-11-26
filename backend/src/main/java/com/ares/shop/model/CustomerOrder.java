@@ -29,7 +29,7 @@ public class CustomerOrder {
     public long shippingFee;
     public long total;
     public String promoCode;
-    @Enumerated(EnumType.STRING) public Enums.PaymentMethod paymentMethod;
+    @Enumerated(EnumType.STRING) @Column(length = 32, columnDefinition = "varchar(32)") public Enums.PaymentMethod paymentMethod;
     @Enumerated(EnumType.STRING) public Enums.PaymentStatus paymentStatus = Enums.PaymentStatus.UNPAID;
     public String city;
     public long paidAmount;

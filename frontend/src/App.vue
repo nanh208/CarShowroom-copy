@@ -5,19 +5,25 @@
     <router-view />
   </template>
   <template v-else>
-    <AppHeader />
+    <HolidayBanner />
+    <HolidayDecorOverlay />
+    <HolidayEffects />
+    <AppHeader /><div v-if="theme === 'v1' && !['/','/support'].includes($route.path) && !/^\/auctions\/\d+/.test($route.path)" class="journal-masthead"><span>ARES SELECT / VOL. 01</span><span>RC &amp; COLLECTIBLE OBJECTS</span><router-link to="/collections">Khám phá bộ sưu tập ↗</router-link></div>
     <main>
       <router-view v-slot="{ Component, route }">
         <transition name="page" mode="out-in"><component :is="Component" :key="route.path" /></transition>
       </router-view>
     </main>
     <AppFooter />
+    <Assistant3D />
     <ChatWidget />
     <CompareBar />
     <TabBar />
     <MobileNav />
     <MiniCart />
     <RecentBuyers />
+    <BackToTop />
+    <ProductQuickView />
   </template>
   <Toasts />
 </template>
@@ -25,7 +31,7 @@
 <script setup>
 import AppHeader from './components/AppHeader.vue'
 import SiteBackground from './components/SiteBackground.vue'
-import { loadAppearance } from './stores/theme'
+import { loadAppearance, theme } from './stores/theme'
 loadAppearance()
 import AppFooter from './components/AppFooter.vue'
 import ChatWidget from './components/ChatWidget.vue'
@@ -36,6 +42,12 @@ import TabBar from './components/TabBar.vue'
 import MobileNav from './components/MobileNav.vue'
 import MiniCart from './components/MiniCart.vue'
 import RecentBuyers from './components/RecentBuyers.vue'
+import BackToTop from './components/BackToTop.vue'
+import ProductQuickView from './components/ProductQuickView.vue'
+import HolidayBanner from './components/HolidayBanner.vue'
+import HolidayDecorOverlay from './components/HolidayDecorOverlay.vue'
+import HolidayEffects from './components/HolidayEffects.vue'
+import Assistant3D from './components/Assistant3D.vue'
 import { useCart } from './stores/cart'
 import { useAuth } from './stores/auth'
 import api from './api'

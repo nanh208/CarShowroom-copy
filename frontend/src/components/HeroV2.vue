@@ -21,7 +21,7 @@
           <i class="speed" aria-hidden="true"><b /><b /><b /><b /></i>
           <span class="tag-top" aria-hidden="true">Diecast cars<br />RC models<br />for collectors</span>
           <div class="big" aria-hidden="true">{{ hero.scale }}</div>
-          <router-link :to="hero.link" class="car" :aria-label="hero.name"><img src="/images/toys/cut/hw-racer.webp" width="1600" height="990" alt="" fetchpriority="high" /></router-link>
+          <router-link :to="hero.link" class="car" :aria-label="hero.name"><img data-media-key="v2:hero" src="/images/toys/cut/hw-racer.webp" width="1600" height="990" alt="" fetchpriority="high" /></router-link>
           <router-link :to="hero.link" class="note"><b>{{ hero.name }}</b><span>{{ hero.scale }} scale · {{ hero.brand }}</span><span class="pr money">{{ vnd(hero.price) }}</span></router-link>
           <div class="script" aria-hidden="true">Small scale · Big passion</div>
         </div>
@@ -60,7 +60,7 @@
       <div class="row between ch"><div><span class="kick">Tuyển chọn theo chủ đề</span><h2><span>Bộ sưu tập</span></h2></div><router-link to="/collections" class="btn btn-outline">Tất cả <b aria-hidden="true">›</b></router-link></div>
       <div class="crow" v-stagger>
         <router-link v-for="c in collections" :key="c.id" :to="`/collections/${c.slug}`" class="col" :style="{ '--ac': c.accent || 'var(--v2-orange)' }">
-          <img :src="c.cover" alt="" loading="lazy" decoding="async" /><div><small>{{ c.subtitle }}</small><b>{{ c.title }}</b><em>{{ c.count }} mẫu →</em></div></router-link>
+          <img :src="c.cover" :data-media-key="'collection:' + c.slug" alt="" loading="lazy" decoding="async" /><div><small>{{ c.subtitle }}</small><b>{{ c.title }}</b><em>{{ c.count }} mẫu →</em></div></router-link>
       </div>
     </section>
 

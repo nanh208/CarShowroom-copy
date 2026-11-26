@@ -295,8 +295,20 @@
             <span class="total-val price">{{ vnd(finalTotal) }}</span>
           </div>
 
-          <!-- Payment Methods Selection (Cổng Sandbox chính thức & Tiền mặt) -->
+          <!-- Payment Methods Selection (Cổng Sandbox bên thứ 3 & Tiền mặt) -->
           <div class="payment-methods-grid">
+            <button
+              :class="['pay-btn', { active: activeCart.paymentMethod === 'ZALOPAY' }]"
+              @click="setPaymentMethod('ZALOPAY')"
+            >
+              ZaloPay Sandbox
+            </button>
+            <button
+              :class="['pay-btn', { active: activeCart.paymentMethod === 'ONEPAY' }]"
+              @click="setPaymentMethod('ONEPAY')"
+            >
+              OnePAY Sandbox
+            </button>
             <button
               :class="['pay-btn', { active: activeCart.paymentMethod === 'VNPAY' }]"
               @click="setPaymentMethod('VNPAY')"
@@ -356,7 +368,24 @@
             </div>
           </div>
 
-<!-- VNPay Gateway Card -->
+          <!-- ZaloPay / OnePAY Gateway Card -->
+          <div v-else-if="activeCart.paymentMethod === 'ZALOPAY' || activeCart.paymentMethod === 'ONEPAY'" class="gateway-preview-section vnpay-theme">
+            <div class="gw-card-header">
+              <b>CỔNG THANH TOÁN {{ activeCart.paymentMethod === 'ZALOPAY' ? 'ZALOPAY SANDBOX' : 'ONEPAY SANDBOX' }}</b>
+              <span class="badge badge-accent">Sandbox chính thức</span>
+            </div>
+            <p class="small muted">Tạo phiên giao dịch qua API của {{ activeCart.paymentMethod === 'ZALOPAY' ? 'ZaloPay' : 'OnePAY' }} và mở trang cổng thanh toán bảo mật.</p>
+            <div class="gw-actions-row" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn btn-sm btn-primary btn-block" @click="openGatewayCheckout">
+                Mở cổng {{ activeCart.paymentMethod === 'ZALOPAY' ? 'ZaloPay' : 'OnePAY' }} Sandbox ↗
+              </button>
+              <button type="button" class="btn btn-sm btn-outline btn-block" @click="openCustomerDisplayModal">
+                Mở màn hình phục vụ khách
+              </button>
+            </div>
+          </div>
+
+          <!-- VNPay Gateway Card -->
           <div v-else-if="activeCart.paymentMethod === 'VNPAY'" class="gateway-preview-section vnpay-theme">
             <div class="gw-card-header">
               <b>CỔNG THANH TOÁN VNPAY CHÍNH THỨC</b>
@@ -389,19 +418,22 @@
 
           <!-- Bank QR Display (VietinBank Napas 24/7) -->
           <div v-else-if="activeCart.paymentMethod === 'BANK_QR'" class="qr-pay-section">
-            <div class="qr-wrapper">
+            <div v-if="posBankInfo.configured && posBankInfo.qrUrl" class="qr-wrapper">
               <img
-                :src="posBankInfo.qrUrl || `https://api.vietqr.io/image/970415-108876543210-compact2.png?amount=${finalTotal}&addInfo=${activeCartCode}&accountName=ARES+TOYS+SHOWROOM`"
+                :src="posBankInfo.qrUrl"
                 alt="VietQR Quầy"
                 class="qr-img"
               />
               <div class="qr-caption">
                 <b>Quét VietQR Napas247 tự động</b>
-                <small>{{ posBankInfo.bankName || 'VietinBank' }} · {{ posBankInfo.accountNo || '108876543210' }} · {{ posBankInfo.accountHolder || 'ARES TOYS SHOWROOM' }}</small>
+                <small>{{ posBankInfo.bankName }} · {{ posBankInfo.accountNo }} · {{ posBankInfo.accountHolder }}</small>
                 <div class="price">{{ vnd(finalTotal) }}</div>
               </div>
             </div>
-            <div style="margin-top:8px;text-align:center">
+            <div v-else class="muted small" style="padding:12px;text-align:center">
+              Chưa cấu hình tài khoản ngân hàng nhận VietQR. Vui lòng chọn <b>ZaloPay Sandbox</b> hoặc <b>OnePAY Sandbox</b>.
+            </div>
+            <div v-if="posBankInfo.configured" style="margin-top:8px;text-align:center">
               <button type="button" class="btn btn-sm btn-outline btn-block" @click="openCustomerDisplayModal">
                 Mở màn hình phục vụ khách (Hiện VietQR)
               </button>
@@ -426,7 +458,7 @@
               :disabled="activeCart.items.length === 0 || isSubmitting || (activeCart.paymentMethod === 'CASH' && cashChange < 0)"
               @click="submitPosOrder"
             >
-              {{ isSubmitting ? 'ĐANG XỬ LÝ...' : (activeCart.paymentMethod === 'CASH' ? 'THANH TOÁN TIỀN MẶT & IN HÓA ĐƠN' : (activeCart.paymentMethod === 'VNPAY' ? 'XÁC NHẬN NHẬN TIỀN VNPAY & IN HÓA ĐƠN' : (activeCart.paymentMethod === 'MOMO' ? 'XÁC NHẬN NHẬN TIỀN MOMO & IN HÓA ĐƠN' : (activeCart.paymentMethod === 'BANK_QR' ? 'XÁC NHẬN NHẬN VIETQR & IN HÓA ĐƠN' : 'XÁC NHẬN QUẸT THẺ POS & IN HÓA ĐƠN')))) }}
+              {{ isSubmitting ? 'ĐANG XỬ LÝ...' : (activeCart.paymentMethod === 'CASH' ? 'THANH TOÁN TIỀN MẶT & IN HÓA ĐƠN' : (activeCart.paymentMethod === 'ZALOPAY' ? 'XÁC NHẬN NHẬN TIỀN ZALOPAY & IN HÓA ĐƠN' : (activeCart.paymentMethod === 'ONEPAY' ? 'XÁC NHẬN NHẬN TIỀN ONEPAY & IN HÓA ĐƠN' : (activeCart.paymentMethod === 'VNPAY' ? 'XÁC NHẬN NHẬN TIỀN VNPAY & IN HÓA ĐƠN' : (activeCart.paymentMethod === 'MOMO' ? 'XÁC NHẬN NHẬN TIỀN MOMO & IN HÓA ĐƠN' : (activeCart.paymentMethod === 'BANK_QR' ? 'XÁC NHẬN NHẬN VIETQR & IN HÓA ĐƠN' : 'XÁC NHẬN QUẸT THẺ POS & IN HÓA ĐƠN')))))) }}
             </button>
             <div class="cart-sub-actions-row">
               <button type="button" class="btn btn-outline btn-sub-action" title="Lưu tạm đơn hàng này" @click="holdCurrentCart">
@@ -861,8 +893,30 @@
 
             <!-- Active Gateway Display -->
             <div v-else class="cd-gateway-wrapper">
+              <!-- ZaloPay / OnePAY Sandbox -->
+              <div v-if="activeCart.paymentMethod === 'ZALOPAY' || activeCart.paymentMethod === 'ONEPAY'" class="cd-vnpay-box">
+                <div class="cd-gw-header vnpay-header">
+                  <span class="cd-gw-badge">CỔNG {{ activeCart.paymentMethod }} SANDBOX</span>
+                  <h4>Thanh toán qua {{ activeCart.paymentMethod === 'ZALOPAY' ? 'ZaloPay Sandbox' : 'OnePAY Sandbox' }}</h4>
+                  <p class="small">Mở trang thanh toán chính thức do {{ activeCart.paymentMethod }} cung cấp để thanh toán thử nghiệm</p>
+                </div>
+                <div class="cd-gw-interactive">
+                  <div class="cd-vnpay-actions" style="display:flex;flex-direction:column;gap:10px">
+                    <button type="button" class="btn btn-primary btn-gateway-open" :disabled="activeCart.items.length === 0 || isSubmitting" @click="openGatewayCheckout">
+                      MỞ TRANG THANH TOÁN {{ activeCart.paymentMethod }} SANDBOX ↗
+                    </button>
+                    <button type="button" class="btn btn-outline" :disabled="isCheckingStatus" @click="verifyPosGateway">
+                      {{ isCheckingStatus ? 'Đang kiểm tra…' : 'Kiểm tra trạng thái từ cổng' }}
+                    </button>
+                    <button class="btn btn-outline" :disabled="activeCart.items.length === 0 || isSubmitting" @click="confirmPosPaidAndPrint">
+                      XÁC NHẬN THU QUẦY & IN HÓA ĐƠN
+                    </button>
+                  </div>
+                </div>
+              </div>
+
               <!-- VNPay Sandbox -->
-              <div v-if="activeCart.paymentMethod === 'VNPAY'" class="cd-vnpay-box">
+              <div v-else-if="activeCart.paymentMethod === 'VNPAY'" class="cd-vnpay-box">
                 <div class="cd-gw-header vnpay-header">
                   <span class="cd-gw-badge">CỔNG THANH TOÁN VNPAY</span>
                   <h4>Cổng thanh toán VNPay</h4>
@@ -916,29 +970,27 @@
                 <div class="cd-gw-header qr-header">
                   <span class="cd-gw-badge">VIETQR NAPAS247</span>
                   <h4>Quét mã VietQR chuyển khoản 24/7</h4>
-                  <p class="small">Mở ứng dụng VietinBank hoặc bất kỳ app ngân hàng nào để quét mã tự động xác nhận</p>
+                  <p class="small">Mở ứng dụng ngân hàng để quét mã chuyển khoản theo thông tin cấu hình</p>
                 </div>
-                <div class="cd-qr-center">
+                <div v-if="posBankInfo.configured && posBankInfo.qrUrl" class="cd-qr-center">
                   <img
-                    :src="posBankInfo.qrUrl || `https://api.vietqr.io/image/970415-108876543210-compact2.png?amount=${finalTotal}&addInfo=${activeCartCode}&accountName=ARES+TOYS+SHOWROOM`"
+                    :src="posBankInfo.qrUrl"
                     class="cd-vietqr-img"
                     alt="VietQR"
                   />
                   <div class="vietqr-details">
-                    <div>Ngân hàng: <b>{{ posBankInfo.bankName || 'VietinBank' }} (BIN: {{ posBankInfo.bankBin || '970415' }})</b></div>
-                    <div>Số tài khoản: <b>{{ posBankInfo.accountNo || '108876543210' }}</b></div>
-                    <div>Chủ tài khoản: <b>{{ posBankInfo.accountHolder || 'ARES TOYS SHOWROOM' }}</b></div>
+                    <div>Ngân hàng: <b>{{ posBankInfo.bankName }} (BIN: {{ posBankInfo.bankBin }})</b></div>
+                    <div>Số tài khoản: <b>{{ posBankInfo.accountNo }}</b></div>
+                    <div>Chủ tài khoản: <b>{{ posBankInfo.accountHolder }}</b></div>
                     <div>Số tiền: <b class="price">{{ vnd(finalTotal) }}</b></div>
                     <div>Nội dung CK: <b>{{ activeCartCode }}</b></div>
-                  </div>
-                  <div class="dev-simulate-bar" style="margin-top:12px;width:100%">
-                    <button type="button" class="btn btn-sm btn-outline btn-block text-accent" :disabled="isSimulatingTransfer" @click="simulateBankTransferPaid">
-                      {{ isSimulatingTransfer ? 'Đang gửi thông báo ngân hàng...' : 'Mô phỏng ngân hàng VietinBank báo Có (Test tự động)' }}
-                    </button>
                   </div>
                   <button class="btn btn-primary btn-block" style="margin-top:10px" @click="confirmPosPaidAndPrint">
                     XÁC NHẬN ĐÃ NHẬN CHUYỂN KHOẢN & IN HÓA ĐƠN
                   </button>
+                </div>
+                <div v-else class="cd-qr-center">
+                  <p class="muted small">Chưa cấu hình tài khoản ngân hàng nhận VietQR. Vui lòng chọn ZaloPay Sandbox hoặc OnePAY Sandbox.</p>
                 </div>
               </div>
 
@@ -1170,13 +1222,13 @@ const showCustomerDisplayModal = ref(false)
 const customerPaymentPaid = ref(false)
 const customerDisplayPayUrl = ref('')
 const posBankInfo = ref({
-  bankName: 'VietinBank',
-  bankBin: '970415',
-  accountNo: '108876543210',
-  accountHolder: 'ARES TOYS SHOWROOM',
-  qrUrl: 'https://api.vietqr.io/image/970415-108876543210-compact2.png'
+  configured: false,
+  bankName: '',
+  bankBin: '',
+  accountNo: '',
+  accountHolder: '',
+  qrUrl: ''
 })
-const isSimulatingTransfer = ref(false)
 const customerDisplayQrUrl = ref('')
 const isCheckingStatus = ref(false)
 let pollPaymentTimer = null
@@ -1271,7 +1323,7 @@ function resetManagerDiscount() {
 
 function setPaymentMethod(method) {
   activeCart.value.paymentMethod = method
-  if (method === 'VNPAY' || method === 'MOMO' || method === 'BANK_QR') {
+  if (['ZALOPAY', 'ONEPAY', 'VNPAY', 'MOMO', 'BANK_QR'].includes(method)) {
     generateSandboxPayment()
   }
 }
@@ -1286,41 +1338,59 @@ async function generateSandboxPayment() {
     })
     customerDisplayPayUrl.value = res.data.paymentUrl || ''
     customerDisplayQrUrl.value = res.data.qrCodeUrl || ''
-    if (res.data.bankName) {
-      posBankInfo.value = {
-        bankName: res.data.bankName || 'VietinBank',
-        bankBin: res.data.bankBin || '970415',
-        accountNo: res.data.accountNo || '108876543210',
-        accountHolder: res.data.accountHolder || 'ARES TOYS SHOWROOM',
-        qrUrl: res.data.vietinbankQr || res.data.qrCodeUrl || ''
-      }
+    posBankInfo.value = {
+      configured: !!res.data.bankConfigured,
+      bankName: res.data.bankName || '',
+      bankBin: res.data.bankBin || '',
+      accountNo: res.data.accountNo || '',
+      accountHolder: res.data.accountHolder || '',
+      qrUrl: res.data.vietinbankQr || res.data.qrCodeUrl || ''
     }
+    return res.data
   } catch (err) {
     console.error('Lỗi tạo URL thanh toán sandbox:', err)
+    toast(errMsg(err), 'error')
+    return null
   }
 }
 
-async function simulateBankTransferPaid() {
-  if (isSimulatingTransfer.value) return
-  isSimulatingTransfer.value = true
+async function openGatewayCheckout() {
+  if (!customerDisplayPayUrl.value) {
+    await generateSandboxPayment()
+  }
+  if (customerDisplayPayUrl.value) {
+    window.open(customerDisplayPayUrl.value, '_blank', 'noopener,noreferrer')
+    startPaymentPolling()
+  }
+}
+
+async function verifyPosGateway() {
+  if (isCheckingStatus.value) return
+  isCheckingStatus.value = true
   try {
-    await api.post('/payment/dev/simulate-transfer', {
-      orderCode: activeCartCode.value,
-      amount: finalTotal.value
-    })
-    toast('Đã mô phỏng chuyển khoản thành công vào tài khoản VietinBank! Đang tự động đối soát...')
-    await checkPaymentNow()
+    const gw = activeCart.value.paymentMethod === 'ONEPAY' ? 'onepay' : 'zalopay'
+    const res = await api.post(`/payment/${gw}/verify/${activeCartCode.value}`)
+    if (res.data?.paid) {
+      customerPaymentPaid.value = true
+      stopPaymentPolling()
+      toast('Cổng thanh toán đã xác nhận giao dịch thành công!')
+      setTimeout(async () => {
+        await submitPosOrder()
+        closeCustomerDisplayModal()
+      }, 900)
+    } else {
+      toast('Cổng thanh toán chưa ghi nhận hoàn tất giao dịch này.', 'info')
+    }
   } catch (err) {
-    console.error('Lỗi mô phỏng chuyển khoản:', err)
-    toast('Lỗi mô phỏng chuyển khoản: ' + errMsg(err))
+    toast(errMsg(err), 'error')
   } finally {
-    isSimulatingTransfer.value = false
+    isCheckingStatus.value = false
   }
 }
 
 async function openCustomerDisplayModal() {
   customerPaymentPaid.value = false
-  if (activeCart.value.paymentMethod === 'VNPAY' || activeCart.value.paymentMethod === 'MOMO') {
+  if (['ZALOPAY', 'ONEPAY', 'VNPAY', 'MOMO'].includes(activeCart.value.paymentMethod)) {
     await generateSandboxPayment()
   }
   showCustomerDisplayModal.value = true

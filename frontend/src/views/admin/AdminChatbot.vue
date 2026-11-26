@@ -13,6 +13,8 @@
     <div v-if="stats" class="kp" v-stagger>
       <div class="card"><small class="muted">Câu hỏi (1000 gần nhất)</small><b><CountUp :value="stats.total" /></b></div>
       <div class="card"><small class="muted">Tỉ lệ hiểu được</small><b>{{ stats.matchedRate }}%</b></div>
+      <div class="card"><small class="muted">Tỉ lệ hài lòng (👍/👎)</small><b>{{ stats.satisfactionRate ?? 100 }}% <small class="muted" style="font-size:.75rem">({{ stats.helpfulCount || 0 }}/{{ (stats.helpfulCount || 0) + (stats.unhelpfulCount || 0) }})</small></b></div>
+      <div class="card"><small class="muted">AI 2.0 / Quy tắc</small><b>{{ stats.aiCount || 0 }} / {{ stats.ruleCount || 0 }}</b></div>
       <div class="card"><small class="muted">Phiên trò chuyện</small><b><CountUp :value="stats.sessions" /></b></div>
       <div class="card"><small class="muted">Ý định đang bật</small><b>{{ intents.filter(i => i.active).length }}/{{ intents.length }}</b></div>
     </div>
@@ -66,10 +68,25 @@
             <div class="field" style="margin-bottom:12px">
               <label>Mô hình AI (Model)</label>
               <select v-model="aiCfg.model" class="input" style="width:100%">
-                <option value="gemini-1.5-flash">Google Gemini 1.5 Flash (Khuyên dùng - Nhanh, thông minh, tiết kiệm)</option>
-                <option value="gemini-2.0-flash">Google Gemini 2.0 Flash (Thế hệ mới nhất)</option>
-                <option value="gemini-1.5-pro">Google Gemini 1.5 Pro (Suy luận chuyên sâu cao cấp)</option>
+                <option value="gemini-2.5-flash">Google Gemini 2.5 Flash (Mặc định - Nhanh, thông minh)</option>
+                <option value="gemini-2.5-pro">Google Gemini 2.5 Pro (Suy luận chuyên sâu)</option>
+                <option value="gemini-2.0-flash">Google Gemini 2.0 Flash (Tiêu chuẩn)</option>
               </select>
+            </div>
+
+            <div class="field" style="margin-bottom:12px">
+              <label class="row between">
+                <span>Độ sáng tạo (Temperature): <b>{{ aiCfg.temperature ?? 0.7 }}</b></span>
+                <small class="muted">0.1 chính xác · 1.2 linh hoạt</small>
+              </label>
+              <input v-model.number="aiCfg.temperature" type="range" min="0.1" max="1.2" step="0.05" style="width:100%;accent-color:var(--primary)" />
+            </div>
+
+            <div class="field" style="margin-bottom:12px">
+              <label class="row" style="gap:8px;cursor:pointer">
+                <input type="checkbox" v-model="aiCfg.memoryEnabled" style="width:18px;height:18px;accent-color:var(--primary)" />
+                Bật trí nhớ hội thoại nhiều lượt (nhớ 6 lượt gần nhất)
+              </label>
             </div>
 
             <div class="field" style="margin-bottom:12px">
@@ -101,8 +118,21 @@
           </form>
 
           <div v-if="aiTestRes" class="tr" style="border-left:3px solid var(--primary)">
-            <small class="muted">Mô hình xử lý: <b>{{ aiTestRes.modelUsed || 'Ares Knowledge Engine' }}</b></small>
+            <small class="muted">Mô hình xử lý: <b>{{ aiTestRes.modelUsed || 'Ares Knowledge Engine 2.0' }}</b></small>
             <p style="margin:8px 0;line-height:1.5;white-space:pre-wrap">{{ aiTestRes.text }}</p>
+            <div v-if="aiTestRes.comparison" style="margin:8px 0;overflow-x:auto">
+              <small class="muted"><b>{{ aiTestRes.comparison.title }}</b></small>
+              <table class="table" style="margin-top:4px;font-size:.78rem">
+                <thead><tr><th v-for="(c, ci) in aiTestRes.comparison.columns" :key="ci">{{ c }}</th></tr></thead>
+                <tbody><tr v-for="(row, ri) in aiTestRes.comparison.rows" :key="ri"><td v-for="(v, vi) in row" :key="vi">{{ v }}</td></tr></tbody>
+              </table>
+            </div>
+            <div v-if="aiTestRes.highlights?.length" style="margin:6px 0">
+              <small class="muted">Mục nổi bật (Live DB):</small>
+              <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:4px">
+                <span v-for="(h, hi) in aiTestRes.highlights" :key="hi" class="qc">[{{ h.tag }}] {{ h.title }}</span>
+              </div>
+            </div>
             <div v-if="aiTestRes.products?.length" style="margin-top:8px">
               <small class="muted">Sản phẩm đính kèm đề xuất:</small>
               <ul style="margin:4px 0 0 16px;font-size:.86rem">
@@ -135,7 +165,7 @@
           <div class="small muted" style="margin-bottom:8px">Phiên {{ cur.session }}</div>
           <div v-for="m in cur.messages" :key="m.id" class="pair">
             <div class="q">{{ m.question }}<small>{{ dt(m.createdAt) }}</small></div>
-            <div :class="['a', { miss: !m.matched }]"><small>{{ m.intent || 'không khớp' }}</small>{{ m.answer }}</div>
+            <div :class="['a', { miss: !m.matched }]"><small>{{ m.intent || 'không khớp' }}<template v-if="m.modelUsed"> · {{ m.modelUsed }}</template><template v-if="m.feedback === 1"> · 👍 Hữu ích</template><template v-else-if="m.feedback === -1"> · 👎 Chưa ổn</template></small>{{ m.answer }}</div>
           </div>
         </template>
       </div>
@@ -167,7 +197,7 @@ import CountUp from '../../components/CountUp.vue'
 const TABS = { intents: 'Ý định & Phản hồi', transcripts: 'Lịch sử hội thoại', ai: 'Cấu hình AI tư vấn' }
 const tab = ref('intents'), intents = ref([]), stats = ref(null), tx = ref([]), cur = ref(null), f = ref(null), err = ref(''), q = ref(''), tq = ref(''), tr = ref(null), tq2 = ref(''), onlyUnmatched = ref(false), loading = ref(true)
 
-const aiCfg = ref({ enabled: true, model: 'gemini-1.5-flash', apiKey: '', maskedApiKey: '', systemPrompt: '', hasApiKey: false })
+const aiCfg = ref({ enabled: true, model: 'gemini-2.5-flash', temperature: 0.7, memoryEnabled: true, apiKey: '', maskedApiKey: '', systemPrompt: '', hasApiKey: false })
 const aiSaving = ref(false), aiTestQ = ref(''), aiTestRes = ref(null), aiTesting = ref(false)
 
 const shownIntents = computed(() => intents.value.filter(i => !q.value || (i.name + ' ' + i.keywords).toLowerCase().includes(q.value.toLowerCase())))

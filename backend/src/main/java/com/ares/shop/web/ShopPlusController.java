@@ -357,7 +357,7 @@ public class ShopPlusController {
         CustomerOrder o = orders.findByCode(code).filter(x -> (x.user != null && x.user.id.equals(me.id)) || me.role != Enums.Role.USER).orElseThrow(() -> ApiException.notFound("Không tìm thấy đơn"));
         if (o.email == null || o.email.isBlank()) o.email = me.email;
         var e = mail.invoice(o);
-        return Map.of("sentTo", e.toAddr, "at", e.createdAt);
+        return Map.of("sentTo", e.toAddr, "at", e.createdAt, "deliveryStatus", e.deliveryStatus);
     }
 
     // ===== 2FA (TOTP) tuỳ chọn =====

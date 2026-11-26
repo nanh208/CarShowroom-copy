@@ -1,11 +1,11 @@
 <template>
-  <div class="container page">
+  <div class="container page journal-rewards">
     <Breadcrumb :items="[{ label: 'Tài khoản', to: '/account' }, { label: 'Phần thưởng' }]" />
     <div v-if="!r" class="rsk"><div class="sk" style="height:180px" /><div class="sk" style="height:260px" /></div>
     <template v-else>
-      <section class="hero" v-reveal>
+      <section class="hero" v-reveal><img v-if="theme === 'v1'" class="journal-membership-photo" src="/images/reference-original/reward-studio.svg" data-media-key="shared:membership" alt="Mô hình Porsche GT3 RS trên bệ trưng bày"/>
         <!-- Thẻ hạng thành viên VIP Vietcombank Platinum Visa Debit -->
-        <div class="vip-card-wrap">
+        <details class="journal-member-card" :open="theme !== 'v1'"><summary>Xem thẻ thành viên ↗</summary><div class="vip-card-wrap">
           <VipCard
             :tier="activeTierName"
             :points="r.points"
@@ -13,14 +13,14 @@
             :allow-click="true"
             :show-avatar-badge="true"
           />
-        </div><div class="hl"><small>{{ selectedTier && selectedTier !== (r?.tier || 'Đồng') ? 'Đang xem mẫu thẻ' : 'Hạng thành viên' }}</small><h1>{{ activeTierName }}</h1>
+        </div></details><div class="hl"><small>{{ selectedTier && selectedTier !== (r?.tier || 'Đồng') ? 'Đang xem mẫu thẻ' : 'Hạng thành viên' }}</small><h1>{{ activeTierName }}</h1>
           <div v-if="selectedTier && selectedTier !== (r?.tier || 'Đồng')" style="margin:4px 0 8px">
             <button type="button" class="btn btn-xs btn-outline" style="font-size:0.75rem;padding:3px 9px;background:rgba(255,255,255,0.1);color:#fff" @click="selectedTier = ''">
               Về hạng của tôi ({{ r?.tier || 'Đồng' }})
             </button>
           </div>
-          <p class="pts"><CountUp :value="r.points" /> <span>điểm</span></p>
-          <div v-if="r.nextTier" class="prog">
+          <p v-if="theme === 'v1'" class="journal-reward-intro">Tích lũy điểm khi mua sắm, điểm danh và tham gia các hoạt động để nhận quà và ưu đãi dành riêng cho thành viên.</p><p class="pts"><CountUp :value="r.points" /> <span>điểm</span></p>
+          <div v-if="theme === 'v1'" class="journal-reward-links"><router-link to="/account?tab=points">Lịch sử điểm</router-link><router-link to="/account">→ Tài khoản</router-link></div><div v-if="r.nextTier" class="prog">
             <div class="bar"><i :style="{ width: pct + '%' }" /></div>
             <small>Chi tiêu thêm <b class="money">{{ vnd(r.nextTier.need) }}</b> để lên hạng <b>{{ r.nextTier.name }}</b></small>
           </div>
@@ -32,20 +32,21 @@
         <div class="tiers" v-stagger><div v-for="t in r.tiers" :key="t.name" :class="['tier', { on: t.name === activeTierName, 'is-cur': t.name === (r?.tier || 'Đồng') }]" style="cursor:pointer" :title="'Nhấn để xem mẫu thẻ ' + t.name" @click="selectedTier = t.name"><b>{{ t.name }}</b><small>{{ t.min ? 'từ ' + short(t.min) : 'mặc định' }}</small><p>{{ t.perk }}</p></div></div>
       </section>
 
+      <div v-if="theme === 'v1'" class="journal-reward-progress"><div class="journal-reward-tiers"><button v-for="tier in r.tiers" :key="tier.name" :class="{on:tier.name===activeTierName}" @click="selectedTier=tier.name"><i/>{{formatTierName(tier.name)}}</button></div><div class="journal-reward-advancement"><span v-if="r.nextTier">Còn {{vnd(r.nextTier.need)}} chi tiêu để lên hạng {{r.nextTier.name}}</span><span v-else>Bạn đã đạt hạng thành viên cao nhất</span><div class="track"><i :style="{width:pct+'%'}"/></div></div></div>
       <div class="g2">
         <section class="card" v-reveal>
-          <div class="row between"><h3>Điểm danh mỗi ngày</h3><span class="muted small">Chuỗi {{ r.streak }} ngày</span></div>
-          <ol class="days"><li v-for="(p, i) in r.checkinRewards" :key="i" :class="{ done: i < doneDays, today: i === doneDays && !r.checkedToday }"><small>Ngày {{ i + 1 }}</small><b>+{{ p }}</b></li></ol>
+          <div class="row between"><h3><JournalIcon v-if="theme === 'v1'" name="calendar"/>Điểm danh mỗi ngày</h3><span class="muted small">Chuỗi {{ r.streak }} ngày</span></div>
+          <ol class="days"><li v-for="(p, i) in r.checkinRewards" :key="i" :class="{ done: i < doneDays, today: i === doneDays && !r.checkedToday }"><small>Ngày {{ i + 1 }}</small><i v-if="theme === 'v1'" class="journal-day-status"><JournalIcon v-if="i < doneDays || (i===doneDays && !r.checkedToday)" name="check" :size="15"/></i><b>+{{ p }}<template v-if="theme === 'v1'"> điểm</template></b></li></ol>
           <button class="btn" :disabled="r.checkedToday || busy" @click="checkin">{{ r.checkedToday ? 'Đã điểm danh hôm nay' : 'Điểm danh nhận điểm' }}</button>
         </section>
 
         <section class="card spin" v-reveal:60>
-          <h3>Vòng quay may mắn</h3><p class="muted small">1 lượt miễn phí mỗi ngày</p>
+          <h3><JournalIcon v-if="theme === 'v1'" name="gift"/>Vòng quay may mắn</h3><p class="muted small">1 lượt miễn phí mỗi ngày</p>
           <div class="wheelwrap"><span class="ptr" aria-hidden="true">▼</span>
             <svg class="wheel" viewBox="-100 -100 200 200" :style="{ transform: `rotate(${rot}deg)`, transitionDuration: spinning ? '3.2s' : '0s' }" role="img" aria-label="Vòng quay">
-              <g v-for="(lab, i) in r.spinPrizes" :key="i"><path :d="slice(i)" :fill="i % 2 ? '#111' : 'var(--primary)'" stroke="#fff" stroke-width="1" />
-                <text :transform="`rotate(${(i + .5) * seg - 90}) translate(58 0)`" text-anchor="middle" dominant-baseline="middle" fill="#fff" font-size="9" font-weight="700">{{ lab.length > 12 ? lab.slice(0, 11) + '…' : lab }}</text></g>
-              <circle r="16" fill="#fff" /><text text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="800">ARES</text></svg></div>
+              <g v-for="(lab, i) in r.spinPrizes" :key="i"><path :d="slice(i)" :fill="theme === 'v1' ? (i % 2 ? '#fafafa' : '#e8e7e8') : (i % 2 ? '#111' : 'var(--primary)')" stroke="#fff" stroke-width="1" />
+                <text :transform="theme === 'v1' ? `translate(${58*Math.cos(((i+.5)*seg-90)*Math.PI/180)} ${58*Math.sin(((i+.5)*seg-90)*Math.PI/180)})` : `rotate(${(i + .5) * seg - 90}) translate(58 0)`" text-anchor="middle" dominant-baseline="middle" :fill="theme === 'v1' ? '#111' : '#fff'" font-size="9" font-weight="700">{{ lab.length > 12 ? lab.slice(0, 11) + '…' : lab }}</text></g>
+              <circle r="22" :fill="theme === 'v1' ? '#800b1b' : '#fff'" /><text text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="800" :fill="theme === 'v1' ? '#fff' : '#111'">ARES</text></svg></div>
           <p v-if="prize" class="prize" aria-live="polite">Chúc mừng! {{ prize.label }}<span v-if="prize.code"> — mã <b class="money">{{ prize.code }}</b> (7 ngày)</span></p>
           <button class="btn" :disabled="r.spunToday || spinning" @click="spin">{{ spinning ? 'Đang quay…' : r.spunToday ? 'Hẹn bạn ngày mai' : 'Quay ngay' }}</button>
         </section>
@@ -53,7 +54,7 @@
 
       <div class="g2">
         <section class="card" v-reveal>
-          <h3>Quà sinh nhật</h3>
+          <h3><JournalIcon v-if="theme === 'v1'" name="gift"/>Quà sinh nhật</h3>
           <template v-if="!r.birthday">
             <p class="muted small">Lưu ngày sinh để nhận 200–300 điểm + mã giảm 15% trong tháng sinh nhật. Chỉ lưu được 1 lần.</p>
             <div class="row" style="gap:8px;flex-wrap:wrap"><input v-model="bd" type="date" class="input" style="width:auto" :max="today" aria-label="Ngày sinh" /><button class="btn btn-sm" :disabled="!bd || busy" @click="saveBd">Lưu ngày sinh</button></div>
@@ -67,8 +68,8 @@
           </template>
         </section>
         <section class="card" v-reveal:60>
-          <div class="row between"><h3>Huy hiệu</h3><span class="muted small">{{ r.badges.filter(b => b.earned).length }}/{{ r.badges.length }}</span></div>
-          <div class="badges" v-stagger><div v-for="b in r.badges" :key="b.key" :class="['bd', { on: b.earned }]"><span class="bd-icon" v-html="BADGE_SVGS[b.key] || BADGE_SVGS.first"></span><b>{{ b.name }}</b><small>{{ b.desc }}</small></div></div>
+          <div class="row between"><h3><JournalIcon v-if="theme === 'v1'" name="shield"/>Huy hiệu</h3><span class="muted small">{{ r.badges.filter(b => b.earned).length }}/{{ r.badges.length }}</span><button v-if="theme === 'v1'" class="reference-all-badges" :aria-expanded="showAllBadges" @click="showAllBadges=!showAllBadges">{{showAllBadges?'Thu gọn':'Xem tất cả huy hiệu ↗'}}</button></div>
+          <div class="badges" v-stagger><div v-for="b in (theme === 'v1' && !showAllBadges ? r.badges.slice(0,5) : r.badges)" :key="b.key" :class="['bd', { on: b.earned }]"><span class="bd-icon" v-html="BADGE_SVGS[b.key] || BADGE_SVGS.first"></span><b>{{ b.name }}</b><small>{{ b.desc }}</small></div></div>
         </section>
       </div>
       <p class="muted small">Lịch sử điểm chi tiết xem tại <router-link to="/account?tab=points">Tài khoản › Điểm thưởng</router-link>. 100 điểm = 10.000đ khi thanh toán.</p>
@@ -76,6 +77,9 @@
   </div>
 </template>
 <script setup>
+const showAllBadges=ref(false)
+import JournalIcon from '../components/JournalIcon.vue'
+import { theme } from '../stores/theme'
 function formatCardNum(numOrId, points) {
   if (numOrId && typeof numOrId === 'string' && numOrId.length >= 12) {
     return numOrId.replace(/[-]/g, ' • ')

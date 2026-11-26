@@ -45,21 +45,14 @@ public class AdminController {
     private final CategoryRepo categories; private final VariantRepo variants; private final FlashSaleRepo flash; private final BannerRepo banners;
 
     private final StockRepo stock; private final ReturnRepo returns; private final TicketRepo tickets; private final QuestionRepo questions;
-
-
+    private final PriceHistoryRepo priceHistory;
 
     public AdminController(ProductRepo products, BrandRepo brands, OrderRepo orders, UserRepo users, PromotionRepo promos, OrderService orderService,
-
                            NotifyService notify, CategoryRepo categories, VariantRepo variants, FlashSaleRepo flash, BannerRepo banners,
-
-                           StockRepo stock, ReturnRepo returns, TicketRepo tickets, QuestionRepo questions) {
-
+                           StockRepo stock, ReturnRepo returns, TicketRepo tickets, QuestionRepo questions, PriceHistoryRepo priceHistory) {
         this.products = products; this.brands = brands; this.orders = orders; this.users = users; this.promos = promos; this.orderService = orderService;
-
         this.notify = notify; this.categories = categories; this.variants = variants; this.flash = flash; this.banners = banners;
-
-        this.stock = stock; this.returns = returns; this.tickets = tickets; this.questions = questions;
-
+        this.stock = stock; this.returns = returns; this.tickets = tickets; this.questions = questions; this.priceHistory = priceHistory;
     }
 
 
@@ -195,15 +188,20 @@ public class AdminController {
     @PutMapping("/products/{id}") @Transactional
 
     public Product updateProduct(@PathVariable Long id, @RequestBody ProductReq r) {
-
         Product cur = products.findById(id).orElseThrow(() -> ApiException.notFound("Không tìm thấy sản phẩm"));
-
+        long prevPrice = cur.price;
         Product p = r.product(); p.id = id; p.createdAt = cur.createdAt; p.sold = cur.sold; p.rating = cur.rating; p.reviewCount = cur.reviewCount;
-
         if (p.stock != cur.stock && (r.variants() == null || r.variants().isEmpty())) orderService.log(cur, null, p.stock - cur.stock, "Sửa sản phẩm", Current.user().email);
-
-        return saveProduct(p, r.variants());
-
+        Product saved = saveProduct(p, r.variants());
+        if (saved.price != prevPrice) {
+            PriceHistory ph = new PriceHistory();
+            ph.productId = saved.id;
+            ph.price = saved.price;
+            ph.oldPrice = prevPrice;
+            ph.source = "ADMIN_EDIT";
+            priceHistory.save(ph);
+        }
+        return saved;
     }
 
 

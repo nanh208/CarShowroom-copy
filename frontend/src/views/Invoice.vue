@@ -80,7 +80,7 @@
           </div>
         </section>
 
-        <table>
+        <div class="invoice-table"><table>
           <thead>
             <tr><th>#</th><th>Sản phẩm</th><th>SKU</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th></tr>
           </thead>
@@ -103,7 +103,7 @@
               <td>{{ vnd(i.unitPrice * i.quantity) }}</td>
             </tr>
           </tbody>
-        </table>
+        </table></div>
 
         <div class="sum">
           <p><span>Tạm tính</span><span>{{ vnd(o.subtotal) }}</span></p>
@@ -260,4 +260,24 @@ footer { margin-top: 30px; text-align: center; color: #888; font-size: .8rem; }
   .is-cancelled { filter: none; }
   .void-box { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+.invoice-table { max-width:100%; overflow-x:auto; }
+.sum { max-width:100%; }
+@media screen and (max-width:650px) {
+ .inv-wrap { padding:16px 8px; }
+ .inv { padding:20px 14px; }
+ .bar { flex-wrap:wrap; gap:12px; min-width:0; }
+ .bar .btn { white-space:normal; }
+ .inv>header b { overflow-wrap:anywhere; }
+ .inv>header>div { max-width:100%; }
+ .bar>div { display:flex; flex-wrap:wrap; gap:8px; }
+ header { flex-wrap:wrap; gap:18px; }
+ header>div,.who>div { min-width:0; overflow-wrap:anywhere; }
+ .r { text-align:left; }
+ .who { grid-template-columns:1fr; gap:16px; }
+ .invoice-table table { min-width:540px; }
+ .sum p { gap:12px; }
+}
+@media print { .invoice-table { display:contents; } }
+
 </style>

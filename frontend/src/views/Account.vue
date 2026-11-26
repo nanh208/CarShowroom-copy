@@ -1,12 +1,15 @@
 <template>
-  <div class="container page">
-    <h1>Tài khoản của tôi</h1>
+  <div class="container page journal-account" :data-account-tab="tab">
+    <header class="journal-account-heading">
+    <h1>{{ tab === 'profile' ? 'Tài khoản của tôi' : tabs[tab] }}</h1>
     <p class="muted">{{ auth.user.email }} <span class="badge">{{ auth.user.provider === 'LOCAL' ? 'Email' : auth.user.provider }}</span></p>
-    <div class="tabs">
-      <button v-for="(v, k) in tabs" :key="k" :class="{ active: tab === k }" @click="setTab(k)">{{ v }}</button>
+    </header>
+    <div class="tabs"><div v-if="theme === 'v1'" class="journal-account-person"><span>{{(auth.user.fullName || 'A').split(' ').map(word=>word[0]).slice(-2).join('')}}</span><b>{{auth.user.fullName || 'Khách hàng ARES'}}</b></div>
+      <button v-for="(v, k) in tabs" :key="k" :class="{ active: tab === k }" @click="setTab(k)"><JournalIcon v-if="theme === 'v1'" :name="accountIcons[k]" :size="23"/><span>{{ v }}</span></button>
     </div>
 
     <!-- Hồ sơ -->
+    <section class="journal-account-main">
     <div v-if="tab === 'profile'" class="grid grid-2">
       <div class="card">
         <h3>Thông tin cá nhân</h3>
@@ -61,6 +64,10 @@
         <div v-if="auth.user.provider === 'LOCAL'" class="field"><label>Mật khẩu hiện tại</label><input v-model="pw.currentPassword" type="password" class="input" /></div>
         <div class="field"><label>Mật khẩu mới</label><input v-model="pw.newPassword" type="password" class="input" /></div>
         <button class="btn" @click="changePw">Đổi mật khẩu</button>
+        <div class="garage-banner">
+          <div><b>Garage Sưu Tầm &amp; Kệ Trưng Bày Ảo</b><p class="small muted">Quản lý bộ sưu tập xe đã mua, nhập tự động từ đơn ARES và chia sẻ Showroom công khai.</p></div>
+          <div class="row" style="gap:8px"><router-link to="/garage" class="btn btn-sm">Mở Garage ↗</router-link><router-link to="/shelf-studio" class="btn btn-sm btn-outline">Kệ Ảo</router-link></div>
+        </div>
       </div>
     </div>
 
@@ -80,7 +87,7 @@
     </div>
 
     <!-- Lịch sử giao dịch -->
-    <div v-if="tab === 'orders'" class="card table-wrap">
+    <AccountOrdersV1 v-if="tab === 'orders' && theme === 'v1'" :orders="orders" :points="pts"/><div v-if="tab === 'orders' && theme !== 'v1'" class="card table-wrap">
       <div v-if="!orders.length" class="empty">Bạn chưa có đơn hàng nào. <router-link to="/products">Mua sắm ngay</router-link></div>
       <table v-else class="table">
         <thead><tr><th>Mã đơn</th><th>Ngày đặt</th><th>Sản phẩm</th><th>Tổng tiền</th><th>Thanh toán</th><th>Trạng thái</th><th /></tr></thead>
@@ -412,10 +419,15 @@
         <div class="row"><button class="btn" @click="saveAddr">Lưu</button><button class="btn btn-outline" @click="addr = null">Huỷ</button></div>
       </div>
     </div>
+    </section>
   </div>
 </template>
 
 <script setup>
+import JournalIcon from '../components/JournalIcon.vue'
+const accountIcons = {profile:'user',addresses:'pin',orders:'box',points:'star',wallet:'gift',returns:'refresh',tickets:'headset',bids:'gavel',settings:'settings'}
+import AccountOrdersV1 from '../components/AccountOrdersV1.vue'
+import { theme } from '../stores/theme'
 import { ref, reactive, watch, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api, { errMsg } from '../api'
@@ -587,7 +599,7 @@ async function load() {
   if (tab.value === 'wallet') w.value = (await api.get('/account/wallet')).data
   if (tab.value === 'addresses') { loadCatalog() }
   if (tab.value === 'addresses') addresses.value = (await api.get('/account/addresses')).data
-  if (tab.value === 'orders') orders.value = (await api.get('/account/orders')).data
+  if (tab.value === 'orders') { const [a,b] = await Promise.all([api.get('/account/orders'),api.get('/account/points')]); orders.value=a.data;pts.value=b.data }
   if (tab.value === 'bids') bids.value = (await api.get('/account/bids')).data
   if (tab.value === 'points') pts.value = (await api.get('/account/points')).data
   if (tab.value === 'returns') returnsList.value = (await api.get('/account/returns')).data
@@ -995,4 +1007,18 @@ onMounted(load)
 .tc-perks li { color: var(--text-2); display: flex; align-items: flex-start; gap: 4px; }
 .perk-bullet { color: var(--accent); font-weight: 900; }
 
+
+/* Keep membership details and long actions within a phone viewport in both themes. */
+@media(max-width:650px) {
+ .card-info-panel,.cip-grid,.cip-item,.cip-val-row { min-width:0; max-width:100%; }
+ .cip-header { flex-wrap:wrap; gap:10px; }
+ .cip-header>div { min-width:0; }
+ .cip-item { flex-direction:column; align-items:flex-start; gap:5px; }
+ .cip-val-row,.cip-tier-row { flex-wrap:wrap; }
+ .cip-user-val,.cip-sub-val { max-width:100%; text-align:left; overflow-wrap:anywhere; }
+ .cip-actions { flex-wrap:wrap; }
+ .cip-actions>.btn { max-width:100%; white-space:normal; line-height:1.4; }
+}
+.garage-banner { margin-top: 16px; padding: 12px 14px; border: 1px dashed var(--primary); border-radius: 10px; background: var(--bronze-soft); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.garage-banner p { margin: 2px 0 0; }
 </style>

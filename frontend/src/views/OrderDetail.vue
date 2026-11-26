@@ -14,25 +14,16 @@
 
       <div v-if="o.giftWrap" class="alert gift-note"><b>Gói quà</b> (+{{ vnd(o.giftFee) }})<span v-if="o.giftMessage"> · Thiệp: “{{ o.giftMessage }}”</span></div>
 
-          <div v-if="route.query.pay_status === 'failed'" class="alert alert-warning" style="margin-bottom:18px;border-left:4px solid #ef4444;background:#fff5f5;color:#991b1b;padding:14px 18px;border-radius:8px">
-
-      <div style="font-weight:700;font-size:1.05rem;margin-bottom:4px;display:flex;align-items:center;gap:8px">
-
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#ef4444" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-
-        <span>GIAO DỊCH CHƯA HOÀN TẤT HOẶC ĐÃ BỊ HUỶ</span>
-
+      <div v-if="payBanner" :class="['alert', payBanner.cls]" style="margin-bottom:18px;padding:14px 18px;border-radius:8px">
+        <div style="font-weight:700;font-size:1.02rem;margin-bottom:4px">{{ payBanner.title }}</div>
+        <p style="margin:0;font-size:.9rem;line-height:1.4">{{ payBanner.text }}</p>
       </div>
-
-      <p style="margin:0;font-size:.9rem;line-height:1.4">Đơn hàng của bạn đang ở trạng thái <b>Chưa thanh toán</b>. Bạn có thể bấm nút <b>Quét mã QR thanh toán ngay</b> bên dưới để thử lại bất cứ lúc nào.</p>
-
-    </div>
 
 
 
     <div class="row between"><h1>Đơn hàng {{ o.code }}</h1>
 
-        <div class="row acts"><button class="btn btn-sm" :disabled="busy" @click="reorder"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" style="display:inline-block;vertical-align:-2px;margin-right:4px"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>Mua lại</button><button class="btn btn-sm btn-outline" :disabled="mailed" @click="mailInvoice">
+        <div class="row acts"><button class="btn btn-sm" :disabled="busy" @click="reorder"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" style="display:inline-block;vertical-align:-2px;margin-right:4px"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>Mua lại</button><button class="btn btn-sm btn-outline" :disabled="mailed || mailing" @click="mailInvoice">
 
             <template v-if="mailed">
 
@@ -131,23 +122,35 @@
 
         <template v-if="o.paymentMethod === 'BANK_QR'">
 
-          <img loading="lazy" decoding="async" :src="bank.qr" alt="VietQR" class="qr" />
+          <img v-if="bank?.configured && bank?.qr" loading="lazy" decoding="async" :src="bank.qr" alt="VietQR" class="qr" />
 
-          <div><h3>Chuyển khoản qua VietQR</h3>
+          <div v-if="bank?.configured"><h3>Chuyển khoản qua VietQR</h3>
 
             <p>Ngân hàng <b>{{ bank.bank }}</b> · STK <b>{{ bank.account }}</b> · {{ bank.holder }}</p>
 
             <p>Số tiền <b class="price">{{ vnd(o.total - o.paidAmount) }}</b> · Nội dung <b>{{ o.code }}</b></p>
 
-            <p class="small muted">Môi trường demo: nhấn nút dưới để giả lập ngân hàng báo có.</p>
+            <p class="small muted">Đơn sẽ tự động chuyển sang Đã thanh toán ngay khi ngân hàng/webhook xác nhận tiền vào.</p></div>
 
-            <button class="btn btn-sm" @click="act('pay')">Tôi đã chuyển khoản</button></div>
+          <div v-else><h3>Chuyển khoản ngân hàng</h3>
+
+            <p class="small muted">Shop chưa cấu hình tài khoản ngân hàng nhận VietQR. Vui lòng liên hệ hỗ trợ hoặc chọn cổng thanh toán trực tuyến.</p></div>
 
         </template>
 
-        <template v-else-if="['MOMO', 'VNPAY'].includes(o.paymentMethod)">
+        <template v-else-if="isGatewayMethod">
 
-          <div><h3>Chưa hoàn tất thanh toán {{ o.paymentMethod }}</h3><router-link :to="`/pay/${o.code}`" class="btn btn-sm">Thanh toán ngay →</router-link></div>
+          <div><h3>Chưa hoàn tất thanh toán {{ PAY_METHOD[o.paymentMethod] || o.paymentMethod }}</h3>
+            <p class="small muted">Số tiền cần thanh toán: <b class="price">{{ vnd(o.total - o.paidAmount) }}</b>. Thanh toán được thực hiện trực tiếp trên trang bảo mật của cổng {{ o.paymentMethod }}.</p>
+            <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">
+              <button type="button" class="btn btn-sm" :disabled="paying" @click="redirectToGateway">
+                {{ paying ? 'Đang chuyển tới cổng…' : `Thanh toán qua cổng ${o.paymentMethod} ↗` }}
+              </button>
+              <button v-if="canVerifyGateway" type="button" class="btn btn-sm btn-outline" :disabled="verifying" @click="verifyGateway(true)">
+                {{ verifying ? 'Đang kiểm tra…' : 'Kiểm tra trạng thái từ cổng' }}
+              </button>
+            </div>
+          </div>
 
         </template>
 
@@ -157,7 +160,7 @@
 
             <p class="small muted">Đã thanh toán {{ vnd(o.paidAmount) }} / {{ vnd(o.total) }}</p>
 
-            <button class="btn btn-sm" @click="act('pay')">Thanh toán kỳ tiếp theo (giả lập thẻ)</button></div>
+            <p class="small muted">Thanh toán trả góp được đối soát qua cổng thanh toán hoặc nhân viên showroom.</p></div>
 
         </template>
 
@@ -255,15 +258,14 @@
 
             <div v-if="o.refundedAmount" class="row between"><span>Đã hoàn tiền</span><b>{{ vnd(o.refundedAmount) }}</b></div>
 
-            <div v-if="o.paymentStatus !== 'PAID' && o.status !== 'CANCELLED' && ['BANK_QR', 'MOMO', 'VNPAY'].includes(o.paymentMethod)" style="margin-top:12px">
+            <div v-if="o.paymentStatus !== 'PAID' && o.status !== 'CANCELLED' && isGatewayMethod" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
 
-              <router-link :to="'/pay/' + o.code" class="btn btn-sm btn-block" style="background:#f05a1a;color:#fff;display:flex;align-items:center;justify-content:center;gap:6px">
-
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-
-                <span>Quét mã QR thanh toán ngay ({{ vnd(o.total - o.paidAmount) }})</span>
-
-              </router-link>
+              <button type="button" class="btn btn-sm btn-block" :disabled="paying" style="background:#f05a1a;color:#fff;display:flex;align-items:center;justify-content:center;gap:6px" @click="redirectToGateway">
+                <span>{{ paying ? 'Đang chuyển tới cổng…' : `Thanh toán qua cổng ${o.paymentMethod} (${vnd(o.total - o.paidAmount)}) ↗` }}</span>
+              </button>
+              <button v-if="canVerifyGateway" type="button" class="btn btn-sm btn-outline btn-block" :disabled="verifying" @click="verifyGateway(true)">
+                {{ verifying ? 'Đang kiểm tra…' : 'Kiểm tra trạng thái thanh toán từ cổng' }}
+              </button>
 
             </div>
 
@@ -333,7 +335,7 @@ import { toast } from '../stores/prefs'
 
 const route = useRoute(), router = useRouter()
 
-const busy = ref(false), mailed = ref(false)
+const busy = ref(false), mailed = ref(false), mailing = ref(false)
 
 const dshort = s => new Date(s + 'T00:00:00').toLocaleDateString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit' })
 
@@ -349,7 +351,25 @@ async function reorder() {
 
 }
 
-async function mailInvoice() { try { const { data } = await api.post(`/orders/${o.value.code}/email-invoice`); mailed.value = true; toast(`Đã gửi hoá đơn tới ${data.sentTo}`) } catch (e) { toast(errMsg(e), 'error') } }
+async function mailInvoice() {
+  if (mailing.value) return
+  mailing.value = true
+  try {
+    const { data } = await api.post(`/orders/${o.value.code}/email-invoice`)
+    if (data.deliveryStatus === 'SENT') {
+      mailed.value = true
+      toast(`Đã gửi hoá đơn tới ${data.sentTo}`)
+    } else if (data.deliveryStatus === 'FAILED') {
+      toast('Gửi hóa đơn thất bại. Bạn có thể mở hóa đơn để tải xuống.', 'error')
+    } else {
+      toast('Email chưa được gửi. Bạn có thể mở hóa đơn để tải xuống.', 'info')
+    }
+  } catch (e) {
+    toast(errMsg(e), 'error')
+  } finally {
+    mailing.value = false
+  }
+}
 
 const o = ref(null), bank = ref({}), returns = ref([]), err = ref(''), cancelOpen = ref(false), retOpen = ref(false)
 
@@ -389,13 +409,80 @@ const progress = computed(() => {
 
 const needPay = computed(() => o.value.status !== 'CANCELLED' && o.value.paymentMethod !== 'COD' && o.value.paidAmount < o.value.total)
 
+const isGatewayMethod = computed(() => ['ZALOPAY', 'ONEPAY', 'MOMO', 'VNPAY'].includes(o.value?.paymentMethod))
+
+const canVerifyGateway = computed(() => {
+  const ref = o.value?.transactionRef || ''
+  return (o.value?.paymentMethod === 'ZALOPAY' && ref.startsWith('ZALOPAY-PENDING:')) ||
+         (o.value?.paymentMethod === 'ONEPAY' && ref.startsWith('ONEPAY-PENDING:')) ||
+         (o.value?.paymentMethod === 'MOMO' && ref.startsWith('MOMO-PENDING:'))
+})
+
+const paying = ref(false), verifying = ref(false)
+
+const payBanner = computed(() => {
+  const ps = route.query.pay_status
+  const gw = String(route.query.gw || o.value?.paymentMethod || '').toUpperCase()
+  if (!ps) return null
+  if (ps === 'success' || o.value?.paymentStatus === 'PAID') {
+    return { cls: 'alert-success', title: `Thanh toán ${gw} thành công!`, text: 'Cổng thanh toán đã xác nhận giao dịch. Đơn hàng của bạn đang được xử lý.' }
+  }
+  if (ps === 'pending') {
+    return { cls: 'alert-info', title: `Đang chờ xác nhận từ cổng ${gw}`, text: 'Giao dịch đang được đối soát với cổng thanh toán. Bạn có thể bấm "Kiểm tra trạng thái từ cổng" bên dưới.' }
+  }
+  if (ps === 'invalid') {
+    return { cls: 'alert-error', title: 'Chữ ký trả về không hợp lệ', text: 'Dữ liệu phản hồi từ cổng thanh toán không khớp chữ ký bảo mật. Đơn hàng chưa được thanh toán.' }
+  }
+  return { cls: 'alert-warning', title: 'Giao dịch chưa hoàn tất hoặc đã huỷ', text: 'Đơn hàng đang ở trạng thái Chưa thanh toán. Bạn có thể bấm nút bên dưới để mở lại cổng thanh toán.' }
+})
+
 const canReturn = computed(() => o.value.status === 'COMPLETED' && !returns.value.some(r => ['PENDING', 'APPROVED'].includes(r.status)))
 
 const loaded = ref(false)
 
 const load = async () => { try { const { data } = await api.get(`/orders/${route.params.code}`); o.value = data.order; bank.value = data.bank; returns.value = data.returns; loaded.value = true } catch (e) { err.value = errMsg(e) } }
 
-async function act(a) { err.value = ''; try { await api.post(`/orders/${o.value.code}/${a}`); toast('Thanh toán thành công'); await load() } catch (e) { err.value = errMsg(e) } }
+async function redirectToGateway() {
+  if (!o.value || paying.value) return
+  paying.value = true
+  err.value = ''
+  const endpoints = {
+    ZALOPAY: '/payment/zalopay/create-url',
+    ONEPAY: '/payment/onepay/create-url',
+    VNPAY: '/payment/vnpay/create-url',
+    MOMO: '/payment/momo/create-url'
+  }
+  const ep = endpoints[o.value.paymentMethod]
+  if (!ep) { paying.value = false; return }
+  try {
+    const { data } = await api.post(ep, { orderCode: o.value.code, returnOrigin: window.location.origin })
+    const url = data.paymentUrl || data.payUrl
+    if (!url) throw new Error('Cổng thanh toán chưa trả về đường dẫn')
+    window.location.href = url
+  } catch (e) {
+    toast(errMsg(e), 'error')
+    paying.value = false
+  }
+}
+
+async function verifyGateway(notifyUser = false) {
+  if (!o.value || verifying.value || !canVerifyGateway.value) return
+  verifying.value = true
+  try {
+    const gw = o.value.paymentMethod === 'ONEPAY' ? 'onepay' : o.value.paymentMethod === 'MOMO' ? 'momo' : 'zalopay'
+    const { data } = await api.post(`/payment/${gw}/verify/${o.value.code}`)
+    await load()
+    if (data.paid) {
+      toast('Cổng thanh toán đã xác nhận giao dịch thành công!')
+    } else if (notifyUser) {
+      toast('Cổng thanh toán chưa ghi nhận hoàn tất giao dịch này.', 'info')
+    }
+  } catch (e) {
+    if (notifyUser) toast(errMsg(e), 'error')
+  } finally {
+    verifying.value = false
+  }
+}
 
 async function cancel() { err.value = ''; try { await api.post(`/orders/${o.value.code}/cancel`, { reason: cancelReason.value }); cancelOpen.value = false; toast('Đã huỷ đơn hàng'); await load() } catch (e) { err.value = errMsg(e) } }
 
@@ -405,7 +492,12 @@ const retDone = async () => { retOpen.value = false; toast('Đã gửi yêu cầ
 
 async function sendReturn() { err.value = ''; try { await api.post(`/orders/${o.value.code}/returns`, ret); retOpen.value = false; toast('Đã gửi yêu cầu'); await load() } catch (e) { err.value = errMsg(e) } }
 
-onMounted(load)
+onMounted(async () => {
+  await load()
+  if (o.value && o.value.paymentStatus !== 'PAID' && route.query.pay_status === 'pending' && canVerifyGateway.value) {
+    await verifyGateway(false)
+  }
+})
 
 </script>
 

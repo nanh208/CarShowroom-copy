@@ -166,7 +166,7 @@ class SignatureVerificationTest {
     }
 
     @Test void vietQrUsesConfiguredAccount() {
-        PaymentProps p = props(); p.bankBin = "970415"; p.bankAccountNo = "108800001234"; p.bankAccountName = "ARES TOYS"; p.qrTemplate = "compact2";
+        PaymentProps p = props(); p.bankQrEnabled = true; p.bankBin = "970415"; p.bankAccountNo = "108800001234"; p.bankAccountName = "ARES TOYS"; p.qrTemplate = "compact2";
         assertEquals("https://img.vietqr.io/image/970415-108800001234-compact2.png?amount=150000&addInfo=TS26111000000001&accountName=ARES%20TOYS",
                 p.vietQrUrl("TS26111000000001", 150000));
         PaymentProps none = props(); none.bankBin = "970415"; none.bankAccountNo = "";

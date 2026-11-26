@@ -203,6 +203,9 @@ public class AdminPlusController {
     }
 
     // ===== Hộp thư đi (email mô phỏng) =====
+    @GetMapping("/emails/config")
+    public Map<String, Boolean> mailConfig() { return Map.of("smtpConfigured", mail.configured()); }
+
     @GetMapping("/emails") public List<EmailLog> outbox() { return emails.findTop200ByOrderByCreatedAtDesc(); }
 
     // ===== Combo / Bundle =====

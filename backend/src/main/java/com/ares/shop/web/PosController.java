@@ -30,6 +30,8 @@ public class PosController {
     private final CategoryRepo categories;
     private final VnPayService vnPayService;
     private final MoMoService moMoService;
+    private final com.ares.shop.service.payment.ZaloPaySandboxService zaloPaySandboxService;
+    private final com.ares.shop.service.payment.OnePaySandboxService onePaySandboxService;
     private final com.ares.shop.service.payment.PaymentProps paymentProps;
     private final OrderService orderService;
 
@@ -38,8 +40,12 @@ public class PosController {
                          StaffCommissionTxRepo commissionTxRepo, StockRepo stockRepo,
                          PointRepo pointRepo, CategoryRepo categories,
                          VnPayService vnPayService, MoMoService moMoService, OrderService orderService,
-                         com.ares.shop.service.payment.PaymentProps paymentProps) {
+                         com.ares.shop.service.payment.PaymentProps paymentProps,
+                         com.ares.shop.service.payment.ZaloPaySandboxService zaloPaySandboxService,
+                         com.ares.shop.service.payment.OnePaySandboxService onePaySandboxService) {
         this.paymentProps = paymentProps;
+        this.zaloPaySandboxService = zaloPaySandboxService;
+        this.onePaySandboxService = onePaySandboxService;
         this.products = products;
         this.variants = variants;
         this.users = users;
@@ -355,6 +361,14 @@ public class PosController {
             o.paymentMethod = Enums.PaymentMethod.MOMO;
             o.cashGiven = total;
             o.cashChange = 0L;
+        } else if ("ZALOPAY".equalsIgnoreCase(posMethod)) {
+            o.paymentMethod = Enums.PaymentMethod.ZALOPAY;
+            o.cashGiven = total;
+            o.cashChange = 0L;
+        } else if ("ONEPAY".equalsIgnoreCase(posMethod)) {
+            o.paymentMethod = Enums.PaymentMethod.ONEPAY;
+            o.cashGiven = total;
+            o.cashChange = 0L;
         } else if ("POS_CARD".equalsIgnoreCase(posMethod) || "CARD".equalsIgnoreCase(posMethod)) {
             o.paymentMethod = Enums.PaymentMethod.BANK_QR;
             o.cashGiven = total;
@@ -482,11 +496,11 @@ public class PosController {
         return res;
     }
 
-    /** Tạo liên kết thanh toán & lưu đơn chờ chuyển tiền vào tài khoản VietinBank / MoMo của chủ shop. */
+    /** Tạo liên kết thanh toán qua cổng Sandbox bên thứ 3 & lưu đơn chờ xác nhận. */
     @PostMapping("/generate-sandbox-pay")
     @Transactional
-    public Map<String, Object> generateSandboxPay(@RequestBody Map<String, Object> body) {
-        String method = body.get("method") != null ? body.get("method").toString().toUpperCase() : "VIETQR";
+    public Map<String, Object> generateSandboxPay(@RequestBody Map<String, Object> body, jakarta.servlet.http.HttpServletRequest req) {
+        String method = body.get("method") != null ? body.get("method").toString().toUpperCase() : "ZALOPAY";
         long amount = body.get("amount") != null ? Long.parseLong(body.get("amount").toString()) : 100000L;
         String tempCode = body.get("code") != null ? body.get("code").toString() : ("POS" + DateTimeFormatter.ofPattern("yyMMddHHmmss").format(LocalDateTime.now()));
 
@@ -506,6 +520,10 @@ public class PosController {
             o.paymentMethod = Enums.PaymentMethod.VNPAY;
         } else if ("MOMO".equalsIgnoreCase(method)) {
             o.paymentMethod = Enums.PaymentMethod.MOMO;
+        } else if ("ZALOPAY".equalsIgnoreCase(method)) {
+            o.paymentMethod = Enums.PaymentMethod.ZALOPAY;
+        } else if ("ONEPAY".equalsIgnoreCase(method)) {
+            o.paymentMethod = Enums.PaymentMethod.ONEPAY;
         } else {
             o.paymentMethod = Enums.PaymentMethod.BANK_QR;
         }
@@ -516,18 +534,19 @@ public class PosController {
         m.put("amount", amount);
         m.put("method", method);
 
-        // Tài khoản nhận lấy từ cấu hình BANK_BIN / BANK_ACCOUNT_NO / BANK_ACCOUNT_NAME (cùng nguồn với web)
-        String vietinQr = paymentProps.vietQrUrl(o.code, amount);
-        m.put("vietinbankQr", vietinQr);
-        m.put("bankName", (paymentProps.bankName == null || paymentProps.bankName.isBlank() ? "VietinBank" : paymentProps.bankName));
-        m.put("bankBin", paymentProps.bankBin);
-        m.put("accountNo", paymentProps.bankAccountNo);
-        m.put("accountHolder", paymentProps.bankAccountName);
+        String vietinQr = paymentProps.bankConfigured() ? paymentProps.vietQrUrl(o.code, amount) : "";
+        m.put("bankConfigured", paymentProps.bankConfigured());
+        if (paymentProps.bankConfigured()) {
+            m.put("vietinbankQr", vietinQr);
+            m.put("bankName", (paymentProps.bankName == null || paymentProps.bankName.isBlank() ? "VietinBank" : paymentProps.bankName));
+            m.put("bankBin", paymentProps.bankBin);
+            m.put("accountNo", paymentProps.bankAccountNo);
+            m.put("accountHolder", paymentProps.bankAccountName);
+        }
 
         try {
             if ("VNPAY".equalsIgnoreCase(method)) {
-                m.put("paymentUrl", vnPayService.createPaymentUrl(o, amount, "127.0.0.1"));
-                m.put("qrCodeUrl", vietinQr);
+                m.put("paymentUrl", vnPayService.createPaymentUrl(o, amount, req != null ? req.getRemoteAddr() : "127.0.0.1"));
                 m.put("isGatewayUrl", true);
             } else if ("MOMO".equalsIgnoreCase(method)) {
                 var momoRes = moMoService.createPayment(o, amount);
@@ -535,11 +554,35 @@ public class PosController {
                 m.put("qrCodeUrl", momoRes.get("qrCodeUrl"));
                 m.put("deeplink", momoRes.get("deeplink"));
                 m.put("isGatewayUrl", true);
+            } else if ("ZALOPAY".equalsIgnoreCase(method)) {
+                String returnUrl = paymentProps.backendBase() + "/api/payment/zalopay/return?orderCode=" + o.code;
+                var zp = zaloPaySandboxService.createForOrder(o.code, amount,
+                        com.ares.shop.service.payment.ZaloPaySandboxService.Channel.ALL, returnUrl, null);
+                o.transactionRef = "ZALOPAY-PENDING:" + zp.appTransId();
+                orders.save(o);
+                m.put("paymentUrl", zp.checkoutUrl());
+                m.put("appTransId", zp.appTransId());
+                m.put("isGatewayUrl", true);
+            } else if ("ONEPAY".equalsIgnoreCase(method)) {
+                String returnUrl = paymentProps.backendBase() + "/api/payment/onepay/return";
+                var op = onePaySandboxService.createForOrder(o.code, amount, null,
+                        req != null ? req.getRemoteAddr() : "127.0.0.1", returnUrl,
+                        paymentProps.frontendUrl + "/admin/pos");
+                o.transactionRef = "ONEPAY-PENDING:" + op.merchTxnRef();
+                orders.save(o);
+                m.put("paymentUrl", op.checkoutUrl());
+                m.put("merchTxnRef", op.merchTxnRef());
+                m.put("isGatewayUrl", true);
             } else {
+                if (!paymentProps.bankConfigured()) {
+                    throw ApiException.bad("Chưa cấu hình tài khoản ngân hàng VietQR. Vui lòng chọn ZaloPay Sandbox hoặc OnePAY Sandbox.");
+                }
                 m.put("paymentUrl", vietinQr);
                 m.put("qrCodeUrl", vietinQr);
                 m.put("isGatewayUrl", false);
             }
+        } catch (ApiException e) {
+            throw e;
         } catch (Exception e) {
             throw ApiException.bad("Không tạo được giao dịch " + method + ": " + e.getMessage());
         }

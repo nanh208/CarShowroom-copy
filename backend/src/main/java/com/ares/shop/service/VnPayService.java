@@ -25,7 +25,7 @@ public class VnPayService {
 
     public boolean ready() { return props.vnpayReady(); }
 
-    /** Chuỗi dữ liệu ký: key sắp xếp alphabet, bỏ giá trị rỗng, value URL-encode (US-ASCII) như code mẫu VNPay. */
+    /** Chuỗi dữ liệu ký: key sắp xếp alphabet, bỏ giá trị rỗng, value URL-encode (US-ASCII) theo chuẩn kỹ thuật VNPay 2.1.0. */
     public static String hashData(Map<String, String> params) {
         TreeMap<String, String> sorted = new TreeMap<>();
         params.forEach((k, v) -> {
@@ -35,32 +35,87 @@ public class VnPayService {
             sorted.put(k, v);
         });
         StringJoiner j = new StringJoiner("&");
-        sorted.forEach((k, v) -> j.add(k + "=" + URLEncoder.encode(v, StandardCharsets.US_ASCII)));
+        sorted.forEach((k, v) -> {
+            try {
+                j.add(k + "=" + URLEncoder.encode(v, StandardCharsets.US_ASCII.toString()));
+            } catch (Exception e) {
+                j.add(k + "=" + v);
+            }
+        });
         return j.toString();
     }
 
     public static String sign(Map<String, String> params, String secret) { return Hmac.sha512Hex(secret, hashData(params)); }
 
-    /** Tạo URL thanh toán VNPay. */
+    /** Tạo URL thanh toán VNPay chuẩn 2.1.0. */
     public String createPaymentUrl(CustomerOrder order, long amount, String ipAddress, String returnUrl) {
+        return createPaymentUrl(order, amount, ipAddress, returnUrl, "");
+    }
+
+    public static boolean supportsBankCode(String bankCode) {
+        return bankCode == null || Set.of("", "VNBANK", "INTCARD", "VNPAYQR").contains(bankCode);
+    }
+
+    public String createPaymentUrlForChannel(CustomerOrder order, long amount, String ipAddress, String bankCode) {
+        return createPaymentUrl(order, amount, ipAddress, props.backendBase() + "/api/payment/vnpay/return", bankCode);
+    }
+
+    public String createPaymentUrl(CustomerOrder order, long amount, String ipAddress, String returnUrl, String bankCode) {
+        if (!supportsBankCode(bankCode)) throw new IllegalArgumentException("Phương thức VNPAY không hợp lệ");
+        if (amount <= 0 || amount > Long.MAX_VALUE / 100L) throw new IllegalArgumentException("Số tiền không hợp lệ");
         if (!ready()) throw new IllegalStateException("VNPay chưa được cấu hình");
         ZonedDateTime now = ZonedDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
         Map<String, String> p = new HashMap<>();
         p.put("vnp_Version", "2.1.0");
         p.put("vnp_Command", "pay");
-        p.put("vnp_TmnCode", props.vnpayTmnCode);
+        p.put("vnp_TmnCode", props.vnpayTmnCode.trim());
         p.put("vnp_Amount", String.valueOf(amount * 100L));
         p.put("vnp_CurrCode", "VND");
+        if (bankCode != null && !bankCode.isEmpty()) p.put("vnp_BankCode", bankCode);
         p.put("vnp_TxnRef", order.code);
         p.put("vnp_OrderInfo", "Thanh toan don hang " + order.code);
         p.put("vnp_OrderType", "other");
         p.put("vnp_Locale", "vn");
         p.put("vnp_ReturnUrl", returnUrl);
-        p.put("vnp_IpAddr", ipAddress == null || ipAddress.isBlank() ? "127.0.0.1" : ipAddress);
+
+        // VNPay yêu cầu địa chỉ IPv4 hợp lệ, tránh lỗi IPv6 ::1 trên Windows localhost
+        String validIp = "127.0.0.1";
+        if (ipAddress != null && !ipAddress.isBlank() && !ipAddress.contains(":") && !ipAddress.equals("localhost")) {
+            validIp = ipAddress.trim();
+        }
+        p.put("vnp_IpAddr", validIp);
+
         p.put("vnp_CreateDate", F.format(now));
         p.put("vnp_ExpireDate", F.format(now.plusMinutes(15)));
-        String data = hashData(p);
-        return props.vnpayPayUrl + "?" + data + "&vnp_SecureHash=" + Hmac.sha512Hex(props.vnpayHashSecret, data);
+
+        // Sắp xếp các tham số và encode theo chuẩn VNPay
+        List<String> fieldNames = new ArrayList<>(p.keySet());
+        Collections.sort(fieldNames);
+        StringBuilder hashData = new StringBuilder();
+        StringBuilder query = new StringBuilder();
+        Iterator<String> itr = fieldNames.iterator();
+        while (itr.hasNext()) {
+            String fieldName = itr.next();
+            String fieldValue = p.get(fieldName);
+            if (fieldValue != null && !fieldValue.isEmpty()) {
+                try {
+                    String encVal = URLEncoder.encode(fieldValue, StandardCharsets.US_ASCII.toString());
+                    hashData.append(fieldName).append('=').append(encVal);
+                    query.append(URLEncoder.encode(fieldName, StandardCharsets.US_ASCII.toString()))
+                         .append('=').append(encVal);
+                } catch (Exception e) {
+                    hashData.append(fieldName).append('=').append(fieldValue);
+                    query.append(fieldName).append('=').append(fieldValue);
+                }
+                if (itr.hasNext()) {
+                    query.append('&');
+                    hashData.append('&');
+                }
+            }
+        }
+
+        String secureHash = Hmac.sha512Hex(props.vnpayHashSecret.trim(), hashData.toString());
+        return props.vnpayPayUrl + "?" + query.toString() + "&vnp_SecureHash=" + secureHash;
     }
 
     /** URL trả về mặc định: backend kiểm chữ ký rồi chuyển về trang /pay/:code (chỉ hiển thị, không xác nhận tiền). */
@@ -73,7 +128,7 @@ public class VnPayService {
         if (!ready()) return false;
         String got = fields.get("vnp_SecureHash");
         if (got == null || got.isBlank()) return false;
-        if (!props.vnpayTmnCode.equals(fields.get("vnp_TmnCode"))) return false;
-        return Hmac.equalsHex(sign(fields, props.vnpayHashSecret), got);
+        if (!props.vnpayTmnCode.trim().equalsIgnoreCase(fields.get("vnp_TmnCode"))) return false;
+        return Hmac.equalsHex(sign(fields, props.vnpayHashSecret.trim()), got);
     }
 }

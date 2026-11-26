@@ -220,7 +220,8 @@ public class OrderService {
 
         if (isGuest && isBlank(r.email())) throw ApiException.bad("Khách vãng lai cần nhập email để nhận hoá đơn");
 
-        User u = isGuest ? null : users.findById(user.id).orElseThrow();
+        User u = isGuest ? null : (user == null || user.id == null ? null : users.findById(user.id).orElse(null));
+        if (!isGuest && u == null) throw ApiException.unauthorized("Phiên đăng nhập không còn hiệu lực. Vui lòng đăng nhập lại.");
 
 
 
@@ -436,57 +437,44 @@ public class OrderService {
 
 
         // store credit / gift card applied later by controller; shipping
-
         if (carriers != null) {
-
-            var quoteRes = carriers.calculateQuotes(r.city(), null, null, r.shippingAddress(), afterDiscount, 800, hasHazard);
-
-            o.shippingDistanceKm = quoteRes.distanceKm();
-
-            var matchingQuote = quoteRes.quotes().stream()
-
-                    .filter(q -> q.carrierId().equalsIgnoreCase(o.shippingMethod) || (o.shippingMethod != null && o.shippingMethod.toUpperCase().contains(q.carrierId()))).findFirst();
-
-            if (matchingQuote.isPresent()) {
-
-                var q = matchingQuote.get();
-
-                o.carrierName = q.carrierName();
-
-                o.shippingFee = freeShip && !"EXPRESS".equals(q.serviceType()) && !"INSTANT".equals(q.serviceType()) ? 0 : q.finalFee();
-
-                o.etaFrom = q.etaFrom();
-
-                o.etaTo = q.etaTo();
-
-            } else {
-
-                boolean express = "EXPRESS".equalsIgnoreCase(o.shippingMethod);
-
-                o.carrierName = express ? "Giao Hàng Nhanh (GHN Express)" : "Giao Hàng Nhanh (GHN)";
-
-                long rawFee = express ? carriers.computeGhnExpress(quoteRes.distanceKm()) : carriers.computeGhnStandard(quoteRes.distanceKm());
-
-                o.shippingFee = freeShip && !express ? 0 : (freeShip ? Math.max(0, rawFee - 30_000) : rawFee);
-
-                var et = carriers.computeEta(quoteRes.distanceKm(), o.shippingMethod);
-
-                o.etaFrom = et[0];
-
-                o.etaTo = et[1];
-
+            try {
+                var quoteRes = carriers.calculateQuotes(r.city(), null, null, r.shippingAddress(), afterDiscount, 800, hasHazard);
+                if (quoteRes != null) {
+                    double dist = quoteRes.distanceKm() > 0 ? quoteRes.distanceKm() : 15.0;
+                    o.shippingDistanceKm = dist;
+                    Optional<CarrierShippingService.CarrierQuote> matchingQuote = (quoteRes.quotes() != null) ? quoteRes.quotes().stream()
+                            .filter(q -> q.carrierId().equalsIgnoreCase(o.shippingMethod) || (o.shippingMethod != null && o.shippingMethod.toUpperCase().contains(q.carrierId()))).findFirst() : Optional.empty();
+                    if (matchingQuote.isPresent()) {
+                        CarrierShippingService.CarrierQuote q = matchingQuote.get();
+                        o.carrierName = q.carrierName();
+                        o.shippingFee = freeShip && !"EXPRESS".equals(q.serviceType()) && !"INSTANT".equals(q.serviceType()) ? 0 : q.finalFee();
+                        o.etaFrom = q.etaFrom();
+                        o.etaTo = q.etaTo();
+                    } else {
+                        boolean express = o.shippingMethod != null && o.shippingMethod.toUpperCase().contains("EXPRESS");
+                        o.carrierName = express ? "Giao Hàng Nhanh (GHN Express)" : "Giao Hàng Nhanh (GHN)";
+                        long rawFee = express ? carriers.computeGhnExpress(dist) : carriers.computeGhnStandard(dist);
+                        o.shippingFee = freeShip && !express ? 0 : (freeShip ? Math.max(0, rawFee - 30_000) : rawFee);
+                        var et = carriers.computeEta(dist, o.shippingMethod == null ? "STANDARD" : o.shippingMethod);
+                        o.etaFrom = et != null && et.length > 0 ? et[0] : null;
+                        o.etaTo = et != null && et.length > 1 ? et[1] : null;
+                    }
+                } else {
+                    o.shippingFee = freeShip && !"EXPRESS".equals(o.shippingMethod) ? 0 : shippingFee(r.city(), afterDiscount, o.shippingMethod);
+                    var et = eta(r.city(), o.shippingMethod);
+                    o.etaFrom = et[0]; o.etaTo = et[1];
+                }
+            } catch (Exception ex) {
+                o.shippingFee = freeShip && !"EXPRESS".equals(o.shippingMethod) ? 0 : shippingFee(r.city(), afterDiscount, o.shippingMethod);
+                var et = eta(r.city(), o.shippingMethod);
+                o.etaFrom = et[0]; o.etaTo = et[1];
             }
-
         } else {
-
             o.shippingFee = freeShip && !"EXPRESS".equals(o.shippingMethod) ? 0 : shippingFee(r.city(), afterDiscount, o.shippingMethod);
-
             var et = eta(r.city(), o.shippingMethod);
-
             o.etaFrom = et[0];
-
             o.etaTo = et[1];
-
         }
 
 
@@ -537,7 +525,7 @@ public class OrderService {
 
         if (o.total == 0) { o.paymentStatus = Enums.PaymentStatus.PAID; o.paidAt = LocalDateTime.now(); }
 
-        o.code = "TS" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyMMddHHmmss")) + (int) (Math.random() * 90 + 10);
+        o.code = OrderCodes.next("TS", code -> orders.findByCode(code).isPresent());
 
         o.timeline.put("PENDING", LocalDateTime.now());
 
@@ -554,7 +542,7 @@ public class OrderService {
 
             case BANK_QR -> "Vui lòng chuyển khoản theo mã QR để hoàn tất.";
 
-            case MOMO, VNPAY -> "Vui lòng hoàn tất thanh toán qua cổng " + o.paymentMethod.name() + ".";
+            case MOMO, VNPAY, ZALOPAY, ONEPAY -> "Vui lòng hoàn tất thanh toán qua cổng " + o.paymentMethod.name() + ".";
 
             case INSTALLMENT -> "Trả góp 0% " + o.installmentMonths + " tháng qua thẻ tín dụng.";
 
@@ -770,7 +758,7 @@ public class OrderService {
 
         o.subtotal = amount; o.total = amount; o.paymentMethod = Enums.PaymentMethod.BANK_QR;
 
-        o.code = "AU" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyMMddHHmmss")) + (int) (Math.random() * 90 + 10);
+        o.code = OrderCodes.next("AU", code -> orders.findByCode(code).isPresent());
 
         o.timeline.put("PENDING", LocalDateTime.now());
 
@@ -837,4 +825,5 @@ public class OrderService {
     private static boolean isBlank(String s) { return s == null || s.isBlank(); }
 
 }
+
 

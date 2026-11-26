@@ -44,3 +44,8 @@ frontend/test-results/
 *.log
 scratch/
 
+ly/
+
+.env.payment.sandbox
+
+.env.integrations

@@ -27,6 +27,9 @@ const routes = [
   { path: '/collections/:slug', component: () => import('./views/CollectionDetail.vue') },
   { path: '/upcoming', component: () => import('./views/Upcoming.vue') },
   { path: '/finder', component: () => import('./views/ScaleFinder.vue') },
+  { path: '/shelf-studio', component: () => import('./views/ShelfStudio.vue') },
+  { path: '/garage', component: () => import('./views/Garage.vue'), meta: { auth: true } },
+  { path: '/garage/:slug', component: () => import('./views/PublicGarage.vue') },
   { path: '/rewards', component: () => import('./views/Rewards.vue'), meta: { auth: true } },
   { path: '/notifications', component: () => import('./views/Notifications.vue'), meta: { auth: true } },
   { path: '/orders/:code', component: () => import('./views/OrderDetail.vue'), meta: { auth: true } },
@@ -66,6 +69,7 @@ const routes = [
       { path: 'carts', component: () => import('./views/admin/AdminCarts.vue') },
       { path: 'bundles', component: () => import('./views/admin/AdminBundles.vue') },
       { path: 'home-layout', component: () => import('./views/admin/AdminHomeLayout.vue') },
+      { path: 'media-layout', component: () => import('./views/admin/AdminMediaLayout.vue'), meta: { adminOnly: true } },
       { path: 'analytics', component: () => import('./views/admin/AdminAnalytics.vue') },
       { path: 'emails', component: () => import('./views/admin/AdminEmails.vue') },
       { path: 'chatbot', component: () => import('./views/admin/AdminChatbot.vue') },
@@ -97,7 +101,7 @@ router.beforeEach(async to => {
 })
 
 // Tiêu đề trang tiếng Việt cho từng màn hình
-const TITLES = [[/^\/collections/, 'Bộ sưu tập'], [/^\/upcoming/, 'Sắp ra mắt'], [/^\/finder/, 'Tìm mẫu phù hợp'], [/^\/rewards/, 'Phần thưởng'], [/^\/notifications/, 'Thông báo'], [/^\/$/, 'Trang chủ'], [/^\/products\/\d+/, 'Chi tiết sản phẩm'], [/^\/products/, 'Sản phẩm'], [/^\/cart/, 'Giỏ hàng'], [/^\/checkout/, 'Thanh toán'],
+const TITLES = [[/^\/collections/, 'Bộ sưu tập'], [/^\/upcoming/, 'Sắp ra mắt'], [/^\/finder/, 'Tìm mẫu phù hợp'], [/^\/shelf-studio/, 'Thiết kế kệ trưng bày'], [/^\/garage\/.+/, 'Showroom sưu tầm'], [/^\/garage/, 'Garage sưu tầm'], [/^\/rewards/, 'Phần thưởng'], [/^\/notifications/, 'Thông báo'], [/^\/$/, 'Trang chủ'], [/^\/products\/\d+/, 'Chi tiết sản phẩm'], [/^\/products/, 'Sản phẩm'], [/^\/cart/, 'Giỏ hàng'], [/^\/checkout/, 'Thanh toán'],
   [/^\/track/, 'Tra cứu đơn hàng'], [/^\/gift-cards/, 'Thẻ quà tặng'], [/^\/bundles/, 'Combo ưu đãi'], [/^\/wishlist/, 'Yêu thích'], [/^\/compare/, 'So sánh'],
   [/^\/account/, 'Tài khoản'], [/^\/orders/, 'Đơn hàng'], [/^\/support/, 'Hỗ trợ'], [/^\/faq/, 'Câu hỏi thường gặp'], [/^\/auctions/, 'Đấu giá'], [/^\/promotions/, 'Khuyến mãi'],
   [/^\/login/, 'Đăng nhập'], [/^\/register/, 'Đăng ký'], [/^\/admin/, 'Quản trị'], [/^\/about/, 'Về chúng tôi']]

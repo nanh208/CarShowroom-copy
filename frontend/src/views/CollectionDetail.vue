@@ -4,7 +4,7 @@
     <div v-else-if="err" class="container"><p class="alert alert-error" style="margin-top:24px">{{ err }}</p><router-link to="/collections" class="btn btn-outline">← Tất cả bộ sưu tập</router-link></div>
     <template v-else>
       <section class="ban" :style="{ '--ac': c.accent || 'var(--primary)' }">
-        <img :src="c.cover" alt="" /><div class="container in"><Breadcrumb :items="[{ label: 'Bộ sưu tập', to: '/collections' }, { label: c.title }]" />
+        <img :src="c.cover" :data-media-key="'collection:' + c.slug" alt="" /><div class="container in"><Breadcrumb :items="[{ label: 'Bộ sưu tập', to: '/collections' }, { label: c.title }]" />
           <small v-reveal>{{ c.subtitle }}</small><h1 v-reveal:40>{{ c.title }}</h1><p v-reveal:80>{{ c.description }}</p></div></section>
       <div class="container">
         <div class="row between bar"><b>{{ c.products.length }} sản phẩm</b>

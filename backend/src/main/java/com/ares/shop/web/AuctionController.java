@@ -10,10 +10,10 @@ import java.util.*;
 
 @RestController
 public class AuctionController {
-    private final AuctionRepo auctions; private final BidRepo bids; private final AuctionService service;
+    private final AuctionRepo auctions; private final BidRepo bids; private final AuctionService service; private final AuctionProxyBidRepo proxies;
 
-    public AuctionController(AuctionRepo auctions, BidRepo bids, AuctionService service) {
-        this.auctions = auctions; this.bids = bids; this.service = service;
+    public AuctionController(AuctionRepo auctions, BidRepo bids, AuctionService service, AuctionProxyBidRepo proxies) {
+        this.auctions = auctions; this.bids = bids; this.service = service; this.proxies = proxies;
     }
 
     @GetMapping("/api/auctions")
@@ -35,6 +35,7 @@ public class AuctionController {
         m.put("serverTime", LocalDateTime.now());
         m.put("leading", me != null && top.isPresent() && top.get().user.id.equals(me.id));
         m.put("youWon", me != null && a.winner != null && a.winner.id.equals(me.id));
+        m.put("myMaxBid", me == null ? null : proxies.findByAuctionIdAndUserId(id, me.id).map(p -> p.maxAmount).orElse(null));
         return m;
     }
 
@@ -42,6 +43,17 @@ public class AuctionController {
 
     @PostMapping("/api/auctions/{id}/bids")
     public Bid bid(@PathVariable Long id, @RequestBody BidReq r) { return service.placeBid(id, Current.user(), r.amount()); }
+
+    @PostMapping("/api/auctions/{id}/auto-bid")
+    public Map<String, Object> setAutoBid(@PathVariable Long id, @RequestBody BidReq r) {
+        return service.setProxyBid(id, Current.user(), r.amount());
+    }
+
+    @DeleteMapping("/api/auctions/{id}/auto-bid")
+    public Map<String, Object> cancelAutoBid(@PathVariable Long id) {
+        service.cancelProxyBid(id, Current.user());
+        return Map.of("ok", true);
+    }
 
     @GetMapping("/api/account/bids")
     public List<Map<String, Object>> myBids() {

@@ -47,4 +47,10 @@ public class User {
     // Định danh đăng nhập mạng xã hội (liên kết theo ID nhà cung cấp, không dựa vào email giả)
     @JsonIgnore @Column(unique = true) public String googleId;
     @JsonIgnore @Column(unique = true) public String facebookId;
+
+    // Hồ sơ Garage sưu tầm cá nhân & Showroom công khai
+    @Column(unique = true, length = 64) public String garageSlug;
+    @Column(length = 120) public String garageTitle;
+    @Column(length = 500) public String garageBio;
+    public Boolean garagePublic = false;
 }

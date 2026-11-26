@@ -1,8 +1,8 @@
 <template>
 
-  <div class="container page">
+  <div class="container page journal-checkout">
 
-    <h1 style="margin-bottom:20px">Thanh toán</h1>
+    <header class="journal-checkout-heading"><h1>Thanh toán</h1><ol><li class="done"><i>✓</i>Giỏ hàng</li><li class="current"><i>2</i>Thanh toán</li><li><i>3</i>Hoàn tất</li></ol></header>
 
     <div v-if="cartValidationErrors.length" class="alert alert-error" style="margin-bottom:16px;border-left:4px solid #ef4444;background:#fef2f2;padding:12px 16px;border-radius:8px">
       <div style="font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:6px;color:#b91c1c">
@@ -16,11 +16,27 @@
         <router-link to="/cart" class="btn btn-sm btn-outline">← Quay lại giỏ hàng để cập nhật</router-link>
       </div>
     </div>
-    <div v-if="guest && cart.items.length" class="guestbar card"><span>Bạn đang đặt hàng <b>không cần tài khoản</b> (thanh toán khi nhận hàng). Hoá đơn gửi qua email.</span>
+    <div v-if="guest && cart.checkoutItems.length" class="guestbar card"><span>Bạn đang đặt hàng <b>không cần tài khoản</b> (thanh toán khi nhận hàng). Hoá đơn gửi qua email.</span>
 
       <router-link :to="{ path: '/login', query: { redirect: '/checkout' } }" class="btn btn-sm btn-outline">Đăng nhập để tích điểm</router-link></div>
 
-    <div v-if="!cart.items.length" class="empty card">Giỏ hàng trống. <router-link to="/products">Mua sắm ngay →</router-link></div>
+    <div v-if="!cart.checkoutItems.length" class="card checkout-empty-card">
+      <div class="checkout-empty-icon-wrap">
+        <svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" stroke-width="1.6">
+          <circle cx="9" cy="21" r="1"/>
+          <circle cx="20" cy="21" r="1"/>
+          <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+        </svg>
+      </div>
+      <h2 class="checkout-empty-title">Giỏ hàng của bạn đang trống</h2>
+      <p class="checkout-empty-sub">
+        Bạn chưa có sản phẩm mô hình xe nào trong giỏ hàng để thực hiện thanh toán. Hãy khám phá ngay các bộ sưu tập xe tĩnh, siêu xe diecast cao cấp và phụ kiện sa bàn tại ARES Toys!
+      </p>
+      <div class="checkout-empty-actions">
+        <router-link to="/products" class="btn btn-primary btn-lg">Khám phá danh mục xe mô hình</router-link>
+        <router-link to="/promotions" class="btn btn-outline btn-lg">Xem voucher & khuyến mãi</router-link>
+      </div>
+    </div>
 
     <div v-else class="layout">
 
@@ -28,7 +44,7 @@
 
         <div class="card block">
 
-          <h3>1. Thông tin người nhận</h3>
+          <h3><span v-if="theme === 'v1'" class="checkout-section-number">1</span><template v-else>1. </template>Thông tin người nhận</h3>
 
           <div v-if="addresses.length" class="addr-list">
 
@@ -42,11 +58,11 @@
 
             </label>
 
-            <label :class="['addr', { on: addrId === 0 }]"><input v-model="addrId" type="radio" :value="0" @change="f.shippingAddress = ''" /> <div>Nhập địa chỉ khác</div></label>
+            <label :class="['addr', { on: addrId === 0 }]"><input v-model="addrId" type="radio" :value="0" @change="clearAddress" /> <div>Nhập địa chỉ khác</div></label>
 
           </div>
 
-          <template v-if="!addresses.length || addrId === 0">
+          <template v-if="theme === 'v1' || !addresses.length || addrId === 0">
 
           <div class="form-grid">
 
@@ -58,7 +74,13 @@
 
           <div class="field"><label>Email{{ guest ? ' *' : '' }}</label><input v-model="f.email" class="input" type="email" autocomplete="email" :placeholder="guest ? 'Nhận hoá đơn & theo dõi đơn' : ''" /></div>
 
-          <AddressPicker v-model="addr" :cities="catalog.options.cities" />
+          <div v-if="savedAddress" class="checkout-saved-address">
+            <div v-for="field in addressFields" :key="field.key" class="field">
+              <label :for="'saved-address-' + field.key">{{ field.label }}</label>
+              <input :id="'saved-address-' + field.key" :value="savedAddress[field.key]" class="input" readonly />
+            </div>
+          </div>
+          <AddressPicker v-else v-model="addr" :cities="catalog.options.cities" />
 
           </template>
 
@@ -82,7 +104,7 @@
 
           <div class="sec-header">
 
-            <h3>2. Đơn vị vận chuyển & Cước phí theo khoảng cách</h3>
+            <h3><span v-if="theme === 'v1'" class="checkout-section-number">2</span><template v-else>2. </template>Phương thức vận chuyển</h3>
 
             <span class="hub-pill" title="Tổng kho xuất hàng"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" style="display:inline-block;vertical-align:-2px"><path d="M3 21h18M3 7v14M21 7v14M6 11h2M6 15h2M11 11h2M11 15h2M16 11h2M16 15h2M9 3h6l3 4H6z"/></svg> {{ shippingCalc?.originName || 'Showroom & Tổng kho ARES Hoàng Huy Commerce (Hải Phòng)' }}</span>
 
@@ -224,7 +246,7 @@
 
         <div class="card block">
 
-          <h3>3. Phương thức thanh toán</h3>
+          <h3><span v-if="theme === 'v1'" class="checkout-section-number">3</span><template v-else>3. </template>Phương thức thanh toán</h3>
 
           <div class="pay-grid">
 
@@ -232,13 +254,39 @@
 
               <input v-model="f.paymentMethod" type="radio" :value="k" :disabled="payOff(k)" />
 
-              <span class="pico" :class="k">{{ icons[k] }}</span>
+              <span class="pico" :class="k"><template v-if="theme === 'v1'"><JournalIcon v-if="['COD','BANK_QR','INSTALLMENT'].includes(k)" :name="k==='BANK_QR'?'ticket':k==='INSTALLMENT'?'card':'gift'" :size="25"/><span v-else-if="k==='MOMO'" class="checkout-momo-mark">mo<br/>mo</span><span v-else-if="k==='ZALOPAY'" class="checkout-vnpay-mark">ZALO<br/>PAY</span><span v-else-if="k==='ONEPAY'" class="checkout-vnpay-mark">ONE<br/>PAY</span><span v-else class="checkout-vnpay-mark">VNPAY</span></template><template v-else>{{ icons[k] }}</template></span>
 
-              <div><b>{{ v }}</b><div class="small muted">{{ guest && k !== 'COD' ? 'Đăng nhập để dùng' : k === 'INSTALLMENT' && total < instMin ? `Áp dụng cho đơn từ ${vnd(instMin)}` : gatewayOff(k) ? 'Tạm chưa hỗ trợ' : payDesc[k] }}</div></div>
+              <div><b>{{ v }}</b>
+                <small v-if="!gatewayOff(k) && ((k === 'ZALOPAY' && payCfg?.zaloPaySandbox) || (k === 'ONEPAY' && payCfg?.onePaySandbox) || (k === 'VNPAY' && payCfg?.vnpaySandbox) || (k === 'MOMO' && payCfg?.momoSandbox))" class="badge">Sandbox</small>
+                <div class="small muted">{{ guest && k !== 'COD' ? 'Đăng nhập để dùng' : gatewayOff(k) ? paymentDisabledReason(k) : k === 'INSTALLMENT' && total < instMin ? `Áp dụng cho đơn từ ${vnd(instMin)}` : payDesc[k] }}</div></div>
 
             </label>
 
           </div>
+
+          <PaymentChannelPicker v-if="f.paymentMethod === 'VNPAY'" v-model="vnpayChannel" :disabled="busy" />
+
+          <fieldset v-if="f.paymentMethod === 'ZALOPAY'" class="gateway-methods" :disabled="busy">
+            <legend>Chọn kênh thanh toán trên ZaloPay Sandbox</legend>
+            <div class="gateway-options">
+              <label v-for="opt in zaloPayChannels" :key="opt.value" :class="{ selected: zaloPayChannel === opt.value }">
+                <input v-model="zaloPayChannel" type="radio" name="zalopay-channel" :value="opt.value" />
+                <span><b>{{ opt.label }}</b><small>{{ opt.description }}</small></span>
+              </label>
+            </div>
+            <p>Bạn sẽ được chuyển thẳng sang trang thanh toán bảo mật của ZaloPay Sandbox để hoàn tất.</p>
+          </fieldset>
+
+          <fieldset v-if="f.paymentMethod === 'ONEPAY'" class="gateway-methods" :disabled="busy">
+            <legend>Chọn kênh thanh toán trên OnePAY Sandbox</legend>
+            <div class="gateway-options">
+              <label v-for="opt in onePayChannels" :key="opt.value" :class="{ selected: onePayChannel === opt.value }">
+                <input v-model="onePayChannel" type="radio" name="onepay-channel" :value="opt.value" />
+                <span><b>{{ opt.label }}</b><small>{{ opt.description }}</small></span>
+              </label>
+            </div>
+            <p>Bạn sẽ được chuyển thẳng sang trang thanh toán bảo mật của OnePAY Sandbox (mtf.onepay.vn) để nhập thẻ/OTP thử nghiệm.</p>
+          </fieldset>
 
           <label v-if="!guest" class="check remember"><input v-model="rememberPay" type="checkbox" /> Ghi nhớ <b>{{ PAY_METHOD[f.paymentMethod] }}</b> làm phương thức mặc định</label>
 
@@ -258,9 +306,9 @@
 
       <div class="card summary">
 
-        <h3>Đơn hàng ({{ cart.count }} sản phẩm)</h3>
+        <h3>Đơn hàng ({{ cart.checkoutCount }} sản phẩm)</h3>
 
-        <div v-for="i in cart.items" :key="i.key" class="item">
+        <div v-for="i in cart.checkoutItems" :key="i.key" class="item">
 
           <img loading="lazy" decoding="async" :src="i.image" alt="" />
           <span class="grow">
@@ -268,9 +316,9 @@
             <span v-if="getItemErr(i)" class="badge" :class="getItemErr(i).type === 'HIDDEN' || getItemErr(i).type === 'OUT_OF_STOCK' ? 'badge-CANCELLED' : 'badge-PENDING'" style="margin-left:4px;font-size:0.7rem">
               {{ getItemErr(i).type === 'HIDDEN' ? 'Tạm ẩn' : (getItemErr(i).type === 'OUT_OF_STOCK' ? 'Hết hàng' : `Còn ${getItemErr(i).stock}`) }}
             </span>
-            <br /><span class="muted">{{ i.variantName }}</span>
+            <br /><span class="muted">{{ i.variantName }}</span><span class="journal-checkout-item-controls"><span class="qty"><button type="button" :aria-label="'Giảm số lượng ' + i.name" :disabled="i.quantity <= 1" @click="cart.setQty(i.key, i.quantity - 1)">−</button><span>{{i.quantity}}</span><button type="button" :aria-label="'Tăng số lượng ' + i.name" :disabled="i.stock > 0 && i.quantity >= i.stock" @click="cart.setQty(i.key, i.quantity + 1)">+</button></span></span>
           </span>
-          <b>{{ vnd(i.unitPrice * i.quantity) }}</b>
+          <b>{{ vnd(i.unitPrice * i.quantity) }}</b><button type="button" class="journal-checkout-remove" :aria-label="'Xoá ' + i.name" @click="cart.remove(i.key)"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button>
 
         </div>
 
@@ -308,7 +356,7 @@
 
         </div>
 
-        <div class="row between"><span>Tạm tính</span><span>{{ vnd(cart.subtotal) }}</span></div>
+        <div class="row between"><span>Tạm tính</span><span>{{ vnd(cart.checkoutSubtotal) }}</span></div>
 
         <div v-if="bundleOff" class="row between ok"><span>Combo ưu đãi</span><span>−{{ vnd(bundleOff) }}</span></div>
 
@@ -367,11 +415,11 @@
         >
           Không thể đặt hàng (Có hàng lỗi)
         </button>
-        <button v-else class="btn btn-block place" :disabled="busy" @click="submit">{{ busy ? 'Đang xử lý...' : 'Đặt hàng' }}</button>
+        <button v-else class="btn btn-block place" :disabled="busy" @click="submit">{{ busy ? 'Đang xử lý…' : isGatewayPay(f.paymentMethod) ? 'Đặt hàng & Thanh toán qua cổng' : 'Đặt hàng' }}</button>
 
       </div>
 
-      <div class="mbar"><div><small>Tổng cộng</small><b class="price">{{ vnd(total) }}</b></div><button class="btn" :disabled="busy" @click="submit">Đặt hàng</button></div>
+      <div class="mbar"><div><small>Tổng cộng</small><b class="price">{{ vnd(total) }}</b></div><button class="btn" :disabled="busy" @click="submit">{{ isGatewayPay(f.paymentMethod) ? 'Thanh toán qua cổng' : 'Đặt hàng' }}</button></div>
 
     </div>
 
@@ -384,6 +432,27 @@
 
 
 <script setup>
+import { theme } from '../stores/theme'
+import JournalIcon from '../components/JournalIcon.vue'
+import PaymentChannelPicker from '../components/PaymentChannelPicker.vue'
+const vnpayChannel = ref('')
+const zaloPayChannel = ref('ALL')
+const onePayChannel = ref('')
+const zaloPayChannels = [
+  { value: 'ALL', label: 'Chọn trên ZaloPay', description: 'Hiển thị đủ QR, thẻ ATM, quốc tế, ví' },
+  { value: 'VIETQR', label: 'QR ngân hàng', description: 'VietQR đa năng qua ZaloPay' },
+  { value: 'DOMESTIC', label: 'Thẻ ATM nội địa', description: 'Thẻ ATM hoặc tài khoản ngân hàng' },
+  { value: 'INTERNATIONAL', label: 'Thẻ quốc tế', description: 'Visa, Mastercard, JCB' },
+  { value: 'WALLET', label: 'Ví ZaloPay', description: 'Quét QR bằng ứng dụng ZaloPay Sandbox' },
+  { value: 'PAY_LATER', label: 'Tài khoản trả sau', description: 'Tài khoản trả sau của ZaloPay' }
+]
+const onePayChannels = [
+  { value: '', label: 'Chọn tại OnePAY', description: 'Xem tất cả phương thức hỗ trợ trên cổng' },
+  { value: 'DOMESTIC', label: 'Thẻ ATM nội địa', description: 'Ngân hàng nội địa qua OnePAY' },
+  { value: 'INTERNATIONAL', label: 'Thẻ quốc tế', description: 'Visa, Mastercard, JCB, Amex' },
+  { value: 'QR', label: 'Quét mã QR', description: 'Kênh QR trên cổng OnePAY Sandbox' }
+]
+const isGatewayPay = m => ['ZALOPAY', 'ONEPAY', 'VNPAY', 'MOMO'].includes(m)
 
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 
@@ -421,9 +490,16 @@ watch(() => f.shippingMethod, v => localStorage.setItem('lastShip', v))
 
 // Phương thức online chỉ bật khi backend đã cấu hình cổng/tài khoản thật (GET /payment/config)
 const payCfg = ref(null)
-const gatewayOff = k => !!payCfg.value && ((k === 'MOMO' && !payCfg.value.momo) || (k === 'VNPAY' && !payCfg.value.vnpay) || ((k === 'BANK_QR' || k === 'INSTALLMENT') && !payCfg.value.bankQr))
+function paymentDisabledReason(key) { return payCfg.value ? payCfg.value.unavailableReasons?.[key] || 'Phương thức chưa được cấu hình' : 'Đang kiểm tra phương thức thanh toán' }
+const gatewayOff = k => !payCfg.value
+  ? ['ZALOPAY', 'ONEPAY', 'MOMO', 'VNPAY', 'BANK_QR', 'INSTALLMENT'].includes(k)
+  : ((k === 'ZALOPAY' && !payCfg.value.zalopay && !payCfg.value.zaloPaySandbox) ||
+     (k === 'ONEPAY' && !payCfg.value.onepay && !payCfg.value.onePaySandbox) ||
+     (k === 'MOMO' && !payCfg.value.momo) ||
+     (k === 'VNPAY' && !payCfg.value.vnpay) ||
+     ((k === 'BANK_QR' || k === 'INSTALLMENT') && !payCfg.value.bankQr))
 const payOff = k => (guest.value && k !== 'COD') || (k === 'INSTALLMENT' && total.value < instMin.value) || gatewayOff(k)
-api.get('/payment/config').then(r => { payCfg.value = r.data; if (payOff(f.paymentMethod)) f.paymentMethod = 'COD' }).catch(() => {})
+api.get('/payment/config').then(r => { payCfg.value = r.data; if (payOff(f.paymentMethod)) f.paymentMethod = 'COD' }).catch(() => { payCfg.value={}; f.paymentMethod='COD' })
 
 const shipOpts = ref([
 
@@ -449,7 +525,9 @@ const bundleOff = ref(0), wallet = ref({ storeCredit: 0 }), gift = ref(null), gi
 
 const refOff = computed(() => !guest.value && f.referralCode ? 50000 : 0)
 
-watch(() => f.paymentMethod, v => localStorage.setItem('lastPay', v))
+watch(() => f.paymentMethod, value => {
+  localStorage.setItem('lastPay', value)
+})
 
 const rememberPay = ref(!!auth.user?.preferredPayment && auth.user.preferredPayment === f.paymentMethod)
 
@@ -457,7 +535,7 @@ const addr = ref({})
 
 watch(addr, a => { if (addrId.value === 0 || !addresses.value.length) { f.city = a.city || ''; f.shippingAddress = a.full || '' } })
 
-const launch = ref('idle'), placed = ref(null), payNext = computed(() => ['MOMO', 'VNPAY'].includes(placed.value?.paymentMethod))
+const launch = ref('idle'), placed = ref(null), payNext = computed(() => isGatewayPay(placed.value?.paymentMethod))
 
 const goOrder = () => router.push(placed.value.guest ? `/track/${placed.value.code}` : `/orders/${placed.value.code}?new=1`)
 
@@ -465,41 +543,54 @@ const goPay = async () => {
   const code = placed.value?.code
   const method = placed.value?.paymentMethod
   if (!code) return
-  if (method === 'VNPAY') {
-    try {
-      const { data } = await api.post('/payment/vnpay/create-url', { orderCode: code })
-      if (data.paymentUrl) {
-        window.location.href = data.paymentUrl
+  try {
+    let endpoint = null
+    const payload = { orderCode: code, returnOrigin: window.location.origin }
+    if (method === 'ZALOPAY') {
+      endpoint = '/payment/zalopay/create-url'
+      payload.channel = zaloPayChannel.value
+    } else if (method === 'ONEPAY') {
+      endpoint = '/payment/onepay/create-url'
+      payload.channel = onePayChannel.value
+    } else if (method === 'VNPAY') {
+      endpoint = '/payment/vnpay/create-url'
+      payload.bankCode = vnpayChannel.value
+    } else if (method === 'MOMO') {
+      endpoint = '/payment/momo/create-url'
+    }
+    if (endpoint) {
+      const { data } = await api.post(endpoint, payload)
+      const url = data.paymentUrl || data.payUrl
+      if (url) {
+        window.location.href = url
         return
       }
-    } catch (e) {
-      toast(errMsg(e), 'error')
     }
-  } else if (method === 'MOMO') {
-    try {
-      const { data } = await api.post('/payment/momo/create-url', { orderCode: code })
-      if (data.payUrl) {
-        window.location.href = data.payUrl
-        return
-      }
-    } catch (e) {
-      toast(errMsg(e), 'error')
-    }
+  } catch (e) {
+    toast(errMsg(e), 'error')
   }
-  router.push(`/pay/${code}`)
+  router.push(`/orders/${code}`)
 }
 
 const addresses = ref([]), addrId = ref(0), vouchers = ref([]), pts = ref({ points: 0 }), usePts = ref(false)
 
 const promoCode = ref(''), promo = ref(null), discount = ref(0), freeShip = ref(false), promoMsg = ref(''), error = ref(''), busy = ref(false), ship = ref({ fee: 0, eta: '' })
 
-const icons = { COD: 'COD', BANK_QR: 'QR', MOMO: 'MOMO', VNPAY: 'VNPAY', INSTALLMENT: '%' }
+const icons = { COD: 'COD', ZALOPAY: 'ZP', ONEPAY: '1P', BANK_QR: 'QR', MOMO: 'MOMO', VNPAY: 'VNPAY', INSTALLMENT: '%' }
 
-const payDesc = { COD: 'Trả tiền mặt khi nhận hàng', BANK_QR: 'Quét VietQR bằng app ngân hàng', MOMO: 'Thanh toán qua ví MoMo', VNPAY: 'Thẻ ATM / QR VNPay', INSTALLMENT: '0% lãi, 3–12 tháng' }
+const payDesc = {
+  COD: 'Trả tiền mặt khi nhận hàng',
+  ZALOPAY: 'Mở cổng ZaloPay Sandbox (QR / ATM / Thẻ / Ví)',
+  ONEPAY: 'Mở cổng OnePAY Sandbox (ATM / Quốc tế / QR)',
+  BANK_QR: 'Quét VietQR bằng app ngân hàng',
+  MOMO: 'Thanh toán qua ví MoMo',
+  VNPAY: 'Thẻ ATM, thẻ quốc tế hoặc quét QR qua VNPAY',
+  INSTALLMENT: '0% lãi, 3–12 tháng'
+}
 
 const instMin = computed(() => catalog.options.installmentMin)
 
-const after = computed(() => Math.max(0, cart.subtotal - discount.value - bundleOff.value - refOff.value))
+const after = computed(() => Math.max(0, cart.checkoutSubtotal - discount.value - bundleOff.value - refOff.value))
 
 const maxPts = computed(() => Math.min(pts.value.points, Math.floor(after.value / 2 / catalog.options.pointValue)))
 
@@ -527,7 +618,7 @@ function isItemHazardous(name) {
 
 const hazardousItems = computed(() => {
 
-  return cart.items.filter(it => isItemHazardous(it.name) || isItemHazardous(it.product?.name) || it.product?.hazardous || it.product?.type === 'BATTERY')
+  return cart.checkoutItems.filter(it => isItemHazardous(it.name) || isItemHazardous(it.product?.name) || it.product?.hazardous || it.product?.type === 'BATTERY')
 
 })
 
@@ -567,7 +658,27 @@ const total = computed(() => gross.value - creditOff.value)
 
 const fmtAddr = a => [a.line, a.ward, a.district, a.city].filter(Boolean).join(', ')
 
-const useAddr = a => { f.buyerName = a.receiverName; f.phone = a.phone; f.shippingAddress = [a.line, a.ward, a.district].filter(Boolean).join(', '); f.city = toShipCity(a.city) }
+const savedAddress = computed(() => addresses.value.find(address => address.id === addrId.value))
+const addressFields = [
+  { key: 'city', label: 'Tỉnh / Thành phố' },
+  { key: 'district', label: 'Quận / Huyện' },
+  { key: 'ward', label: 'Phường / Xã' },
+  { key: 'line', label: 'Số nhà, tên đường' },
+]
+
+function useAddr(address) {
+  f.buyerName = address.receiverName
+  f.phone = address.phone
+  f.shippingAddress = [address.line, address.ward, address.district].filter(Boolean).join(', ')
+  f.city = toShipCity(address.city)
+  addr.value = { district: address.district, ward: address.ward }
+}
+
+function clearAddress() {
+  addr.value = {}
+  f.city = ''
+  f.shippingAddress = ''
+}
 
 
 
@@ -673,7 +784,7 @@ const items = () => {
 
   const list = []
 
-  for (const i of cart.items) {
+  for (const i of cart.checkoutItems) {
 
     if (i.isBundle && i.bundleProducts?.length) {
 
@@ -725,25 +836,25 @@ const items = () => {
 
 const bundleQuote = async () => {
 
-  const loose = cart.items.filter(i => !i.isBundle)
+  const loose = cart.checkoutItems.filter(i => !i.isBundle)
 
   bundleOff.value = loose.length ? (await api.post('/public/bundle-quote', loose.map(i => ({ productId: i.productId, variantId: i.variantId, quantity: i.quantity, unitPrice: i.unitPrice })))).data.discount : 0
 
 }
 
-watch(() => cart.items.map(i => i.key + i.quantity).join(), bundleQuote)
+watch(() => cart.checkoutItems.map(i => i.key + i.quantity).join(), bundleQuote)
 
 async function autoBest() {
 
   if (promoCode.value && !autoApplied.value) return
 
-  const { data } = await api.get('/public/best-promo', { params: { subtotal: cart.subtotal } })
+  const { data } = await api.get('/public/best-promo', { params: { subtotal: cart.checkoutSubtotal } })
 
   if (data.code && data.code !== promo.value?.code) { promoCode.value = data.code; await checkPromo(); autoApplied.value = !!promo.value; if (promo.value) promoMsg.value = `Đã tự áp mã tốt nhất ${data.code}: giảm ${vnd(data.discount)}` }
 
 }
 
-watch(() => cart.subtotal, () => autoBest().catch(() => {}))
+watch(() => cart.checkoutSubtotal, () => autoBest().catch(() => {}))
 
 async function checkGift() {
 
@@ -769,7 +880,7 @@ async function checkPromo(manual) {
 
   try {
 
-    const { data } = await api.post('/promotions/check', { code: promoCode.value, subtotal: cart.subtotal })
+    const { data } = await api.post('/promotions/check', { code: promoCode.value, subtotal: cart.checkoutSubtotal })
 
     promo.value = data.promotion; discount.value = data.discount; freeShip.value = data.freeShip
 
@@ -781,7 +892,7 @@ async function checkPromo(manual) {
 
 const cartValidationErrors = ref([])
 async function validateCartItems() {
-  if (!cart.items.length) { cartValidationErrors.value = []; return }
+  if (!cart.checkoutItems.length) { cartValidationErrors.value = []; return }
   try {
     const list = items()
     const payload = list.map(i => ({ productId: i.productId, variantId: i.variantId || null, quantity: i.quantity }))
@@ -839,18 +950,18 @@ async function submit() {
 
     placed.value = data
 
-    cart.clear()
+    cart.clearCheckout()
 
-    // Nếu chọn thanh toán online (QR, Momo, VNPay) => chuyển ngay đến cổng thanh toán, KHÔNG hiện popup thành công trước khi trả tiền
-
-    if (['BANK_QR', 'MOMO', 'VNPAY'].includes(data.paymentMethod)) {
-
+    // Nếu chọn thanh toán online qua cổng (ZaloPay, OnePAY, MoMo, VNPay) hoặc VietQR => chuyển ngay đến cổng / trang thanh toán
+    if (isGatewayPay(data.paymentMethod)) {
       launch.value = 'idle'
-
-      goPay()
-
+      await goPay()
       return
-
+    }
+    if (data.paymentMethod === 'BANK_QR') {
+      launch.value = 'idle'
+      router.push(`/orders/${data.code}?new=1`)
+      return
     }
 
     // Chỉ khi là COD (Thanh toán khi nhận hàng) mới hiện popup đặt hàng thành công
@@ -862,7 +973,7 @@ async function submit() {
 }
 
 onMounted(async () => {
-
+  window.scrollTo({ top: 0, behavior: 'instant' })
   await loadCatalog(); quote(); bundleQuote().catch(() => {}); autoBest().catch(() => {}); validateCartItems().catch(() => {})
 
   api.get('/promotions').then(r => { vouchers.value = r.data })
@@ -886,6 +997,47 @@ onMounted(async () => {
 
 
 <style scoped>
+
+.checkout-empty-card {
+  text-align: center;
+  padding: 64px 24px;
+  max-width: 680px;
+  margin: 32px auto 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 12px;
+}
+.checkout-empty-icon-wrap {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: rgba(224, 86, 36, 0.1);
+  color: var(--accent, #e05624);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+.checkout-empty-title {
+  font-size: 1.6rem;
+  font-weight: 800;
+  margin-bottom: 12px;
+  color: var(--text, #1e293b);
+}
+.checkout-empty-sub {
+  font-size: 0.98rem;
+  line-height: 1.6;
+  max-width: 520px;
+  margin: 0 auto 28px;
+  color: var(--muted, #64748b);
+}
+.checkout-empty-actions {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
 
 .layout { display: grid; grid-template-columns: 1fr 380px; gap: 20px; align-items: start; }
 
@@ -925,7 +1077,17 @@ onMounted(async () => {
 
 .pico { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 800; background: var(--bg-2); flex-shrink: 0; }
 
-.pico.MOMO { background: #a50064; color: #fff; } .pico.VNPAY { background: #005baa; color: #fff; } .pico.BANK_QR { background: #1d1d1f; color: #fff; }
+.pico.MOMO { background: #a50064; color: #fff; } .pico.VNPAY { background: #005baa; color: #fff; } .pico.ZALOPAY { background: #0068ff; color: #fff; } .pico.ONEPAY { background: #0f766e; color: #fff; } .pico.BANK_QR { background: #1d1d1f; color: #fff; }
+.gateway-methods { border: 0; padding: 0; margin: 16px 0 8px; min-width: 0; }
+.gateway-methods legend { font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+.gateway-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.gateway-options label { display: flex; align-items: flex-start; gap: 9px; padding: 12px; border: 1px solid var(--border, #ddd); border-radius: 6px; cursor: pointer; background: var(--surface, #fff); }
+.gateway-options label.selected { border-color: var(--accent, #f05a1a); background: var(--bronze-soft, #faf3f4); }
+.gateway-options input { margin-top: 3px; accent-color: var(--accent, #f05a1a); flex-shrink: 0; }
+.gateway-options b { display: block; font-size: 13px; line-height: 1.4; }
+.gateway-options small { display: block; font-size: 11px; line-height: 1.45; color: var(--muted, #666); margin-top: 2px; }
+.gateway-methods p { font-size: 12px; line-height: 1.5; color: var(--muted, #666); margin-top: 8px; }
+@media (max-width: 500px) { .gateway-options { grid-template-columns: 1fr; } }
 
 .summary { position: sticky; top: 110px; display: flex; flex-direction: column; gap: 10px; }
 
@@ -1100,4 +1262,5 @@ onMounted(async () => {
 }
 
 </style>
+
 

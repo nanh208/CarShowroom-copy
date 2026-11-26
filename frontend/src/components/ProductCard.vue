@@ -1,24 +1,56 @@
 <template>
-  <div class="pcard">
-    <router-link ref="thumb" :to="`/products/${p.id}`" class="thumb">
-      <ProductImage :product="p" />
+  <div :class="['pcard', { 'pcard-list': viewMode === 'list' }]" :data-product-type="p.type">
+    <router-link
+      ref="thumb"
+      :to="`/products/${p.id}`"
+      class="thumb"
+      @mouseenter="hovering = true; if ((p.images?.length || 0) > 1 && hoverIdx === 0) hoverIdx = 1"
+      @mouseleave="hovering = false; hoverIdx = 0"
+    >
+      <ProductImage :product="p" :index="hoverIdx" />
       <span v-if="flashPrice" class="flash">⚡ Flash sale</span>
+      <div v-if="hovering && (p.images?.length || 0) > 1" class="angbar" @click.prevent>
+        <span class="angcnt">{{ hoverIdx + 1 }}/{{ Math.min(p.images.length, 4) }}</span>
+        <button
+          v-for="n in Math.min(p.images.length, 4)"
+          :key="n"
+          type="button"
+          :class="['angdot', { on: hoverIdx === n - 1 }]"
+          :aria-label="`Góc ảnh ${n}`"
+          @mouseenter="hoverIdx = n - 1"
+          @click.prevent="hoverIdx = n - 1"
+        />
+      </div>
       <div class="tools" @click.prevent>
         <button :class="['tool wish', { on: prefs.isWished(p.id) }]" :aria-pressed="prefs.isWished(p.id)" title="Yêu thích" @click.prevent="prefs.toggleWish(p)">
           <svg viewBox="0 0 24 24" width="18" height="18" :fill="prefs.isWished(p.id) ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg></button>
         <button :class="['tool', { on: prefs.inCompare(p.id) }]" title="So sánh" @click.prevent="prefs.toggleCompare(p)">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M8 21H3v-5M21 3l-7 7M3 21l7-7"/></svg></button>
+        <button class="tool" title="Xem nhanh" aria-label="Xem nhanh" @click.prevent="quickViewId = p.id">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
       </div>
     </router-link>
     <div class="body">
       <router-link :to="`/products/${p.id}`" class="name">{{ p.name }}</router-link>
-      <div class="tagrow">
+      <div v-if="viewMode === 'list'" class="list-specs">
+        <span v-if="p.sku"><b>SKU:</b> {{ p.sku }}</span>
+        <span v-if="p.scale"><b>Tỷ lệ:</b> {{ p.scale }}</span>
+        <span v-if="p.material"><b>Chất liệu:</b> {{ p.material }}</span>
+        <span v-if="p.warrantyMonths"><b>BH:</b> {{ p.warrantyMonths }}T</span>
+        <span><b>Kho:</b> {{ p.stock > 0 ? p.stock : 'Hết' }}</span>
+      </div>
+      <div v-if="theme !== 'v1'" class="tagrow">
         <span class="badge tag-yellow">{{ tag }}</span>
         <span v-if="p.scale" class="meta">{{ p.scale }}</span>
         <span class="meta">{{ p.ageMin }}+</span>
         <span v-if="p.reviewCount" class="rate">★ {{ p.rating }}</span>
         <span v-if="p.active === false" class="badge" style="background:#64748b;color:#fff">Tạm ẩn</span>
         <span v-else-if="p.stock <= 0" class="out">Hết hàng</span>
+      </div>
+      <div v-if="theme === 'v1'" class="journal-product-details">
+        <span class="journal-product-scale">{{ p.scale }}<template v-if="p.scale"> / </template>{{ TYPES[p.type] }}</span>
+        <span v-if="p.reviewCount" class="journal-product-rating"><Stars :value="p.rating" size="12px"/><b>{{ p.rating }}</b><span>({{ p.reviewCount }})</span></span>
+        <span v-else class="journal-product-unrated"><Stars :value="0" size="12px"/><span>0 đánh giá</span></span>
       </div>
       <div v-if="flashPrice && flash.quota" class="fstock" :aria-label="`Flash sale còn ${flash.quota - flash.sold} suất`">
         <div class="fbar"><i :style="{ width: Math.min(100, flash.sold * 100 / flash.quota) + '%' }" /></div>
@@ -37,7 +69,7 @@
           :aria-label="`Thêm ${p.name} vào giỏ`"
           @click="add"
         >
-          {{ busy ? '…' : '+ Giỏ' }}
+          {{ busy ? '…' : offerCard ? 'Thêm vào giỏ' : '+ Giỏ' }}
         </button>
         <button
           v-else-if="p.stock <= 0"
@@ -64,15 +96,19 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import { theme } from '../stores/theme'
+import Stars from './Stars.vue'
 import { useRouter } from 'vue-router'
 import { vnd, TYPES } from '../format'
 import { useCart } from '../stores/cart'
 import ProductImage from './ProductImage.vue'
 import { usePrefs, toast } from '../stores/prefs'
+import { quickViewId } from '../stores/ui'
 import { flyToCart } from '../motion'
 import api from '../api'
 const prefs = usePrefs(), router = useRouter(), thumb = ref(null)
-const props = defineProps({ p: Object, flash: Object })
+const hoverIdx = ref(0), hovering = ref(false)
+const props = defineProps({ p: Object, flash: Object, offerCard: Boolean, viewMode: { type: String, default: 'grid' } })
 const cart = useCart()
 const flashPrice = computed(() => props.flash?.live !== false && props.flash?.salePrice ? props.flash.salePrice : null)
 const tag = computed(() => {
@@ -151,6 +187,15 @@ const handleOutClick = () => {
 .fstock small { font-size: .72rem; font-weight: 600; color: #c62828; }
 @media (prefers-reduced-motion: reduce) { .fbar i { transition: none; } }
 .foot > div { min-width: 0; }
+.angbar { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; align-items: center; gap: 4px; background: rgba(12,14,18,.68); padding: 4px 7px; border-radius: 99px; backdrop-filter: blur(4px); z-index: 2; }
+.angcnt { color: #fff; font-size: .68rem; font-weight: 700; margin-right: 4px; }
+.angdot { flex: 1; height: 4px; border: none; border-radius: 99px; background: rgba(255,255,255,.35); cursor: pointer; padding: 0; }
+.angdot.on { background: #fff; }
+.list-specs { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: .78rem; color: var(--muted); }
+.pcard.pcard-list { flex-direction: row; padding: 10px; border: 1px solid var(--border); gap: 14px; align-items: center; }
+.pcard.pcard-list .thumb { width: 170px; flex-shrink: 0; }
+.pcard.pcard-list .name { min-height: auto; }
+@media (max-width: 640px) { .pcard.pcard-list { flex-direction: column; align-items: stretch; } .pcard.pcard-list .thumb { width: 100%; } }
 .body, .info { container-type: inline-size; }
 @container (max-width: 190px) { .foot { flex-wrap: wrap; } .foot .buy { width: 100%; padding: 8px 10px; } .foot .price { font-size: .95rem; } }
 .tools { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; }

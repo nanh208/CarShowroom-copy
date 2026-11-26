@@ -1,37 +1,37 @@
 <template>
   <AuthShell>
     <h2>Đăng nhập</h2>
-    <p class="muted small" style="margin:4px 0 20px">Chào mừng trở lại với ARES Toys</p>
+    <p class="login-intro muted">Chào mừng trở lại ARES / TOYS.<br />Đăng nhập để tiếp tục mua sắm và quản lý đơn hàng.</p>
 
     <div v-if="$route.query.expired" class="alert alert-info">Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.</div>
     <div v-if="err" class="alert alert-error">{{ err }}</div>
 
     <form @submit.prevent="submit">
       <div class="field">
-        <label>Email</label>
+        <label for="ares-login-email">Email</label>
         <div class="input-wrap">
           <svg class="field-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
             <rect width="20" height="16" x="2" y="4" rx="2" />
             <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
           </svg>
-          <input v-model="email" class="input input-with-icon" type="email" required autocomplete="email" placeholder="Nhập địa chỉ email" />
+          <input id="ares-login-email" v-model="email" class="input input-with-icon" type="email" required autocomplete="email" placeholder="Nhập địa chỉ email" />
         </div>
       </div>
 
-      <div class="field">
-        <label>Mật khẩu</label>
+      <div class="field login-password">
+        <label for="ares-login-password">Mật khẩu</label>
         <div class="input-wrap">
           <svg class="field-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
             <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
             <path d="M7 11V7a5 5 0 0 1 10 0v4" />
           </svg>
-          <input v-model="password" class="input input-with-icon" type="password" required autocomplete="current-password" placeholder="Nhập mật khẩu" />
+          <div class="password-line"><input id="ares-login-password" v-model="password" class="input input-with-icon" :type="showPassword ? 'text' : 'password'" required autocomplete="current-password" placeholder="Nhập mật khẩu" /><button type="button" class="password-eye" :aria-label="showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'" @click="showPassword = !showPassword"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
         </div>
       </div>
 
-      <div v-if="needTotp" class="field totp">
-        <label for="totp">Mã xác thực 2 bước (TOTP)</label>
-        <input id="totp" ref="totpEl" v-model.trim="totp" class="input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 số trong ứng dụng xác thực" required />
+      <div v-if="needTotp || theme === 'v1'" class="field totp">
+        <label for="totp">Mã xác thực 2 bước</label>
+        <input id="totp" ref="totpEl" v-model.trim="totp" class="input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" :placeholder="needTotp ? '6 số trong ứng dụng xác thực' : 'Nhập mã xác thực (nếu có)'" :required="needTotp" />
       </div>
 
       <p class="small" style="text-align:right;margin:-4px 0 14px">
@@ -49,7 +49,7 @@
 
     <SocialLogin />
     <p class="small muted" style="margin-top:20px;text-align:center">
-      Chưa có tài khoản? <router-link :to="{ path: '/register', query: $route.query }">Đăng ký thành viên</router-link>
+      Chưa có tài khoản? <router-link :to="{ path: '/register', query: $route.query }">Đăng ký</router-link>
     </p>
 
     <!-- Luxury Automotive Launch Transition (Zero emojis, sleek vector telemetry) -->
@@ -143,6 +143,7 @@
 </template>
 
 <script setup>
+import { theme } from '../stores/theme'
 import { ref, computed, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '../stores/auth'
@@ -150,6 +151,7 @@ import { errMsg } from '../api'
 import AuthShell from '../components/AuthShell.vue'
 import SocialLogin from '../components/SocialLogin.vue'
 
+const showPassword = ref(false)
 const auth = useAuth(), route = useRoute(), router = useRouter()
 const email = ref(''), password = ref(''), err = ref(route.query.error || ''), busy = ref(false), needTotp = ref(false), totp = ref(''), totpEl = ref()
 
@@ -163,7 +165,7 @@ const greetingName = computed(() => {
 async function submit() {
   err.value = ''; busy.value = true
   try {
-    const r = await auth.login(email.value, password.value, needTotp.value ? totp.value : null)
+    const r = await auth.login(email.value, password.value, totp.value || null)
     if (r === 'TOTP') {
       needTotp.value = true
       await nextTick()
@@ -171,6 +173,7 @@ async function submit() {
       return
     }
 
+    if (theme.value === 'v1') { router.push(route.query.redirect || (auth.isStaff ? '/admin' : '/')); return }
     // Trigger high-tech automotive launch sequence
     isLaunching.value = true
 
@@ -204,6 +207,12 @@ async function submit() {
 </script>
 
 <style scoped>
+.login-intro { margin: 8px 0 26px; line-height: 1.55; }
+.login-password .field-icon { z-index: 1; pointer-events: none; }
+.journal-auth-panel .login-intro { font-size: 16px; }
+.journal-auth-panel .forgot-link { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+.journal-auth-panel form+p { text-align: left; }
+
 .input-wrap {
   position: relative;
   display: flex;
@@ -522,3 +531,4 @@ async function submit() {
   opacity: 0;
 }
 </style>
+

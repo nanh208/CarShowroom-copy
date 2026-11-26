@@ -450,7 +450,7 @@
 
 
 
-            <table class="table order-items-table">
+            <div class="order-items-scroll"><table class="table order-items-table">
 
               <thead>
 
@@ -510,7 +510,7 @@
 
               </tbody>
 
-            </table>
+            </table></div>
 
 
 
@@ -1452,5 +1452,9 @@ onMounted(load)
 
 }
 
+.col-left,.col-right,.grid-layout>*{min-width:0}
+.order-items-scroll{max-width:100%;overflow-x:auto}
+.order-items-table{min-width:650px}
+@media(max-width:640px){.card-title,.top-nav,.meta-line{flex-wrap:wrap;gap:10px}.info-row{flex-wrap:wrap}.header-row>div{min-width:0;max-width:100%}.header-row h1{overflow-wrap:anywhere}}
 </style>
 

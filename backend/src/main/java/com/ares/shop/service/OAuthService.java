@@ -41,7 +41,7 @@ public class OAuthService {
     private final RestClient http;
     private final SecureRandom rnd = new SecureRandom();
 
-    record PendingState(String provider, String verifier, long exp) {}
+    record PendingState(String provider, String verifier, String frontend, long exp) {}
     record Ticket(Long userId, long exp) {}
     /** Hồ sơ mạng xã hội đã xác thực nhưng thiếu email. */
     public record Profile(String provider, String providerId, String email, boolean emailVerified, String name, String avatar) {}
@@ -72,14 +72,30 @@ public class OAuthService {
         String v = prop(provider, "redirect-uri");
         return v.isBlank() ? redirectBase() + "/api/auth/oauth/" + provider + "/callback" : v;
     }
-    public String startUrl(String provider) { return redirectBase() + "/api/auth/oauth/" + provider + "/start"; }
+    private String allowedFrontend(String requested) {
+        if (requested == null) return frontend();
+        if (frontend().equals("http://localhost:5173") && requested.equals("http://localhost:5174")) return requested;
+        boolean allowed = Arrays.stream(env.getProperty("app.oauth.frontends", "").split(","))
+                .map(String::trim)
+                .filter(origin -> !origin.isEmpty())
+                .anyMatch(requested::equals);
+        return allowed ? requested : frontend();
+    }
+
+    public String startUrl(String provider, String requestedFrontend) {
+        return redirectBase() + "/api/auth/oauth/" + provider + "/start?frontend=" + enc(allowedFrontend(requestedFrontend));
+    }
+
+    public boolean configured(String provider) {
+        return !prop(provider, "client-id").isBlank() && !prop(provider, "client-secret").isBlank();
+    }
     public boolean secureCookie() { return redirectBase().startsWith("https://"); }
     private String fbVersion() { String v = prop("facebook", "graph-version"); return v.isBlank() ? "v19.0" : v; }
     private static String enc(String s) { return URLEncoder.encode(s == null ? "" : s, StandardCharsets.UTF_8); }
 
     public void checkProvider(String provider) {
         if (!"google".equals(provider) && !"facebook".equals(provider)) throw ApiException.bad("Nhà cung cấp không hỗ trợ");
-        if (prop(provider, "client-id").isBlank() || prop(provider, "client-secret").isBlank())
+        if (!configured(provider))
             throw new ApiException(HttpStatus.NOT_IMPLEMENTED, "Đăng nhập " + provider + " chưa được cấu hình (thiếu client id/secret).");
     }
 
@@ -105,11 +121,13 @@ public class OAuthService {
     // ---------------------------------------------------------------- bước 1: chuyển tới nhà cung cấp
 
     /** Tạo state (+PKCE) và URL uỷ quyền. Trả [state, authorizeUrl]. */
-    public String[] begin(String provider) {
+    public String[] begin(String provider) { return begin(provider, null); }
+
+    public String[] begin(String provider, String requestedFrontend) {
         checkProvider(provider); purge();
         String state = random(32);
         String verifier = "google".equals(provider) ? random(48) : null;
-        states.put(state, new PendingState(provider, verifier, System.currentTimeMillis() + STATE_TTL_MS));
+        states.put(state, new PendingState(provider, verifier, allowedFrontend(requestedFrontend), System.currentTimeMillis() + STATE_TTL_MS));
         String id = prop(provider, "client-id");
         String url;
         if ("google".equals(provider)) {
@@ -127,25 +145,27 @@ public class OAuthService {
 
     /** Xử lý callback, trả URL frontend để chuyển hướng. */
     public String handleCallback(String provider, String code, String state, String cookieState, String error) {
+        String destination = frontend();
         try {
-            if (error != null && !error.isBlank()) return fail(provider, "Bạn đã huỷ hoặc nhà cung cấp từ chối đăng nhập");
-            if (state == null || cookieState == null || !Hmac.equalsSecret(state, cookieState)) return fail(provider, "Phiên đăng nhập không hợp lệ (state)");
+            if (state == null || cookieState == null || !Hmac.equalsSecret(state, cookieState)) return fail(destination, "Phiên đăng nhập không hợp lệ (state)");
             PendingState ps = states.remove(state);
-            if (ps == null || ps.exp() < System.currentTimeMillis() || !ps.provider().equals(provider)) return fail(provider, "Phiên đăng nhập đã hết hạn, vui lòng thử lại");
-            if (code == null || code.isBlank()) return fail(provider, "Thiếu mã code");
+            if (ps == null || ps.exp() < System.currentTimeMillis() || !ps.provider().equals(provider)) return fail(destination, "Phiên đăng nhập đã hết hạn, vui lòng thử lại");
+            destination = ps.frontend();
+            if (error != null && !error.isBlank()) return fail(destination, "Bạn đã huỷ hoặc nhà cung cấp từ chối đăng nhập");
+            if (code == null || code.isBlank()) return fail(destination, "Thiếu mã code");
             checkProvider(provider);
 
             Profile p = "google".equals(provider) ? googleProfile(code, ps.verifier()) : facebookProfile(code);
-            return frontend() + "/oauth-callback?" + resolve(p);
+            return destination + "/oauth-callback?" + resolve(p);
         } catch (ApiException e) {
-            return fail(provider, e.getMessage());
+            return fail(destination, e.getMessage());
         } catch (Exception e) {
-            log.warn("OAuth {} callback lỗi: {}", provider, e.toString());
-            return fail(provider, "Đăng nhập " + provider + " thất bại");
+            log.warn("OAuth {} callback lỗi: {}", provider, e.getClass().getSimpleName());
+            return fail(destination, "Đăng nhập " + provider + " thất bại");
         }
     }
 
-    private String fail(String provider, String msg) { return frontend() + "/login?error=" + enc(msg); }
+    private String fail(String destination, String msg) { return destination + "/login?error=" + enc(msg); }
 
     @SuppressWarnings("unchecked")
     Profile googleProfile(String code, String verifier) {
@@ -194,7 +214,15 @@ public class OAuthService {
         User u = byId.orElse(null);
         if (u == null && p.email() != null && !p.email().isBlank() && p.emailVerified()) {
             u = users.findByEmailIgnoreCase(p.email().trim()).orElse(null);
-            if (u != null) { link(u, p); u = users.save(u); }
+            if (u != null) {
+                requireSocialLogin(u);
+                String linkedId = "google".equals(p.provider()) ? u.googleId : u.facebookId;
+                if (linkedId != null && !linkedId.equals(p.providerId())) {
+                    throw new ApiException(HttpStatus.FORBIDDEN, "Email đã liên kết với một tài khoản khác của nhà cung cấp này.");
+                }
+                link(u, p);
+                u = users.save(u);
+            }
         }
         if (u == null) {
             if (p.email() == null || p.email().isBlank() || !p.emailVerified()) {
@@ -220,8 +248,15 @@ public class OAuthService {
         return users.save(n);
     }
 
+    private void requireSocialLogin(User user) {
+        if (user.locked) throw new ApiException(HttpStatus.FORBIDDEN, "Tài khoản đã bị khoá");
+        if (Boolean.TRUE.equals(user.totpEnabled) || user.role != com.ares.shop.model.Enums.Role.USER) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Vui lòng đăng nhập bằng mật khẩu và mã xác thực của tài khoản ARES.");
+        }
+    }
+
     private String issueTicket(User u) {
-        if (u.locked) throw new ApiException(HttpStatus.FORBIDDEN, "Tài khoản đã bị khoá");
+        requireSocialLogin(u);
         String t = random(32);
         tickets.put(t, new Ticket(u.id, System.currentTimeMillis() + TICKET_TTL_MS));
         return t;
@@ -232,7 +267,7 @@ public class OAuthService {
         Ticket t = ticket == null ? null : tickets.remove(ticket);
         if (t == null || t.exp() < System.currentTimeMillis()) throw new ApiException(HttpStatus.UNAUTHORIZED, "Phiên đăng nhập đã hết hạn, vui lòng thử lại");
         User u = users.findById(t.userId()).orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Không tìm thấy tài khoản"));
-        if (u.locked) throw new ApiException(HttpStatus.FORBIDDEN, "Tài khoản đã bị khoá");
+        requireSocialLogin(u);
         return Map.of("token", jwt.generate(u), "user", u);
     }
 
@@ -249,7 +284,7 @@ public class OAuthService {
         Optional<User> exists = "google".equals(p.provider()) ? users.findByGoogleId(p.providerId()) : users.findByFacebookId(p.providerId());
         User u = exists.orElseGet(() -> create(p, e));
         pendings.remove(pendingKey);
-        if (u.locked) throw new ApiException(HttpStatus.FORBIDDEN, "Tài khoản đã bị khoá");
+        requireSocialLogin(u);
         return Map.of("token", jwt.generate(u), "user", u);
     }
 }

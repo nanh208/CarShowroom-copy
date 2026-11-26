@@ -11,6 +11,7 @@ public class PaymentProps {
     @Value("${app.payment.public-base-url:}") public String publicBaseUrl;
 
     // Tài khoản nhận chuyển khoản (VietQR)
+    @Value("${app.payment.bank.enabled:true}") public boolean bankQrEnabled;
     @Value("${app.payment.bank.bin:}") public String bankBin;
     @Value("${app.payment.bank.code:}") public String bankCode;
     @Value("${app.payment.bank.name:}") public String bankName;
@@ -48,7 +49,7 @@ public class PaymentProps {
     @Value("${app.payment.vnpay.tmn-code:}") public String vnpayTmnCode;
     @Value("${app.payment.vnpay.hash-secret:}") public String vnpayHashSecret;
 
-    public boolean bankConfigured() { return !isBlank(bankBin) && !isBlank(bankAccountNo); }
+    public boolean bankConfigured() { return bankQrEnabled && !isBlank(bankBin) && !isBlank(bankAccountNo); }
     public boolean anyBankWebhook() { return sepayEnabled || payosEnabled || cassoEnabled; }
     public boolean momoReady() { return momoEnabled && !isBlank(momoPartnerCode) && !isBlank(momoAccessKey) && !isBlank(momoSecretKey); }
     public boolean vnpayReady() { return vnpayEnabled && !isBlank(vnpayTmnCode) && !isBlank(vnpayHashSecret); }

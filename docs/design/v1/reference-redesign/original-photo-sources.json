@@ -1,0 +1,22 @@
+[
+  {
+    "source": "03-product-detail.png",
+    "sha256": "ef9ee06218278324b3a70fc3f060b3692998d9247374c0c3617fe37a24daf052",
+    "use": "Original reference photograph pixels displayed through native SVG viewports."
+  },
+  {
+    "source": "05-auction-detail.png",
+    "sha256": "5d009b6d1fb997120e21a0a640010182e1db7e577c97560c1df3f96a3f717b24",
+    "use": "Original reference photograph pixels displayed through native SVG viewports."
+  },
+  {
+    "source": "10-support.png",
+    "sha256": "3b737b79ef4b0d744977aa083e658542ad962af85fb53e5db5c52093da81a8ab",
+    "use": "Original reference photograph pixels displayed through native SVG viewports."
+  },
+  {
+    "source": "13-rewards.png",
+    "sha256": "043356c163f45e94ce993f860df03a791b4eadf0782c41ff3e11c6b6b57e9d12",
+    "use": "Original reference photograph pixels displayed through native SVG viewports."
+  }
+]

@@ -1,0 +1,37 @@
+[
+  {
+    "key": "slash-front",
+    "path": "C:\\Users\\Chen Qianyu\\.codex\\generated_images\\01a1ef84-a763-7680-943f-75e524317177\\exec-800fa77d-6560-46d8-b58e-0fdacf622a78.png",
+    "prompt": "Edit target reference photo of black-and-red Traxxas Slash 4x4 VXL radio-controlled truck. Generate a matching supplementary product-gallery photograph of EXACT SAME truck, paint livery, wheel design and proportions, but straight-on front view at wheel height, symmetrical front bumper and wheels. Neutral dark-grey studio floor and wall, premium catalog lighting. Retain toy-scale realism, no fantasy mechanical parts. Landscape 3:2, crisp detail, no text overlays, no collage, no UI."
+  },
+  {
+    "key": "slash-rear",
+    "path": "C:\\Users\\Chen Qianyu\\.codex\\generated_images\\01a1ef84-a763-7680-943f-75e524317177\\exec-ee8554fe-6c63-4dee-8248-603ddce81f61.png",
+    "prompt": "Edit target reference photo of black-and-red Traxxas Slash 4x4 VXL radio-controlled truck. Generate a matching supplementary product-gallery photograph of EXACT SAME truck, paint livery, wheel design and proportions, but rear three-quarter view showing the tailgate, rear bumper and rear wheels. Neutral dark-grey studio floor and wall, premium catalog lighting. Retain toy-scale realism, no fantasy mechanical parts. Landscape 3:2, crisp detail, no text overlays, no collage, no UI."
+  },
+  {
+    "key": "slash-shock",
+    "path": "C:\\Users\\Chen Qianyu\\.codex\\generated_images\\01a1ef84-a763-7680-943f-75e524317177\\exec-0119ecd2-4ed7-4e40-b4dc-7aa523ffbc44.png",
+    "prompt": "Edit target reference photo of black-and-red Traxxas Slash 4x4 VXL radio-controlled truck. Generate a matching supplementary product-gallery photograph of EXACT SAME truck, paint livery, wheel design and proportions, but tight macro close-up of a red coilover shock absorber, black suspension arms and tire, vehicle paint visible in background. Neutral dark-grey studio floor and wall, premium catalog lighting. Retain toy-scale realism, no fantasy mechanical parts. Landscape 3:2, crisp detail, no text overlays, no collage, no UI."
+  },
+  {
+    "key": "slash-chassis",
+    "path": "C:\\Users\\Chen Qianyu\\.codex\\generated_images\\01a1ef84-a763-7680-943f-75e524317177\\exec-2c36ea74-64a3-4c15-b782-cf017101b3ec.png",
+    "prompt": "Edit target reference photo of black-and-red Traxxas Slash 4x4 VXL radio-controlled truck. Generate a matching supplementary product-gallery photograph of EXACT SAME truck, paint livery, wheel design and proportions, but top-down three-quarter view with upper body shell lifted aside, showing realistic RC battery tray, motor and receiver in chassis. Neutral dark-grey studio floor and wall, premium catalog lighting. Retain toy-scale realism, no fantasy mechanical parts. Landscape 3:2, crisp detail, no text overlays, no collage, no UI."
+  },
+  {
+    "key": "slash-action",
+    "path": "C:\\Users\\Chen Qianyu\\.codex\\generated_images\\01a1ef84-a763-7680-943f-75e524317177\\exec-8c2c4c79-f684-41d1-9393-a222a4b235a1.png",
+    "prompt": "Edit target reference photo of black-and-red Traxxas Slash 4x4 VXL radio-controlled truck. Generate a matching supplementary product-gallery photograph of EXACT SAME truck, paint livery, wheel design and proportions, but same RC truck driving across a natural dirt track, all wheels sharp, believable small-scale dust, shallow depth of field. Outdoor motorsport editorial shot in natural light. Retain toy-scale realism, no fantasy mechanical parts. Landscape 3:2, crisp detail, no text overlays, no collage, no UI."
+  },
+  {
+    "key": "auth-garage",
+    "path": "C:\\Users\\Chen Qianyu\\.codex\\generated_images\\01a1ef84-a763-7680-943f-75e524317177\\exec-e8ec6ecc-e4d1-4a87-bd14-aa91b5b36aa1.png",
+    "prompt": "Photorealistic premium automotive studio campaign, portrait 4:5 photo background for an ecommerce login screen. Two collectible scale cars in a grey industrial studio with large window light: huge cropped silver Porsche 911 GT3 RS rear LEFT quarter with a black carbon rear wing marked GT3 RS, yellow brake caliper and large rear wheel fills lower left foreground; smaller glossy burgundy Nissan Silvia RC drift car with large wing parked in middle-right background. Grey concrete floor, directional soft daylight from upper right, blurred window shadow. Upper 40 percent is empty dark grey negative space for white typography added in HTML. Entire mood mature, luxurious, restrained, hyperreal detail. NO text overlay, no UI, no neon, no people."
+  },
+  {
+    "key": "membership-studio",
+    "path": "C:\\Users\\Chen Qianyu\\.codex\\generated_images\\01a1ef84-a763-7680-943f-75e524317177\\exec-06c7d2a1-0bfa-4b12-ae3e-6fa0fad1a77a.png",
+    "prompt": "Photorealistic premium ecommerce panoramic website banner 5:1 horizontal composition. A precisely detailed silver Porsche 911 GT3 RS diecast collectible model displayed on a low black rectangular plinth on rightmost third of frame. Camera front three-quarter view, yellow brake calipers, black wheels, rear carbon wing. Neutral light grey studio wall and soft blurred window shadows in the background, left 65 percent is calm empty very light warm grey negative space for headline and membership points to be added in HTML. Mature automotive collector brand art direction, polished metal and subtle shadows. No text overlay, no UI, no numbers or badges, no neon."
+  }
+]
