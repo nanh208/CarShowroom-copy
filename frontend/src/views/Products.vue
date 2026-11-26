@@ -31,11 +31,23 @@
     </div>
     </div>
     <div v-if="loadErr" class="alert alert-error">Không tải được sản phẩm: {{ loadErr }} <button class="btn btn-sm btn-outline" @click="load">Thử lại</button></div>
-    <p class="muted small cnt">{{ total }} sản phẩm<span v-if="f.q"> cho “{{ f.q }}”</span> · Trang {{ page + 1 }}/{{ Math.max(pages, 1) }} · <router-link to="/finder">Chưa biết chọn gì? Tìm mẫu phù hợp →</router-link></p>
+    <div v-if="activeFilterChips.length" class="afchips">
+      <button v-for="c in activeFilterChips" :key="c.key" type="button" class="afchip" @click="clearChip(c.key)">
+        <span>{{ c.label }}</span><b>×</b>
+      </button>
+      <button type="button" class="link small" @click="reset">Xoá tất cả</button>
+    </div>
+    <div class="cntbar">
+      <p class="muted small cnt">{{ total }} sản phẩm<span v-if="f.q"> cho “{{ f.q }}”</span> · Trang {{ page + 1 }}/{{ Math.max(pages, 1) }} · <router-link to="/finder">Chưa biết chọn gì? Tìm mẫu phù hợp →</router-link></p>
+      <div class="vtoggle" role="group" aria-label="Kiểu hiển thị">
+        <button type="button" :class="{ on: viewMode === 'grid' }" title="Dạng lưới" @click="setView('grid')">⊞ Lưới</button>
+        <button type="button" :class="{ on: viewMode === 'list' }" title="Dạng danh sách thông số" @click="setView('list')">☰ Thông số</button>
+      </div>
+    </div>
     <section>
       <Skeleton v-if="loading && !items.length" :count="8" />
       <div v-else-if="!items.length && !loading" class="empty card">Không tìm thấy sản phẩm phù hợp. <button class="link" @click="reset">Xoá bộ lọc</button></div>
-      <div v-else v-stagger class="grid grid-4" :class="{ dim: loading }" :aria-busy="loading"><ProductCard v-for="(p, i) in items" :key="p.id" :p="p" :flash="flashOf(p.id)" /></div>
+      <div v-else v-stagger :class="[viewMode === 'list' ? 'catalog-list' : 'grid grid-4', { dim: loading }]" :aria-busy="loading"><ProductCard v-for="(p, i) in items" :key="p.id" :p="p" :flash="flashOf(p.id)" :view-mode="viewMode" /></div>
       <div v-if="pages > 1" class="row pager">
         <button class="btn btn-sm btn-outline" :disabled="page === 0" @click="go(page - 1)">← Trước</button>
         <button v-for="i in pages" :key="i" :class="['btn btn-sm', i - 1 === page ? '' : 'btn-outline']" @click="go(i - 1)">{{ i }}</button>
@@ -60,6 +72,28 @@ const sheet = ref(false)
 const activeCount = computed(() => [f.brandId, price.value, f.scale, f.age, f.minRating, f.inStock].filter(Boolean).length)
 watch(sheet, v => { document.documentElement.style.overflow = v ? 'hidden' : '' })
 const f = reactive({ q: '', brandId: '', type: '', grp: '', scale: '', age: '', minRating: '', inStock: false, sort: 'featured' })
+const viewMode = ref((typeof localStorage !== 'undefined' && localStorage.getItem('ares_catalog_view')) || 'grid')
+const setView = v => { viewMode.value = v; try { localStorage.setItem('ares_catalog_view', v) } catch {} }
+const activeFilterChips = computed(() => {
+  const chips = []
+  if (f.q) chips.push({ key: 'q', label: `Từ khoá: ${f.q}` })
+  if (f.brandId) {
+    const b = catalog.brands.find(x => String(x.id) === String(f.brandId))
+    chips.push({ key: 'brandId', label: `Hãng: ${b?.name || f.brandId}` })
+  }
+  if (price.value) chips.push({ key: 'price', label: `Giá: ${price.value}` })
+  if (f.scale) chips.push({ key: 'scale', label: `Tỷ lệ: ${f.scale}` })
+  if (f.age) chips.push({ key: 'age', label: `Độ tuổi: ${f.age}+` })
+  if (f.minRating) chips.push({ key: 'minRating', label: `Từ ${f.minRating}★` })
+  if (f.inStock) chips.push({ key: 'inStock', label: 'Chỉ còn hàng' })
+  return chips
+})
+const clearChip = k => {
+  if (k === 'price') price.value = ''
+  else if (k === 'inStock') f.inStock = false
+  else f[k] = ''
+  apply()
+}
 const accMode = computed(() => f.grp === 'ACCESSORY' || catalog.categories.find(c => c.code === f.type)?.grp === 'ACCESSORY')
 const shownCats = computed(() => catalog.categories.filter(c => !f.grp || c.grp === f.grp || c.code === f.type))
 const title = computed(() => f.type ? TYPES[f.type] : f.grp === 'ACCESSORY' ? 'Phụ kiện' : f.grp === 'TOY' ? 'Danh mục xe' : 'Tất cả sản phẩm')
@@ -110,7 +144,15 @@ onMounted(() => { fromQuery(); load(); loadCatalog(); api.get('/flash-sales').th
 .sort { width: 200px; padding: 8px 12px; }
 .fbar2 { display: grid; grid-template-columns: 1.5fr repeat(5, 1fr) auto auto; gap: 8px; align-items: center; margin: 12px 0 6px; }
 .fbar2 .input { padding: 8px 10px; font-size: .85rem; } .check { display: flex; gap: 6px; align-items: center; font-size: .85rem; white-space: nowrap; }
-.cnt { margin-bottom: 14px; }
+.cnt { margin-bottom: 0; }
+.cntbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.afchips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 8px; }
+.afchip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: .78rem; cursor: pointer; }
+.afchip:hover { border-color: var(--primary); }
+.vtoggle { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.vtoggle button { padding: 5px 10px; border: none; background: var(--surface); color: var(--muted); font-size: .78rem; font-weight: 600; cursor: pointer; }
+.vtoggle button.on { background: var(--primary); color: #fff; }
+.catalog-list { display: flex; flex-direction: column; gap: 10px; }
 .grid-4 { gap: 22px 18px; }
 .link { background: none; border: none; color: var(--bronze); cursor: pointer; font: inherit; }
 .pager { justify-content: center; margin-top: 26px; }

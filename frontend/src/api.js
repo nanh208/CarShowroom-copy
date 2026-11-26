@@ -16,7 +16,13 @@ api.interceptors.response.use(r => r, err => {
   return Promise.reject(err)
 })
 
-export const errMsg = e => e?.response?.data?.message || 'Có lỗi xảy ra, vui lòng thử lại'
+export const errMsg = e => {
+  if (!e) return 'Có lỗi xảy ra, vui lòng thử lại'
+  if (typeof e === 'string') return e
+  const data = e.response?.data
+  if (typeof data === 'string' && data.trim()) return data
+  return data?.message || data?.error || data?.detail || e.message || 'Có lỗi xảy ra, vui lòng thử lại'
+}
 export default api
 
 /** Tải ảnh lên server, trả về URL. */

@@ -1,29 +1,35 @@
 <template>
-  <div class="container page pd">
+  <div class="container page pd pdp-journal">
     <div v-if="loadErr" class="nf"><h1>Không tìm thấy sản phẩm</h1><p class="muted">{{ loadErr }}</p><router-link to="/products" class="btn">← Xem sản phẩm khác</router-link></div>
     <div v-else-if="!p" class="pdsk"><div class="sk" /><div><div class="sk" style="height:28px;width:70%" /><div class="sk" style="height:18px;width:40%" /><div class="sk" style="height:120px" /></div></div>
     <template v-else>
       <Breadcrumb :items="[{ label: isAcc(p) ? 'Phụ kiện' : 'Danh mục xe', to: { path: '/products', query: { grp: p.grp } } }, { label: TYPES[p.type], to: { path: '/products', query: { type: p.type } } }, { label: p.name }]" />
 
-      <div ref="gal" class="carousel">
-        <transition name="fade" mode="out-in"><img fetchpriority="high" :key="curImg" :src="curImg" :alt="p.name" class="photo" /></transition>
+      <section ref="pdpIntro" class="pdp-intro"><div class="pd-gallery"><div ref="gal" class="carousel">
+        <transition name="gallery-photo" mode="out-in"><img fetchpriority="high" :key="curImg" :src="displayPhoto(curImg)" :data-media-key="curImg === imgs[0] ? 'product:' + p.id : null" :alt="[p.name, variant?.name].filter(Boolean).join(' — ')" class="photo" style="cursor:zoom-in" @click="openInspector(imgs.map(displayPhoto), view, p.name)" /></transition>
         <button v-if="imgs.length > 1" class="arr l" aria-label="Ảnh trước" @click="step(-1)">‹</button>
         <button v-if="imgs.length > 1" class="arr r" aria-label="Ảnh sau" @click="step(1)">›</button>
-        <span v-if="fs" class="flashtag">⚡ Flash sale · còn <Countdown :to="fs.endTime" /><template v-if="fs.quota"> · {{ fs.quota - fs.sold }} suất</template></span>
-        <div class="mediabtns"><button type="button" @click="v360 = '360'">⟳ 360°</button><button type="button" @click="v360 = 'video'">▶ Video</button></div>
-        <div class="iconbtns">
+        <button v-if="theme === 'v1'" class="journal-expand" aria-label="Xem ảnh phóng to" @click="openInspector(imgs.map(displayPhoto), view, p.name)"><JournalIcon name="expand" :size="18"/></button><span v-if="fs" class="flashtag">⚡ Flash sale · còn <Countdown :to="fs.endTime" /><template v-if="fs.quota"> · {{ fs.quota - fs.sold }} suất</template></span>
+        <div v-if="theme !== 'v1'" class="mediabtns"><button type="button" @click="v360 = '360'">⟳ 360°</button><button type="button" @click="v360 = 'video'">▶ Video</button><button type="button" @click="openInspector(imgs.map(displayPhoto), view, p.name)">🔍 Phóng to</button></div>
+        <div v-if="theme !== 'v1'" class="iconbtns">
           <button :class="['wish', { on: prefs.isWished(p.id) }]" :aria-pressed="prefs.isWished(p.id)" title="Yêu thích" @click="prefs.toggleWish(p)"><svg viewBox="0 0 24 24" width="18" height="18" :fill="prefs.isWished(p.id) ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg></button>
           <button :class="{ on: prefs.inCompare(p.id) }" title="So sánh" @click="prefs.toggleCompare(p)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M8 21H3v-5M21 3l-7 7M3 21l7-7"/></svg></button>
           <button title="Chia sẻ" @click="share"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button>
         </div>
       </div>
-      <div class="thumbs"><button v-for="(im, i) in imgs" :key="im + i" :class="{ on: im === curImg }" @click="view = i"><img loading="lazy" decoding="async" :src="im" alt="" /></button></div>
+      <div class="thumbs"><button v-for="(im, i) in imgs" :key="im + i" :class="{ on: im === curImg }" @click="selectThumb(im, i)"><img loading="lazy" decoding="async" :src="displayPhoto(im)" alt="" /></button></div>
+      <div v-if="theme === 'v1'" class="journal-gallery-tools">
+        <button @click="v360 = '360'"><JournalIcon name="refresh" :size="16"/>Xem 360°</button><button @click="v360 = 'video'"><JournalIcon name="play" :size="16"/>Xem video</button>
+        <button :aria-pressed="prefs.isWished(p.id)" @click="prefs.toggleWish(p)"><JournalIcon name="heart" :size="17"/>Yêu thích</button>
+        <button :aria-pressed="prefs.inCompare(p.id)" @click="prefs.toggleCompare(p)"><JournalIcon name="copy" :size="16"/>So sánh</button><button @click="share"><JournalIcon name="share" :size="16"/>Chia sẻ</button>
+        <button type="button" :disabled="owning" @click="addToGarage"><JournalIcon name="box" :size="16"/>{{ owning ? 'Đang lưu...' : '+ Đã sở hữu' }}</button>
+      </div></div>
 
-      <div class="head">
+      <div class="pdp-summary"><div class="head">
         <div>
           <div class="brandline"><img loading="lazy" decoding="async" v-if="p.brand?.logoUrl" :src="p.brand.logoUrl" alt="" />{{ p.brand?.name }} · {{ TYPES[p.type] }}<span v-if="p.scale"> · Tỷ lệ {{ p.scale }} <button type="button" class="lnk" @click="guide = true">Hướng dẫn tỷ lệ</button></span> · {{ p.ageMin }}+ tuổi<span v-if="p.isNew" class="badge tag-yellow">Mới</span></div>
-          <h1 class="title">{{ p.name }}</h1>
-          <a v-if="rv.count" href="#reviews" class="ratingline"><Stars :value="rv.avg" /><b>{{ rv.avg }}</b><span>{{ rv.count }} đánh giá · Đã bán {{ p.sold }} · SKU {{ p.sku }}</span></a>
+          <h1 class="title">{{ p.name }}</h1><p v-if="theme === 'v1'" class="journal-product-lead">{{ p.description }}</p>
+          <a v-if="theme === 'v1' || rv.count" href="#reviews" class="ratingline"><Stars :value="rv.avg || 0" /><b>{{ rv.avg || 0 }}</b><span>{{ rv.count || 0 }} đánh giá · Đã bán {{ p.sold }}<template v-if="theme !== 'v1'"> · SKU {{ p.sku }}</template></span></a>
         </div>
         <div class="pricecol">
           <span v-if="oldPrice" class="old-price">{{ vnd(oldPrice) }}</span>
@@ -35,7 +41,7 @@
       <div v-if="variants.length" class="variants">
         <span class="vl">{{ variants.some(v => v.color) ? 'Màu sắc' : 'Phiên bản' }}: <b>{{ variant?.name || 'Chọn' }}</b></span>
         <div class="vlist">
-          <button v-for="v in variants" :key="v.id" :class="['vbtn', { on: variant?.id === v.id, out: v.stock <= 0 }]" :disabled="v.stock <= 0" @click="pickVariant(v)">
+          <button v-for="v in variants" :key="v.id" :class="['vbtn', { on: variant?.id === v.id, out: v.stock <= 0 }]" :disabled="v.stock <= 0" :aria-pressed="variant?.id === v.id" @click="pickVariant(v)">
             <i v-if="v.color" :style="{ background: v.color }" /><span>{{ v.name }}</span><small>{{ vnd(v.price) }} · {{ v.stock > 0 ? `còn ${v.stock}` : 'hết' }}</small>
           </button>
         </div>
@@ -50,7 +56,11 @@
         <form class="row" @submit.prevent="notifyMe"><input v-model.trim="nEmail" type="email" class="input grow" :placeholder="auth.user?.email || 'Email của bạn'" aria-label="Email nhận thông báo" /><button class="btn btn-sm" :disabled="nDone">{{ nDone ? '✓ Đã đăng ký' : 'Báo tôi' }}</button></form>
       </div>
 
-      <div class="perks">
+      <div class="pdp-purchase">
+        <div class="pdp-quantity"><span>Số lượng</span><div class="qty"><button aria-label="Giảm số lượng" @click="qty = Math.max(1, qty - 1)">−</button><span>{{ qty }}</span><button aria-label="Tăng số lượng" @click="qty = Math.min(stock, qty + 1)" :disabled="!stock">+</button></div><small :class="stock ? 'ok' : 'out'">{{ stock ? '● Còn hàng' : 'Tạm hết hàng' }}</small></div>
+        <div class="pdp-actions"><button class="btn" :disabled="!stock" @click="add(false)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 3h2l3 12h11l3-9H6M9 21a1 1 0 1 0 0-2 1 1 0 0 0 0 2m9 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2"/></svg>Thêm vào giỏ</button><BuyNowButton :disabled="!stock" :before="canBuy" :after="buyNow" /><button v-if="theme !== 'v1'" type="button" class="btn btn-outline" :disabled="owning" @click="addToGarage">{{ owning ? '...' : '+ Garage' }}</button></div>
+      </div>
+      <div class="perks" v-if="theme !== 'v1'">
         <div><b>🚚 Giao dự kiến {{ etaLabel }}</b><span>{{ etaCity }} · hoả tốc nhận sớm hơn 1 ngày</span></div>
         <div><b>↩ Đổi trả 7 ngày</b><span>Lỗi do nhà sản xuất đổi mới miễn phí</span></div>
         <div><b>🛡 Bảo hành</b><span>{{ p.warrantyMonths ? p.warrantyMonths + ' tháng chính hãng' : 'Đổi mới 7 ngày nếu lỗi' }}</span></div>
@@ -58,25 +68,38 @@
         <div v-else><b>⭐ Tích điểm</b><span>+{{ Math.floor(unitPrice / catalog.options.earnPer) }} điểm khi mua sản phẩm này</span></div>
       </div>
 
-      <p class="desc">{{ p.description }}</p>
+      <div v-if="theme === 'v1'" class="journal-product-assurances">
+        <span><JournalIcon name="truck"/><span>Giao dự kiến<b>{{ etaLabel }}</b></span></span>
+        <span><JournalIcon name="refresh"/><span>Đổi trả<b>Trong 7 ngày</b></span></span>
+        <span><JournalIcon name="shield"/><span>Bảo hành<b>{{ p.warrantyMonths ? p.warrantyMonths + ' tháng' : 'Theo chính sách' }}</b></span></span>
+        <span v-if="unitPrice >= catalog.options.installmentMin"><JournalIcon name="receipt"/><span>Trả góp<b>0% lãi suất</b></span></span>
+        <span v-else><JournalIcon name="gift"/><span>Tích điểm<b>+{{ Math.floor(unitPrice / catalog.options.earnPer) }} điểm</b></span></span>
+      </div>
+      <ul v-if="theme === 'v1'" class="journal-product-benefits"><li>{{ p.description }}</li><li v-if="p.material">{{ p.material }}</li><li v-if="p.warrantyMonths">Bảo hành chính hãng {{ p.warrantyMonths }} tháng</li></ul>
+      <p class="desc">{{ p.description }}</p><p class="pdp-identifiers">SKU: {{ p.sku }} <span>|</span> Độ tuổi: {{ p.ageMin }}+</p></div></section>
 
+      <ProductAccessoriesV1 v-if="theme === 'v1' && p.sku === 'AR-TRAXXAS-SLASH'" :product="p" :variant="variant" :unit-price="unitPrice"/>
+      <CompatibilityMatcher :product-id="p.id" />
       <section v-if="pBundles.length" class="pbundles"><h3>Mua kèm tiết kiệm hơn</h3><div class="bgrid"><BundleCard v-for="b in pBundles" :key="b.bundle.id" :b="b" /></div></section>
 
-      <div class="specs">
-        <button class="specs-h" @click="specsOpen = !specsOpen"><span>Thông số kỹ thuật</span><i :class="{ open: specsOpen }">⌄</i></button>
-        <transition name="collapse"><dl v-show="specsOpen" class="spec"><template v-for="(v, k) in p.specs" :key="k"><dt>{{ k }}</dt><dd>{{ v }}</dd></template></dl></transition>
+      <div class="pdp-information"><div class="specs">
+        <button class="specs-h" @click="specsOpen = !specsOpen"><span><JournalIcon v-if="theme === 'v1'" name="receipt" :size="21"/>Thông số kỹ thuật</span><i :class="{ open: specsOpen }">⌄</i></button>
+        <transition name="collapse"><dl v-show="specsOpen" class="spec"><template v-for="(v, k) in technicalSpecs" :key="k"><dt>{{ k }}</dt><dd>{{ v }}</dd></template></dl></transition>
+        <PriceHistoryChart :product-id="p.id" />
       </div>
 
-      <section id="reviews" v-reveal class="panel">
-        <div class="ph"><div class="rv-title"><h2>Đánh giá</h2><span v-if="rv.count" class="rate-pill">★ {{ rv.avg }} · {{ rv.count }}</span></div>
+      <section class="pdp-highlights"><h2><JournalIcon name="shield" :size="21"/>Điểm nổi bật</h2><div class="pdp-highlight-grid"><figure v-for="(highlight, index) in highlights" :key="highlight.image"><img :src="highlight.image" :alt="p.name" loading="lazy" /><figcaption>{{ highlight.caption }}</figcaption></figure></div></section></div>
+      <div class="pdp-community"><section id="reviews" v-reveal class="panel">
+        <div class="ph"><div class="rv-title"><h2><JournalIcon v-if="theme === 'v1'" name="chat" :size="21"/>Đánh giá</h2><span v-if="rv.count" class="rate-pill">★ {{ rv.avg }} · {{ rv.count }}</span></div>
           <div class="filters"><button v-for="f in ['all', 'photo', 5, 4, 3]" :key="f" :class="['fchip', { on: rf === f }]" @click="rf = f">{{ f === 'all' ? 'Tất cả' : f === 'photo' ? 'Có ảnh' : f + '★' }}</button>
             <button v-if="filtered.length > 3" class="link" @click="showAll = !showAll">{{ showAll ? 'Thu gọn' : 'Xem tất cả →' }}</button></div></div>
+        <ProductReviewSummaryV1 v-if="theme === 'v1'" :review="rv"/><div v-if="theme === 'v1'" class="reference-review-sort"><span>{{filtered.length}} đánh giá</span><select v-model="reviewSort" class="input" aria-label="Sắp xếp đánh giá"><option value="newest">Mới nhất</option><option value="helpful">Hữu ích nhất</option><option value="rating">Đánh giá cao nhất</option></select></div>
         <div v-if="!filtered.length" class="muted">Chưa có đánh giá phù hợp.</div>
         <div :class="showAll ? 'rv-list' : 'rv-row'">
           <div v-for="r in filtered.slice(0, showAll ? 99 : 3)" :key="r.id" class="rv">
             <div class="rv-h"><span class="av">{{ r.authorName?.split(' ').pop()[0] }}</span><div><b>{{ r.authorName }}</b><div class="muted small">{{ d(r.createdAt) }}<span v-if="r.verified" class="vb"> · ✓ Đã mua hàng</span><span v-if="r.variantName"> · {{ r.variantName }}</span></div></div><span class="rate-pill sm">★ {{ r.rating }}</span></div>
             <p>{{ r.comment }}</p>
-            <div v-if="r.images?.length" class="rimgs"><a v-for="im in r.images" :key="im" :href="im" target="_blank"><img loading="lazy" decoding="async" :src="im" alt="" /></a></div>
+            <div v-if="r.images?.length" class="rimgs"><button v-for="(im, ri) in r.images" :key="im" type="button" class="rimgbtn" @click="openInspector(r.images, ri, 'Ảnh đánh giá — ' + r.authorName)"><img loading="lazy" decoding="async" :src="im" alt="" /></button></div>
             <button type="button" :class="['helpful', { on: voted[r.id] }]" :aria-pressed="!!voted[r.id]" @click="helpful(r)">👍 Hữu ích<span v-if="r.helpful"> ({{ r.helpful }})</span></button>
           </div>
         </div>
@@ -94,17 +117,17 @@
       </section>
 
       <section id="qa" v-reveal class="panel">
-        <div class="ph"><h2>Hỏi đáp ({{ qa.length }})</h2></div>
-        <form v-if="auth.loggedIn" class="qa-form" @submit.prevent="ask"><input v-model="question" class="input" placeholder="Bạn có thắc mắc về sản phẩm? Đặt câu hỏi cho shop…" /><button class="btn btn-sm" :disabled="question.trim().length < 5">Gửi câu hỏi</button></form>
-        <div v-else class="rv-login"><router-link :to="{ path: '/login', query: { redirect: $route.fullPath } }">Đăng nhập</router-link> để đặt câu hỏi.</div>
+        <div class="ph"><h2><JournalIcon v-if="theme === 'v1'" name="chat" :size="21"/>Hỏi đáp ({{ qa.length }})</h2></div>
+        <form v-if="auth.loggedIn && (theme !== 'v1' || questionOpen)" class="qa-form" @submit.prevent="ask"><input v-model="question" class="input" placeholder="Bạn có thắc mắc về sản phẩm? Đặt câu hỏi cho shop…" /><button class="btn btn-sm" :disabled="question.trim().length < 5">Gửi câu hỏi</button></form>
+        <div v-else-if="!auth.loggedIn" class="rv-login"><router-link :to="{ path: '/login', query: { redirect: $route.fullPath } }">Đăng nhập</router-link> để đặt câu hỏi.</div>
         <div v-for="q in qa" :key="q.id" class="qa">
           <div class="q"><b>Hỏi</b><span>{{ q.question }}</span><small>{{ q.authorName }} · {{ d(q.createdAt) }}</small></div>
           <div v-if="q.answer" class="a"><b>Đáp</b><span>{{ q.answer }}</span><small>{{ q.answeredBy }} · {{ d(q.answeredAt) }}</small></div>
           <div v-else class="a pending">Shop sẽ trả lời sớm.</div>
-        </div>
+        </div><footer v-if="theme === 'v1' && auth.loggedIn" class="reference-qa-actions"><button class="btn btn-outline" @click="questionOpen=!questionOpen"><JournalIcon name="chat" :size="17"/>{{questionOpen?'Đóng khung câu hỏi':'Đặt câu hỏi'}}</button></footer>
       </section>
 
-      <router-link v-reveal to="/promotions" class="promo"><img loading="lazy" decoding="async" :src="imgs[1] || imgs[0]" alt="" /><div><small>Voucher tháng này</small><b>Freeship từ 199K · Giảm 50K đơn từ 500K</b><span>Xem tất cả mã giảm giá →</span></div></router-link>
+      </div><router-link v-reveal to="/promotions" class="promo"><img loading="lazy" decoding="async" :src="imgs[1] || imgs[0]" alt="" /><div><small>Voucher tháng này</small><b>Freeship từ 199K · Giảm 50K đơn từ 500K</b><span>Xem tất cả mã giảm giá →</span></div></router-link>
 
       <section v-if="!isAcc(p) && imgs.length" v-reveal class="feature">
         <img loading="lazy" decoding="async" :src="imgs[imgs.length - 1]" alt="" />
@@ -122,7 +145,7 @@
         <div class="recent"><router-link v-for="r in recent" :key="r.id" :to="`/products/${r.id}`" class="rc"><img loading="lazy" decoding="async" :src="r.images?.[0]" alt="" /><b>{{ r.name }}</b><span>{{ vnd(r.price) }}</span></router-link></div>
       </section>
 
-      <div class="buybar">
+      <div :class="['buybar', { 'pdp-bar-visible': !purchaseInView }]">
         <div class="bb-in">
           <div class="bb-l">
             <img loading="lazy" decoding="async" :src="curImg" alt="" />
@@ -141,13 +164,22 @@
       </div>
       <ScaleGuide v-if="guide" :current="p.scale" @close="guide = false" />
       <Viewer360 v-if="v360" :key="v360" :images="imgs" :name="p.name" :video="p.videoUrl" @close="v360 = ''" />
+      <ImageInspector :open="inspector.open" :images="inspector.images" :start-index="inspector.start" :title="inspector.title" @close="inspector.open = false" />
     </template>
   </div>
 </template>
 
 <script setup>
+import ProductAccessoriesV1 from '../components/ProductAccessoriesV1.vue'
+import ProductReviewSummaryV1 from '../components/ProductReviewSummaryV1.vue'
+import CompatibilityMatcher from '../components/CompatibilityMatcher.vue'
+import PriceHistoryChart from '../components/PriceHistoryChart.vue'
+import ImageInspector from '../components/ImageInspector.vue'
+import JournalIcon from '../components/JournalIcon.vue'
+import { theme } from '../stores/theme'
 import { ref, reactive, computed, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useProductGallery } from '../product-gallery'
 import api, { uploadImage, errMsg } from '../api'
 import { vnd, d, TYPES, catalog, loadCatalog, isAcc } from '../format'
 import Breadcrumb from '../components/Breadcrumb.vue'
@@ -166,7 +198,17 @@ import Viewer360 from '../components/Viewer360.vue'
 const route = useRoute(), router = useRouter(), cart = useCart(), prefs = usePrefs(), auth = useAuth()
 const p = ref(null), related = ref([]), variants = ref([]), flashes = ref([]), suggested = ref([]), qa = ref([]), gal = ref(null)
 const rv = ref({}), mine = reactive({ rating: 5, comment: '', images: [] }), sending = ref(false), uploading = ref(false), showAll = ref(false), rf = ref('all')
-const guide = ref(false), v360 = ref(''), pBundles = ref([]), nEmail = ref(''), nDone = ref(false), eta = ref(null)
+const guide = ref(false), v360 = ref(''), pBundles = ref([]), nEmail = ref(''), nDone = ref(false), eta = ref(null), owning = ref(false)
+const inspector = reactive({ open: false, images: [], start: 0, title: '' })
+const openInspector = (images, start = 0, title = '') => { inspector.images = images || []; inspector.start = start; inspector.title = title; inspector.open = true }
+async function addToGarage() {
+  if (!auth.loggedIn) return router.push({ path: '/login', query: { redirect: route.fullPath } })
+  owning.value = true
+  try {
+    await api.post('/account/garage', { productId: p.value.id })
+    toast('Đã thêm mẫu xe vào Garage sưu tầm của bạn!')
+  } catch (e) { toast(errMsg(e), 'error') } finally { owning.value = false }
+}
 const voted = reactive(JSON.parse(localStorage.getItem('helpfulVotes') || '{}'))
 const etaCity = computed(() => auth.user?.city || localStorage.getItem('etaCity') || 'TP. Hồ Chí Minh')
 const etaLabel = computed(() => { if (!eta.value) return ''; const f = x => new Date(x + 'T00:00:00').toLocaleDateString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit' }); return eta.value.etaFrom === eta.value.etaTo ? f(eta.value.etaFrom) : `${f(eta.value.etaFrom)} – ${f(eta.value.etaTo)}` })
@@ -177,20 +219,57 @@ async function helpful(r) {
   if (!auth.loggedIn) return router.push({ path: '/login', query: { redirect: route.fullPath } })
   try { const { data } = await api.post(`/reviews/${r.id}/helpful`); r.helpful = data.helpful; voted[r.id] = data.voted; if (!data.voted) delete voted[r.id]; localStorage.setItem('helpfulVotes', JSON.stringify(voted)) } catch (e) { toast(errMsg(e), 'error') }
 }
-const qty = ref(1), view = ref(0), specsOpen = ref(false), variantId = ref(null), question = ref('')
+const qty = ref(1), specsOpen = ref(true), variantId = ref(null), question = ref('')
 const variant = computed(() => variants.value.find(v => v.id === variantId.value))
-const imgs = computed(() => { const l = [...(p.value?.images || [])]; variants.value.forEach(v => v.image && !l.includes(v.image) && l.push(v.image)); return l })
-const curImg = computed(() => imgs.value[view.value] || imgs.value[0])
-const fs = computed(() => flashes.value.find(f => !f.variantId || f.variantId === variantId.value))
+const { view, imgs, curImg, step, pickVariant, selectThumb } = useProductGallery(p, variants, variant, variantId, qty)
+const pdpIntro = ref(null), purchaseInView = ref(true)
+watch(pdpIntro, (el, previous, cleanup) => {
+  if (!el) return
+  const observer = new IntersectionObserver(([entry]) => { purchaseInView.value = entry.isIntersecting }, { threshold: 0 })
+  observer.observe(el); cleanup(() => observer.disconnect())
+}, { flush: 'post' })
+const technicalSpecs = computed(() => {
+  if (!p.value) return {}
+  const aliases = { 'Mã SKU':'SKU', 'Độ tuổi':'Độ tuổi khuyến nghị', 'Tần số':'Điều khiển', 'Dẫn động':'Hệ dẫn động' }
+  const rows = { 'Thương hiệu':p.value.brand?.name, 'Tên sản phẩm':p.value.name, 'SKU':p.value.sku, 'Tỷ lệ':p.value.scale, 'Kiểu xe':TYPES[p.value.type], 'Động cơ':/brushless/i.test(p.value.material||'')?'Không chổi than (Brushless)':null, 'Tốc độ tối đa':p.value.description?.match(/\d+\+?\s?km\/h/i)?.[0], 'Chất liệu':p.value.material }
+  for (const [key,value] of Object.entries(p.value.specs||{})) rows[aliases[key]||key]=value
+  rows['Độ tuổi khuyến nghị']=p.value.ageMin+'+'
+  rows['Bảo hành']=p.value.warrantyMonths?p.value.warrantyMonths+' tháng':'Theo chính sách cửa hàng'
+  return Object.fromEntries(Object.entries(rows).filter(([,value])=>value!==null&&value!==undefined&&value!==''))
+})
+const highlights = computed(() => {
+  const details=Object.entries(technicalSpecs.value).filter(([key])=>!['SKU','Tên sản phẩm','Thương hiệu'].includes(key))
+  const photos=p.value?.sku==='AR-TRAXXAS-SLASH'?['slash-action','slash-chassis','slash-shock','slash-rear'].map(key=>'/images/catalog-v1/'+key+'.jpg'):imgs.value.slice(0,4)
+  const captions=p.value?.sku==='AR-TRAXXAS-SLASH'?[p.value.description,p.value.material,'Chi tiết hệ thống treo','Thiết kế thân xe và khung bảo vệ']:null
+  return photos.map((image,index)=>({image,caption:captions?.[index]||(index===0?p.value?.description:details[index]?.join(': ')||p.value?.material)}))
+})
+const variantFlash = v => {
+  if (!flashes.value?.length || !v) return null
+  const vf = flashes.value.find(f => f.variantId === v.id)
+  if (vf) return vf
+  const pf = flashes.value.find(f => !f.variantId)
+  if (pf && v.price === p.value?.price) return pf
+  return null
+}
+const fs = computed(() => variant.value ? variantFlash(variant.value) : (flashes.value?.find(f => !f.variantId) || null))
 const stock = computed(() => variant.value ? variant.value.stock : p.value?.stock || 0)
 const basePrice = computed(() => variant.value ? variant.value.price : p.value.price)
 const unitPrice = computed(() => fs.value ? fs.value.salePrice : basePrice.value)
 const oldPrice = computed(() => fs.value ? basePrice.value : (variant.value ? variant.value.oldPrice : p.value.oldPrice))
-const filtered = computed(() => (rv.value.items || []).filter(r => rf.value === 'all' || (rf.value === 'photo' ? r.images?.length : r.rating === rf.value)))
+const reviewSort=ref('newest'), questionOpen=ref(false)
+const filtered = computed(() => {
+ const rows=(rv.value.items || []).filter(r => rf.value === 'all' || (rf.value === 'photo' ? r.images?.length : r.rating === rf.value))
+ if(theme.value !== 'v1')return rows
+ return [...rows].sort((a,b)=>reviewSort.value==='helpful' ? (b.helpful||0)-(a.helpful||0) : reviewSort.value==='rating' ? b.rating-a.rating : new Date(b.createdAt)-new Date(a.createdAt))
+})
 const likes = computed(() => [...suggested.value, ...related.value].filter((x, i, a) => a.findIndex(y => y.id === x.id) === i).slice(0, 4))
+const displayPhoto = image => {
+ if(theme.value !== 'v1' || p.value?.sku !== 'AR-TRAXXAS-SLASH') return image
+ const index=imgs.value.indexOf(image)
+ const names=['slash-front','slash-front-view','slash-rear','slash-suspension','slash-motor','slash-top']
+ return index>=0 && index<names.length ? '/images/reference-original/'+names[index]+'.svg' : image
+}
 const recent = computed(() => prefs.recent.filter(r => r.id !== p.value?.id).slice(0, 6))
-const step = k => { view.value = (view.value + k + imgs.value.length) % imgs.value.length }
-const pickVariant = v => { variantId.value = v.id; qty.value = 1; if (v.image) view.value = imgs.value.indexOf(v.image) }
 const share = async () => { const url = location.origin + route.fullPath; if (navigator.share) { try { await navigator.share({ title: p.value.name, url }) } catch {} } else { navigator.clipboard?.writeText(url); toast('Đã sao chép liên kết') } }
 const loadReviews = async id => { rv.value = (await api.get(`/products/${id}/reviews`)).data }
 const loadQa = async id => { qa.value = (await api.get(`/products/${id}/questions`)).data }
@@ -211,7 +290,7 @@ async function ask() {
 }
 const loadErr = ref('')
 async function load() {
-  p.value = null; qty.value = 1; view.value = 0; specsOpen.value = false; variantId.value = null; rf.value = 'all'; showAll.value = false
+  p.value = null; qty.value = 1; view.value = 0; specsOpen.value = true; variantId.value = null; rf.value = 'all'; showAll.value = false
   loadCatalog()
   loadErr.value = ''
   let data; try { data = (await api.get(`/products/${route.params.id}`)).data } catch (e) { loadErr.value = errMsg(e); return }
@@ -238,10 +317,16 @@ watch(() => route.params.id, id => id && load(), { immediate: true })
 </script>
 
 <style scoped>
+.pdp-intro,.pdp-summary,.pdp-information,.pdp-community { display:contents; }
+.pdp-purchase,.pdp-highlights,.pdp-identifiers { display:none; }
+.gallery-photo-enter-active { transition:opacity .28s,transform .38s cubic-bezier(.16,1,.3,1); }
+.gallery-photo-enter-from { opacity:.2; transform:translateX(12px); }
+.pd-gallery { display: contents; }
 .mediabtns { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 6px; z-index: 2; }
 .mediabtns button { background: rgba(17,17,17,.82); color: #fff; border: none; padding: 6px 10px; font: 600 .76rem inherit; font-family: inherit; cursor: pointer; }
 .mediabtns button:hover { background: var(--accent); }
 .lnk { background: none; border: none; padding: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+.rimgbtn { border: none; padding: 0; background: none; cursor: zoom-in; }
 .notify { border: 1.5px dashed var(--accent); padding: 12px 14px; margin: 12px 0; display: flex; flex-direction: column; gap: 6px; } .notify span { font-size: .86rem; color: var(--muted); }
 .notify .row { gap: 8px; flex-wrap: nowrap; } .notify .input { min-width: 0; }
 .pbundles { margin: 18px 0; } .pbundles h3 { margin-bottom: 10px; } .bgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }
@@ -335,3 +420,5 @@ watch(() => route.params.id, id => id && load(), { immediate: true })
 .pdsk { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 32px; } .pdsk > .sk { aspect-ratio: 4/3; } .pdsk > div:last-child { display: flex; flex-direction: column; gap: 12px; } @media (max-width: 760px) { .pdsk { grid-template-columns: 1fr; } }
 #write-review { scroll-margin-top: 100px; }
 </style>
+
+

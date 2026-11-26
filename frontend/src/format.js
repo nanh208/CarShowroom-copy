@@ -22,7 +22,15 @@ export function loadCatalog(force) {
 export const isAcc = p => p?.grp === 'ACCESSORY'
 
 export const ORDER_STATUS = { PENDING: 'Chờ xác nhận', CONFIRMED: 'Đã xác nhận', SHIPPING: 'Đang giao', COMPLETED: 'Đã giao', CANCELLED: 'Đã huỷ', RETURNED: 'Đã trả hàng' }
-export const PAY_METHOD = { COD: 'Thanh toán khi nhận hàng (COD)', BANK_QR: 'Chuyển khoản QR', MOMO: 'Ví MoMo', VNPAY: 'VNPay', INSTALLMENT: 'Trả góp 0% qua thẻ' }
+export const PAY_METHOD = {
+  COD: 'Thanh toán khi nhận hàng (COD)',
+  ZALOPAY: 'ZaloPay (QR / ATM / Thẻ / Ví)',
+  ONEPAY: 'OnePAY (ATM / Thẻ quốc tế / QR)',
+  VNPAY: 'VNPay',
+  MOMO: 'Ví MoMo',
+  BANK_QR: 'Chuyển khoản QR',
+  INSTALLMENT: 'Trả góp 0% qua thẻ'
+}
 export const PAY_STATUS = { UNPAID: 'Chưa thanh toán', PAID: 'Đã thanh toán', PARTIAL: 'Đang trả góp', REFUNDED: 'Đã hoàn tiền' }
 export const RETURN_STATUS = { PENDING: 'Chờ duyệt', APPROVED: 'Đã duyệt', REJECTED: 'Từ chối', REFUNDED: 'Đã hoàn tiền' }
 export const TICKET_STATUS = { OPEN: 'Đang chờ', ANSWERED: 'Đã phản hồi', CLOSED: 'Đã đóng' }

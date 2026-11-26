@@ -6,7 +6,7 @@
     <label v-if="modelValue.length < max" class="pick" :class="{ busy }">
       <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple :disabled="busy" @change="pick" />
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m21.4 11.1-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></svg>
-      {{ busy ? 'Đang tải…' : `Đính kèm ảnh (${modelValue.length}/${max})` }}
+      {{ busy ? 'Đang tải…' : (label || `Đính kèm ảnh (${modelValue.length}/${max})`) }}
     </label>
     <small v-if="err" class="err">{{ err }}</small>
   </div>
@@ -15,13 +15,13 @@
 // Đính kèm ảnh (tối đa 5, ≤5MB, JPG/PNG/WEBP/GIF) — tải lên /api/uploads, v-model là danh sách URL
 import { ref } from 'vue'
 import { uploadImage, errMsg } from '../api'
-const props = defineProps({ modelValue: { type: Array, default: () => [] }, max: { type: Number, default: 5 } })
+const props = defineProps({ modelValue: { type: Array, default: () => [] }, max: { type: Number, default: 5 }, maxSizeMb: { type: Number, default: 5 }, label: { type: String, default: '' } })
 const emit = defineEmits(['update:modelValue'])
 const busy = ref(false), err = ref('')
 async function pick(e) {
   err.value = ''; const files = [...e.target.files].slice(0, props.max - props.modelValue.length); e.target.value = ''
   busy.value = true
-  try { const urls = []; for (const f of files) { if (f.size > 5 * 1024 * 1024) { err.value = `“${f.name}” lớn hơn 5MB`; continue } urls.push(await uploadImage(f)) } emit('update:modelValue', [...props.modelValue, ...urls]) }
+  try { const urls = []; for (const f of files) { if (f.size > props.maxSizeMb * 1024 * 1024) { err.value = `“${f.name}” lớn hơn ${props.maxSizeMb}MB`; continue } urls.push(await uploadImage(f)) } emit('update:modelValue', [...props.modelValue, ...urls]) }
   catch (x) { err.value = errMsg(x) } finally { busy.value = false }
 }
 const remove = i => emit('update:modelValue', props.modelValue.filter((_, k) => k !== i))

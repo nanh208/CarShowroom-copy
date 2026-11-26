@@ -1,6 +1,11 @@
 <template>
   <div class="container page gc">
     <Breadcrumb :items="[{ label: 'Thẻ quà tặng' }]" />
+
+    <div v-if="statusBanner" :class="['alert', statusBanner.kind]" style="margin-bottom:18px">
+      {{ statusBanner.text }}
+    </div>
+
     <section class="hero">
       <div><span class="kick">ARES GIFT CARD</span><h1>Tặng đam mê, không lo chọn sai mẫu</h1>
         <p class="muted">Thẻ quà điện tử gửi qua email, dùng cho mọi sản phẩm, hạn 12 tháng. Người nhận nhập mã khi thanh toán hoặc nạp vào ví tín dụng.</p></div>
@@ -11,10 +16,24 @@
         <h3>Mua thẻ quà</h3>
         <div class="amts" role="radiogroup" aria-label="Mệnh giá"><button v-for="a in AMOUNTS" :key="a" type="button" :class="['amt', { on: amount === a }]" :aria-pressed="amount === a" @click="amount = a">{{ k(a) }}</button></div>
         <div class="field"><label for="gc-to">Email người nhận</label><input id="gc-to" v-model.trim="to" type="email" class="input" :placeholder="auth.user?.email || 'ban@vidu.vn'" /></div>
-        <div class="field"><label for="gc-msg">Lời nhắn</label><textarea id="gc-msg" v-model="msg" class="input" rows="2" maxlength="200" placeholder="Chúc mừng sinh nhật! 🏎️" /></div>
+        <div class="field"><label for="gc-msg">Lời nhắn</label><textarea id="gc-msg" v-model="msg" class="input" rows="2" maxlength="200" placeholder="Chúc mừng sinh nhật!" /></div>
+        <div class="field">
+          <label>Cổng thanh toán Sandbox</label>
+          <div class="gw-pick">
+            <label v-if="payCfg.zalopay !== false" :class="['gw-opt', { on: gateway === 'ZALOPAY' }]">
+              <input v-model="gateway" type="radio" value="ZALOPAY" />
+              <span><b>ZaloPay Sandbox</b><small>QR / ATM / Thẻ / Ví</small></span>
+            </label>
+            <label v-if="payCfg.onepay !== false" :class="['gw-opt', { on: gateway === 'ONEPAY' }]">
+              <input v-model="gateway" type="radio" value="ONEPAY" />
+              <span><b>OnePAY Sandbox</b><small>Thẻ ATM / Quốc tế / QR</small></span>
+            </label>
+          </div>
+        </div>
         <p v-if="!auth.loggedIn" class="small muted"><router-link :to="{ path: '/login', query: { redirect: '/gift-cards' } }">Đăng nhập</router-link> để mua thẻ quà.</p>
-        <button class="btn btn-block" :disabled="busy || !auth.loggedIn">{{ busy ? 'Đang xử lý…' : `Thanh toán ${vnd(amount)} (giả lập)` }}</button>
-        <div v-if="done" class="alert alert-success" style="margin-top:10px">Đã gửi thẻ <b>{{ done.code }}</b> tới {{ done.sentTo }}.</div>
+        <button class="btn btn-block" :disabled="busy || !auth.loggedIn || !hasGateway">
+          {{ busy ? 'Đang chuyển sang cổng thanh toán…' : `Thanh toán ${vnd(amount)} qua ${gateway === 'ONEPAY' ? 'OnePAY' : 'ZaloPay'} Sandbox ↗` }}
+        </button>
       </form>
       <form class="card" @submit.prevent="check">
         <h3>Kiểm tra số dư</h3>
@@ -27,20 +46,66 @@
   </div>
 </template>
 <script setup>
-import { ref } from 'vue'
+import { ref, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import api, { errMsg } from '../api'
 import { vnd, k, d } from '../format'
 import { useAuth } from '../stores/auth'
 import { toast } from '../stores/prefs'
 import Breadcrumb from '../components/Breadcrumb.vue'
+
+const route = useRoute()
 const auth = useAuth(), AMOUNTS = [100000, 200000, 500000, 1000000, 2000000]
-const amount = ref(500000), to = ref(''), msg = ref(''), busy = ref(false), done = ref(null), code = ref(''), bal = ref(null), err = ref('')
+const amount = ref(500000), to = ref(''), msg = ref(''), busy = ref(false), code = ref(''), bal = ref(null), err = ref('')
+const gateway = ref('ZALOPAY')
+const payCfg = ref({ zalopay: true, onepay: true })
+const hasGateway = computed(() => payCfg.value.zalopay !== false || payCfg.value.onepay !== false)
+
+const statusBanner = computed(() => {
+  const st = route.query.gc_status
+  const gcCode = route.query.code
+  if (!st) return null
+  if (st === 'success') return { kind: 'alert-success', text: `Thanh toán thành công! Thẻ quà ${gcCode || ''} đã được kích hoạt và gửi qua email.` }
+  if (st === 'pending') return { kind: 'alert-info', text: `Giao dịch thẻ quà ${gcCode || ''} đang được cổng thanh toán xác nhận.` }
+  if (st === 'invalid') return { kind: 'alert-error', text: 'Chữ ký trả về từ cổng thanh toán không hợp lệ. Thẻ quà chưa được kích hoạt.' }
+  return { kind: 'alert-error', text: 'Thanh toán thẻ quà không thành công hoặc đã huỷ.' }
+})
+
 async function buy() {
   busy.value = true
-  try { done.value = (await api.post('/giftcards/buy', { amount: amount.value, recipientEmail: to.value, message: msg.value })).data; toast('Đã phát hành thẻ quà 🎁') }
-  catch (e) { toast(errMsg(e), 'error') } finally { busy.value = false }
+  try {
+    const { data } = await api.post('/payment/giftcard/create-url', {
+      amount: amount.value,
+      recipientEmail: to.value,
+      message: msg.value,
+      gateway: gateway.value,
+      returnOrigin: window.location.origin
+    })
+    if (data?.paymentUrl) {
+      window.location.href = data.paymentUrl
+      return
+    }
+    toast('Không nhận được đường dẫn cổng thanh toán', 'error')
+  } catch (e) {
+    toast(errMsg(e), 'error')
+  } finally {
+    busy.value = false
+  }
 }
+
 async function check() { bal.value = null; err.value = ''; try { bal.value = (await api.get('/public/giftcards/' + encodeURIComponent(code.value))).data } catch (e) { err.value = errMsg(e) } }
+
+onMounted(async () => {
+  try {
+    const { data } = await api.get('/payment/config')
+    payCfg.value = data
+    if (!data.zalopay && data.onepay) gateway.value = 'ONEPAY'
+  } catch {}
+  if (route.query.gc_status === 'success' && route.query.code) {
+    code.value = String(route.query.code)
+    check()
+  }
+})
 </script>
 <style scoped>
 .hero { display: grid; grid-template-columns: 1.3fr 1fr; gap: clamp(20px, 4vw, 48px); align-items: center; margin: 12px 0 28px; }
@@ -52,6 +117,10 @@ async function check() { bal.value = null; err.value = ''; try { bal.value = (aw
 .amts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .amt { border: 1.5px solid var(--border); background: var(--surface); color: var(--text); padding: 8px 14px; font: 700 .9rem inherit; font-family: inherit; cursor: pointer; }
 .amt.on { border-color: var(--accent); background: var(--accent); color: #fff; }
+.gw-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gw-opt { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 8px; cursor: pointer; }
+.gw-opt.on { border-color: var(--accent); background: var(--bronze-soft); }
+.gw-opt small { display: block; color: var(--muted); font-size: .78rem; }
 .bal { margin-top: 12px; } .err { color: var(--danger); }
-@media (max-width: 860px) { .hero, .grid2 { grid-template-columns: 1fr; } .card-art { max-width: 380px; } }
+@media (max-width: 860px) { .hero, .grid2, .gw-pick { grid-template-columns: 1fr; } .card-art { max-width: 380px; } }
 </style>

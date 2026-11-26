@@ -1,0 +1,153 @@
+{
+  "products": [
+    {
+      "sku": "AR-MAISTO-AVENTADOR",
+      "images": [
+        "/images/catalog-v1/maisto-aventador.jpg",
+        "/images/catalog-v1/aventador-purple.jpg",
+        "/images/catalog-v1/aventador-orange.jpg"
+      ],
+      "variants": {
+        "Tím Viola": "/images/catalog-v1/aventador-purple.jpg",
+        "Xanh Lá": "/images/catalog-v1/maisto-aventador.jpg",
+        "Cam": "/images/catalog-v1/aventador-orange.jpg"
+      }
+    },
+    {
+      "sku": "AR-HW-R34",
+      "images": [
+        "/images/catalog-v1/hw-r34.jpg",
+        "/images/catalog-v1/skyline-white.jpg",
+        "/images/catalog-v1/skyline-black.jpg"
+      ],
+      "variants": {
+        "Bayside Blue": "/images/catalog-v1/hw-r34.jpg",
+        "Trắng Pearl": "/images/catalog-v1/skyline-white.jpg",
+        "Đen Midnight": "/images/catalog-v1/skyline-black.jpg"
+      }
+    },
+    {
+      "sku": "AR-MINIGT-HURACAN",
+      "images": [
+        "/images/catalog-v1/minigt-huracan.jpg",
+        "/images/catalog-v1/huracan-green.jpg",
+        "/images/catalog-v1/huracan-orange.jpg",
+        "/images/catalog-v1/huracan-white.jpg"
+      ],
+      "variants": {
+        "Verde Selvans": "/images/catalog-v1/huracan-green.jpg",
+        "Arancio": "/images/catalog-v1/huracan-orange.jpg",
+        "Bianco": "/images/catalog-v1/huracan-white.jpg"
+      }
+    },
+    {
+      "sku": "AR-TAMIYA-MINI4WD",
+      "images": [
+        "/images/catalog-v1/tamiya-mini4wd.jpg",
+        "/images/catalog-v1/tamiya-white-red.jpg"
+      ],
+      "variants": {
+        "Avante Mk.III Trắng/Đỏ": "/images/catalog-v1/tamiya-white-red.jpg",
+        "Avante Mk.III Xanh": "/images/catalog-v1/tamiya-mini4wd.jpg"
+      }
+    },
+    {
+      "sku": "AR-WLTOYS-CRAWLER",
+      "images": [
+        "/images/catalog-v1/crawler-green.jpg",
+        "/images/catalog-v1/crawler-orange.jpg"
+      ],
+      "variants": {
+        "Xanh rêu": "/images/catalog-v1/crawler-green.jpg",
+        "Cam": "/images/catalog-v1/crawler-orange.jpg"
+      }
+    },
+    {
+      "sku": "AR-DISPLAY-CASE",
+      "images": [
+        "/images/catalog-v1/case-oak20.jpg",
+        "/images/catalog-v1/case-black20.jpg",
+        "/images/catalog-v1/case-oak40.jpg"
+      ],
+      "variants": {
+        "20 ô — gỗ sồi": "/images/catalog-v1/case-oak20.jpg",
+        "20 ô — đen": "/images/catalog-v1/case-black20.jpg",
+        "40 ô — gỗ sồi": "/images/catalog-v1/case-oak40.jpg"
+      }
+    },
+    {
+      "sku": "AR-TRAXXAS-SLASH",
+      "images": [
+        "/images/catalog-v1/traxxas-slash.jpg",
+        "/images/catalog-v1/slash-front.jpg",
+        "/images/catalog-v1/slash-rear.jpg",
+        "/images/catalog-v1/slash-shock.jpg",
+        "/images/catalog-v1/slash-chassis.jpg",
+        "/images/catalog-v1/slash-action.jpg"
+      ],
+      "variants": {
+        "RTR (không pin)": "/images/catalog-v1/traxxas-slash.jpg",
+        "RTR + Pin 3S + Sạc": "/images/catalog-v1/traxxas-slash.jpg"
+      }
+    },
+    {
+      "sku": "AR-FLYSKY",
+      "images": [
+        "/images/catalog-v1/flysky.jpg"
+      ],
+      "variants": {
+        "Tay khiển + 1 receiver": "/images/catalog-v1/flysky.jpg",
+        "Tay khiển + 2 receiver": "/images/catalog-v1/flysky.jpg"
+      }
+    },
+    {
+      "sku": "AR-TRAXXAS-XMAXX",
+      "images": [
+        "/images/catalog-v1/traxxas-xmaxx.jpg"
+      ],
+      "variants": {}
+    },
+    {
+      "sku": "AR-TRAXXAS-TRX4",
+      "images": [
+        "/images/catalog-v1/traxxas-trx4.jpg"
+      ],
+      "variants": {}
+    },
+    {
+      "sku": "AR-BBURAGO-F40",
+      "images": [
+        "/images/catalog-v1/bburago-f40.jpg"
+      ],
+      "variants": {}
+    },
+    {
+      "sku": "AR-KYOSHO-COUNTACH",
+      "images": [
+        "/images/catalog-v1/kyosho-countach.jpg"
+      ],
+      "variants": {}
+    },
+    {
+      "sku": "AR-LEGO-911",
+      "images": [
+        "/images/catalog-v1/lego-911.jpg"
+      ],
+      "variants": {}
+    },
+    {
+      "sku": "AR-LIPO-2S",
+      "images": [
+        "/images/catalog-v1/lipo-2s.jpg"
+      ],
+      "variants": {}
+    },
+    {
+      "sku": "AR-CHARGER",
+      "images": [
+        "/images/catalog-v1/charger.jpg"
+      ],
+      "variants": {}
+    }
+  ]
+}

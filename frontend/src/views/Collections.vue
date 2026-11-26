@@ -7,7 +7,7 @@
     <p v-else-if="!list.length" class="muted">Chưa có bộ sưu tập nào.</p>
     <div v-else class="cg" v-stagger>
       <router-link v-for="(c, i) in list" :key="c.id" :to="`/collections/${c.slug}`" :class="['cc', { big: i === 0 }]" :style="{ '--ac': c.accent || 'var(--primary)' }">
-        <img :src="c.cover" alt="" loading="lazy" /><div class="ov"><small>{{ c.subtitle }}</small><h2>{{ c.title }}</h2><span>{{ c.count }} sản phẩm →</span></div></router-link>
+        <img :src="c.cover" :data-media-key="'collection:' + c.slug" alt="" loading="lazy" /><div class="ov"><small>{{ c.subtitle }}</small><h2>{{ c.title }}</h2><span>{{ c.count }} sản phẩm →</span></div></router-link>
     </div>
   </div>
 </template>

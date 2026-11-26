@@ -17,6 +17,7 @@
         <template v-if="auth.loggedIn">
           <div class="mn-user"><span class="av">{{ (auth.user.fullName || '?').split(' ').pop()[0] }}</span><div><b>{{ auth.user.fullName }}</b><small>{{ auth.user.email }}</small></div></div>
           <router-link to="/account">Tài khoản của tôi</router-link>
+          <router-link to="/garage">Garage sưu tầm</router-link>
           <router-link to="/wishlist">Yêu thích ({{ prefs.wish.length }})</router-link>
           <router-link to="/compare">So sánh ({{ prefs.compare.length }})</router-link>
           <router-link v-if="auth.isStaff" to="/admin">Trang quản trị</router-link>
@@ -24,6 +25,7 @@
         </template>
         <router-link v-else to="/login" class="btn btn-block">Đăng nhập / Đăng ký</router-link>
       </div>
+      <div class="mn-sec"><A11yPanel :show-theme="true" /></div>
     </aside>
   </transition>
 </template>
@@ -33,13 +35,14 @@ import { useRouter, useRoute } from 'vue-router'
 import { navOpen } from '../stores/ui'
 import { useAuth } from '../stores/auth'
 import { usePrefs } from '../stores/prefs'
+import A11yPanel from './A11yPanel.vue'
 const auth = useAuth(), prefs = usePrefs(), router = useRouter(), route = useRoute()
 const q = ref(''), closeBtn = ref(null)
 const links = [
   { label: 'Xe mô hình', to: { path: '/products', query: { type: 'MODEL,DISPLAY' } } },
   { label: 'Xe RC', to: { path: '/products', query: { type: 'RC' } } },
   { label: 'Phụ kiện', to: { path: '/products', query: { grp: 'ACCESSORY' } } },
-  { label: 'Đấu giá', to: '/auctions' }, { label: 'Khuyến mãi', to: '/promotions' }, { label: 'Combo ưu đãi', to: '/bundles' }, { label: 'Bộ sưu tập', to: '/collections' }, { label: 'Sắp ra mắt', to: '/upcoming' }, { label: 'Tìm mẫu phù hợp', to: '/finder' }, { label: 'Phần thưởng', to: '/rewards' }, { label: 'Thông báo', to: '/notifications' }, { label: 'Thẻ quà tặng', to: '/gift-cards' }, { label: 'Tra cứu đơn hàng', to: '/track' },
+  { label: 'Đấu giá', to: '/auctions' }, { label: 'Khuyến mãi', to: '/promotions' }, { label: 'Combo ưu đãi', to: '/bundles' }, { label: 'Bộ sưu tập', to: '/collections' }, { label: 'Thiết kế Kệ Ảo', to: '/shelf-studio' }, { label: 'Sắp ra mắt', to: '/upcoming' }, { label: 'Tìm mẫu phù hợp', to: '/finder' }, { label: 'Phần thưởng', to: '/rewards' }, { label: 'Thông báo', to: '/notifications' }, { label: 'Thẻ quà tặng', to: '/gift-cards' }, { label: 'Tra cứu đơn hàng', to: '/track' },
   { label: 'Trung tâm hỗ trợ', to: '/support' }, { label: 'Câu hỏi thường gặp', to: '/faq' }, { label: 'Về chúng tôi', to: '/about' }]
 const search = () => { navOpen.value = false; router.push({ path: '/products', query: q.value.trim() ? { q: q.value.trim() } : {} }); q.value = '' }
 const logout = () => { auth.logout(); navOpen.value = false; router.push('/') }

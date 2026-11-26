@@ -1,0 +1,131 @@
+{
+  "version": "20261119-journal-v1",
+  "existing": [
+    {
+      "sku": "AR-TRAXXAS-XMAXX",
+      "image": "/images/catalog-v1/traxxas-xmaxx.jpg"
+    },
+    {
+      "sku": "AR-TRAXXAS-TRX4",
+      "image": "/images/catalog-v1/traxxas-trx4.jpg"
+    },
+    {
+      "sku": "AR-TRAXXAS-SLASH",
+      "image": "/images/catalog-v1/traxxas-slash.jpg"
+    },
+    {
+      "sku": "AR-KYOSHO-COUNTACH",
+      "image": "/images/catalog-v1/kyosho-countach.jpg"
+    },
+    {
+      "sku": "AR-BBURAGO-F40",
+      "image": "/images/catalog-v1/bburago-f40.jpg"
+    },
+    {
+      "sku": "AR-HW-R34",
+      "image": "/images/catalog-v1/hw-r34.jpg"
+    },
+    {
+      "sku": "AR-MINIGT-HURACAN",
+      "image": "/images/catalog-v1/minigt-huracan.jpg"
+    },
+    {
+      "sku": "AR-MAISTO-AVENTADOR",
+      "image": "/images/catalog-v1/maisto-aventador.jpg"
+    },
+    {
+      "sku": "AR-LEGO-911",
+      "image": "/images/catalog-v1/lego-911.jpg"
+    },
+    {
+      "sku": "AR-TAMIYA-MINI4WD",
+      "image": "/images/catalog-v1/tamiya-mini4wd.jpg"
+    },
+    {
+      "sku": "AR-LIPO-2S",
+      "image": "/images/catalog-v1/lipo-2s.jpg"
+    },
+    {
+      "sku": "AR-FLYSKY",
+      "image": "/images/catalog-v1/flysky.jpg"
+    },
+    {
+      "sku": "AR-CHARGER",
+      "image": "/images/catalog-v1/charger.jpg"
+    }
+  ],
+  "newProducts": [
+    {
+      "sku": "AR-V1-HPI-RS4",
+      "name": "HPI RS4 Sport 3 — Drift Series",
+      "brand": "HPI Racing",
+      "type": "RC",
+      "scale": "1:10",
+      "price": 6490000,
+      "image": "/images/catalog-v1/hpi-rs4.jpg"
+    },
+    {
+      "sku": "AR-V1-PORSCHE-GT3RS",
+      "name": "Porsche 911 GT3 RS — Collector Edition",
+      "brand": "ARES Select",
+      "type": "DISPLAY",
+      "scale": "1:18",
+      "price": 2890000,
+      "image": "/images/catalog-v1/porsche-gt3rs.jpg"
+    },
+    {
+      "sku": "AR-V1-SKYLINE-R34",
+      "name": "Nissan Skyline GT-R R34 — Collector Edition",
+      "brand": "ARES Select",
+      "type": "DISPLAY",
+      "scale": "1:18",
+      "price": 1890000,
+      "image": "/images/catalog-v1/skyline-r34-18.jpg"
+    },
+    {
+      "sku": "AR-V1-ARRMA-TYPHON",
+      "name": "ARRMA Typhon — Buggy Series",
+      "brand": "ARRMA",
+      "type": "RC",
+      "scale": "1:8",
+      "price": 9990000,
+      "image": "/images/catalog-v1/arrma-typhon.jpg"
+    },
+    {
+      "sku": "AR-V1-MERCEDES-300SL",
+      "name": "Mercedes-Benz 300 SL Gullwing",
+      "brand": "ARES Select",
+      "type": "DISPLAY",
+      "scale": "1:18",
+      "price": 3890000,
+      "image": "/images/catalog-v1/mercedes-300sl.jpg"
+    },
+    {
+      "sku": "AR-V1-FERRARI-250GTO",
+      "name": "Ferrari 250 GTO — Classic Collection",
+      "brand": "ARES Select",
+      "type": "DISPLAY",
+      "scale": "1:18",
+      "price": 4290000,
+      "image": "/images/catalog-v1/ferrari-250gto.jpg"
+    },
+    {
+      "sku": "AR-V1-ROLLS-PHANTOM",
+      "name": "Rolls-Royce Phantom — Collector Edition",
+      "brand": "ARES Select",
+      "type": "DISPLAY",
+      "scale": "1:18",
+      "price": 3690000,
+      "image": "/images/catalog-v1/rolls-phantom.jpg"
+    },
+    {
+      "sku": "AR-V1-DELOREAN-DMC12",
+      "name": "DeLorean DMC-12 — Collector Edition",
+      "brand": "ARES Select",
+      "type": "MODEL",
+      "scale": "1:24",
+      "price": 1200000,
+      "image": "/images/catalog-v1/delorean-dmc12.jpg"
+    }
+  ]
+}

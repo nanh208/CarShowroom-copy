@@ -6,7 +6,47 @@
     <div v-else class="g">
       <div class="col">
         <section class="card">
-          <h3>Chủ đề & hiển thị</h3>
+          <div class="row between">
+            <h3>Giao diện Ngày Lễ &amp; Hiệu Ứng Đặc Trưng</h3>
+            <span v-if="previewHoliday !== 'none'" class="badge">{{ activeHolidayMeta.icon }} {{ activeHolidayMeta.name }}</span>
+          </div>
+          <p class="small muted" style="margin:4px 0 12px">Mỗi chủ đề lễ hội sẽ đổi bảng màu đặc trưng toàn trang và bật hiệu ứng Canvas riêng (tuyết rơi Noel, hoa mai &amp; pháo hoa Tết, trái tim Valentine, đèn hoa đăng Trung Thu...).</p>
+          <div class="hgrid">
+            <button
+              v-for="h in HOLIDAYS"
+              :key="h.key"
+              type="button"
+              :class="['hcard', { on: (f.holiday || 'none') === h.key }]"
+              @click="f.holiday = h.key"
+            >
+              <div class="hcard-top">
+                <span class="hico">{{ h.icon }}</span>
+                <span class="hswatches">
+                  <i v-for="c in h.colors" :key="c" :style="{ background: c }" />
+                </span>
+              </div>
+              <b>{{ h.name }}</b>
+              <small>{{ h.effectDesc }}</small>
+            </button>
+          </div>
+          <label class="fr"><span>Bật hiệu ứng đặc trưng toàn trang</span><input v-model="f.holidayEffect" type="checkbox" class="tg" /></label>
+          <label class="fr"><span>Trang trí khung banner, thẻ ảnh sản phẩm &amp; góc trang</span><input v-model="f.holidayDecor" type="checkbox" class="tg" /></label>
+          <label class="fr"><span>Hiệu ứng tia sáng theo con trỏ chuột</span><input v-model="f.holidayCursor" type="checkbox" class="tg" /></label>
+          <label class="fr"><span>Bật Trợ lý Model 3D tương tác đi dạo trên web</span><input v-model="f.assistant3d" type="checkbox" class="tg" /></label>
+          <div class="fr"><span>Cường độ hiệu ứng</span>
+            <div class="seg">
+              <button v-for="(l, k) in { low: 'Nhẹ', medium: 'Vừa', high: 'Rực rỡ' }" :key="k" type="button" :class="{ on: (f.holidayIntensity || 'medium') === k }" @click="f.holidayIntensity = k">{{ l }}</button>
+            </div>
+          </div>
+          <label class="fr"><span>Tự động theo lịch ngày lễ (khi chọn Mặc định)</span><input v-model="f.holidayAuto" type="checkbox" class="tg" /></label>
+          <div class="fr col1">
+            <span>Thông điệp thanh banner lễ hội (tuỳ chọn, tối đa 180 ký tự)</span>
+            <input v-model="f.holidayBanner" maxlength="180" class="input" style="width:100%" :placeholder="activeHolidayMeta.defaultBanner || 'Để trống để dùng câu chào mặc định của ngày lễ...'" />
+          </div>
+        </section>
+
+        <section class="card">
+          <h3>Chủ đề &amp; hiển thị</h3>
           <div class="fr"><span>Phiên bản giao diện</span><div class="seg"><button v-for="(l, k) in { v2: '2.0 Racing poster', v1: '1.0 Cổ điển' }" :key="k" :class="{ on: f.theme === k }" @click="f.theme = k">{{ l }}</button></div></div>
           <div class="fr"><span>Chế độ</span><div class="seg"><button :class="{ on: f.mode === 'light' }" @click="f.mode = 'light'">☀ Sáng</button><button :class="{ on: f.mode === 'dark' }" @click="f.mode = 'dark'">☾ Tối</button></div></div>
           <div class="fr"><span>Cỡ chữ</span><div class="seg"><button v-for="(s, i) in FONT_STEPS" :key="s" :class="{ on: f.fontScale === s }" :style="{ fontSize: (0.78 + i * 0.1) + 'rem' }" :aria-label="`Cỡ chữ ${Math.round(s * 100)}%`" @click="f.fontScale = s">A</button></div></div>
@@ -37,15 +77,30 @@
       <div class="col">
         <section class="card pvw">
           <div class="row between"><h3>Xem trước</h3><a href="/" target="_blank" class="small">Mở trang chủ ↗</a></div>
-          <div :class="['frame', f.mode]" :style="{ '--pf': f.fontScale }">
+          <div :class="['frame', f.mode]" :data-holiday="previewHoliday" :data-holiday-decor="f.holidayDecor ? '1' : '0'" :style="previewVars">
             <div v-if="f.bgImage" class="pbg" :style="{ backgroundImage: `url(&quot;${f.bgImage}&quot;)`, backgroundSize: f.bgFit === 'repeat' ? 'auto' : f.bgFit, backgroundRepeat: f.bgFit === 'repeat' ? 'repeat' : 'no-repeat', filter: `blur(${f.bgBlur / 2}px)` }" />
             <div class="pov" :style="{ opacity: f.bgImage ? f.bgOverlay : 1 }" />
+            <HolidayDecorOverlay v-if="f.holidayDecor && previewHoliday !== 'none'" :preview-holiday="previewHoliday" />
+            <HolidayEffects v-if="f.holidayEffect && previewHoliday !== 'none'" :preview-holiday="previewHoliday" :preview-intensity="f.holidayIntensity || 'medium'" />
+            <div v-if="previewHoliday !== 'none'" class="p-hbar">
+              <span>{{ activeHolidayMeta.icon }} {{ (f.holidayBanner || '').trim() || activeHolidayMeta.defaultBanner }}</span>
+            </div>
             <div class="pin">
               <div class="phd"><b :class="f.theme">ARES</b><span>Sản phẩm · Bộ sưu tập · Hỗ trợ</span></div>
-              <h2 :class="f.theme">Nhỏ tỉ lệ. Lớn đam mê.</h2>
-              <p :class="{ hc: f.contrast }">Thế giới xe mô hình và RC chính hãng — nội dung mẫu để kiểm tra độ đọc chữ trên ảnh nền.</p>
-              <div class="pcards"><div v-for="i in 3" :key="i" class="pc"><i /><b>Mẫu xe {{ i }}</b><small>1.290.000đ</small></div></div>
-              <span :class="['pbtn', f.theme]">Mua ngay</span>
+              <div class="p-hero jh-center">
+                <h2 :class="f.theme">Nhỏ tỉ lệ. Lớn đam mê.</h2>
+                <p :class="{ hc: f.contrast }">{{ activeHolidayMeta.frameDesc }} · <i>{{ activeHolidayMeta.botCostume }}</i></p>
+              </div>
+              <div class="pcards">
+                <div v-for="i in 3" :key="i" class="pc pcard">
+                  <div class="thumb"><i /></div>
+                  <b>Mẫu xe {{ i }}</b><small>1.290.000đ</small>
+                </div>
+              </div>
+              <div class="row between" style="align-items:center">
+                <span :class="['pbtn', f.theme]">Mua ngay</span>
+                <span v-if="f.assistant3d" class="pbot-pill">🤖 Trợ lý 3D: {{ activeHolidayMeta.botCostume }}</span>
+              </div>
             </div>
           </div>
           <p class="small muted" style="margin-top:8px">Trang quản trị không hiển thị ảnh nền. Khách thấy thay đổi ở lần tải trang kế tiếp.</p>
@@ -59,9 +114,25 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import api, { errMsg, uploadImage } from '../../api'
 import { toast } from '../../stores/prefs'
 import { FONT_STEPS, BG_DEFAULT, applyAppearance } from '../../stores/theme'
+import { HOLIDAYS, getHolidayMeta, resolveHoliday } from '../../holidays'
+import HolidayEffects from '../../components/HolidayEffects.vue'
+import HolidayDecorOverlay from '../../components/HolidayDecorOverlay.vue'
 const SAMPLES = ['/images/bg-pagani.jpg', '/images/toys/traxxas-trx4-0.jpg', '/images/toys/bburago-sf90-card.jpg']
 const f = ref(null), saved = ref(null), busy = ref(false), upBusy = ref(false)
-const dirty = computed(() => f.value && JSON.stringify(f.value) !== JSON.stringify(saved.value))
+const dirty = computed(() => {
+  if (!f.value || !saved.value) return false
+  const a = { ...f.value }; delete a.effectiveHoliday
+  const b = { ...saved.value }; delete b.effectiveHoliday
+  return JSON.stringify(a) !== JSON.stringify(b)
+})
+const previewHoliday = computed(() => f.value ? resolveHoliday(f.value.holiday, f.value.holidayAuto) : 'none')
+const activeHolidayMeta = computed(() => getHolidayMeta(previewHoliday.value))
+const previewVars = computed(() => {
+  const m = activeHolidayMeta.value
+  const accent = previewHoliday.value === 'none' ? (f.value?.theme === 'v2' ? '#f05a1a' : '#7b1124') : m.colors[0]
+  const sec = previewHoliday.value === 'none' ? accent : m.colors[1]
+  return { '--pf': f.value?.fontScale || 1, '--ph-accent': accent, '--ph-sec': sec }
+})
 const urlErr = computed(() => { const u = f.value?.bgImage; return u && !(u.startsWith('/uploads/') || u.startsWith('/images/') || /^https:\/\/[^\s"'()<>]+$/.test(u)) ? 'Chỉ nhận ảnh đã tải lên hoặc URL bắt đầu bằng https://' : '' })
 const load = async () => { const { data } = await api.get('/public/appearance'); saved.value = { ...data }; f.value = { ...data } }
 async function save() {
@@ -89,9 +160,25 @@ onBeforeUnmount(() => removeEventListener('beforeunload', leave))
 .pbg { position: absolute; inset: -10px; background-position: center; } .pov { position: absolute; inset: 0; background: var(--pb); }
 .pin { position: relative; padding: 16px; color: var(--pt); display: flex; flex-direction: column; gap: 10px; }
 .phd { display: flex; justify-content: space-between; gap: 8px; font-size: .78em; border-bottom: 2px solid var(--pt); padding-bottom: 8px; } .phd b.v2 { color: #ff6a00; font-style: italic; }
-.pin h2 { margin: 0; color: var(--pt); font-size: 1.7em; } .pin h2.v2 { font-family: 'Anton', sans-serif; font-style: italic; text-transform: uppercase; } .pin h2.v1 { font-family: 'Oswald', sans-serif; }
+.pin h2 { margin: 0; color: var(--pt); font-size: 1.7em; } .pin h2.v2 { font-family: 'Oswald', 'Be Vietnam Pro', sans-serif; font-style: italic; font-weight: 700; text-transform: uppercase; } .pin h2.v1 { font-family: 'Oswald', 'Be Vietnam Pro', sans-serif; }
 .pin p { margin: 0; font-size: .95em; } .pin p.hc { font-weight: 600; text-decoration: underline; }
-.pcards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .pc { background: var(--surface); color: var(--text); padding: 6px; display: flex; flex-direction: column; font-size: .8em; } .frame.dark .pc { background: #1e1e1e; color: #eee; } .pc i { height: 50px; background: var(--tile); margin-bottom: 4px; }
-.pbtn { align-self: flex-start; background: #ff6a00; color: #fff; padding: 8px 16px; font-weight: 700; font-size: .85em; } .pbtn.v1 { background: #a87a3c; border-radius: 8px; }
+.pcards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .pc { background: var(--surface); color: var(--text); padding: 6px; display: flex; flex-direction: column; font-size: .78em; border-radius: 8px; border: 1.5px solid color-mix(in srgb, var(--ph-accent, #7b1124) 30%, var(--border)); } .frame.dark .pc { background: #1e1e1e; color: #eee; } .pc .thumb { position: relative; overflow: hidden; border-radius: 6px; margin-bottom: 4px; } .pc i { display: block; height: 42px; background: var(--tile); }
+.p-hero { position: relative; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--surface) 75%, transparent); overflow: hidden; }
+.p-hero p { font-size: .78em; color: var(--muted); }
+.pbot-pill { font-size: .68rem; font-weight: 700; padding: 4px 8px; border-radius: 99px; background: var(--surface); color: var(--text); border: 1px solid var(--ph-accent, #7b1124); }
+.pbtn { align-self: flex-start; background: var(--ph-accent, #ff6a00); color: #fff; padding: 8px 16px; font-weight: 700; font-size: .85em; } .pbtn.v1 { border-radius: 8px; }
+.phd b.v1, .phd b.v2 { color: var(--ph-accent, #ff6a00); }
+.p-hbar { position: relative; z-index: 5; background: linear-gradient(90deg, var(--ph-accent, #7b1124), var(--ph-sec, #f05a1a)); color: #fff; font-size: .74rem; padding: 5px 10px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+.hcard { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 10px; border: 1.5px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); cursor: pointer; font-family: inherit; transition: border-color .15s, background .15s; }
+.hcard:hover { border-color: var(--primary); }
+.hcard.on { border-color: var(--primary); background: var(--bronze-soft); box-shadow: 0 0 0 1px var(--primary); }
+.hcard-top { display: flex; justify-content: space-between; align-items: center; }
+.hico { font-size: 1.25rem; line-height: 1; }
+.hswatches { display: inline-flex; gap: 3px; }
+.hswatches i { width: 11px; height: 11px; border-radius: 50%; border: 1px solid rgba(0,0,0,.18); }
+.hcard b { font-size: .85rem; }
+.hcard small { font-size: .72rem; color: var(--muted); line-height: 1.3; }
 @media (max-width: 1000px) { .g { grid-template-columns: 1fr; } .pvw { position: static; } }
+@media (max-width: 540px) { .hgrid { grid-template-columns: 1fr; } }
 </style>

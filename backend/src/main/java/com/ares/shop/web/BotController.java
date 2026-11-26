@@ -19,8 +19,10 @@ import java.util.stream.*;
 public class BotController {
     private final ChatIntentRepo intents; private final BotLogRepo logs; private final ProductRepo products; private final PromotionRepo promos;
     private final OrderRepo orders; private final TicketRepo tickets; private final ChatRepo chats;
-    public BotController(ChatIntentRepo intents, BotLogRepo logs, ProductRepo products, PromotionRepo promos, OrderRepo orders, TicketRepo tickets, ChatRepo chats) {
+    private final com.ares.shop.service.AiConsultantService aiService;
+    public BotController(ChatIntentRepo intents, BotLogRepo logs, ProductRepo products, PromotionRepo promos, OrderRepo orders, TicketRepo tickets, ChatRepo chats, com.ares.shop.service.AiConsultantService aiService) {
         this.intents = intents; this.logs = logs; this.products = products; this.promos = promos; this.orders = orders; this.tickets = tickets; this.chats = chats;
+        this.aiService = aiService;
     }
 
     public static String norm(String s) {
@@ -32,7 +34,8 @@ public class BotController {
     static final Pattern ORDER = Pattern.compile("\\b([a-z]{2}\\d{8,})\\b");
     static final Pattern PHONE = Pattern.compile("\\b(0\\d{9})\\b");
 
-    public record Ask(String text) {}
+    public record Ask(String text, Long productId, String page) {}
+    public record FeedbackReq(int feedback) {}
 
     @PostMapping("/api/public/bot/{session}") @Transactional
     public Map<String, Object> ask(@PathVariable String session, @RequestBody Ask a) {
@@ -40,11 +43,19 @@ public class BotController {
         if (q.isEmpty() || q.length() > 500) throw ApiException.bad("Câu hỏi trống hoặc quá dài");
         if (session.length() > 64) throw ApiException.bad("Phiên không hợp lệ");
         String n = norm(q); User u = Current.userOrNull();
-        Map<String, Object> r = new LinkedHashMap<>(); r.put("quick", DEFAULT_QUICK); String intent = null;
+        Map<String, Object> r = new LinkedHashMap<>(); r.put("quick", DEFAULT_QUICK); String intent = null; String modelUsed = null;
+        boolean askViewedProduct = a.productId() != null && has(n, "xe nay", "mau nay", "san pham nay", "em nay", "chiec nay", "tu van mau xe dang xem", "chat lieu", "bao hanh", "pin", "kich thuoc", "them xe nay", "yeu thich xe nay");
+        boolean preferAi = askViewedProduct || has(n,
+                "so sanh", " vs ", "flash sale", "giam soc", "dau gia", "garage", "ke trung bay", "ke ao",
+                "combo", "diem thuong", "hang vip", "duoi ", "re hon", "mau khac",
+                "them vao gio", "cho vao gio", "dat giup", "mo gio", "xem gio", "che do toi", "che do sang",
+                "dark mode", "light mode", "dua toi toi", "mo trang", "loc xe", "xem nhanh", "yeu thich",
+                "len dau trang", "di dao", "dung yen", "o yen", "nhay", "lon vong", "bieu dien",
+                "giao dien 2", "giao dien 1", "chi cho");
 
         Matcher om = ORDER.matcher(n);
-        if (om.find()) { intent = "order"; orderLookup(om.group(1).toUpperCase(), n, u, r); }
-        else if (has(n, "ma giam", "giam gia", "coupon", "voucher", "khuyen mai", "ma uu dai", "sale")) {
+        if (!askViewedProduct && om.find()) { intent = "order"; orderLookup(om.group(1).toUpperCase(), n, u, r); }
+        else if (!preferAi && has(n, "ma giam", "giam gia", "coupon", "voucher", "ma uu dai")) {
             intent = "coupon";
             var list = promos.findByActiveTrue().stream().filter(p -> p.isPublic && p.isValidNow()).limit(5).map(p -> {
                 Map<String, Object> m = new LinkedHashMap<>(); m.put("code", p.code); m.put("title", p.title);
@@ -52,31 +63,54 @@ public class BotController {
                 m.put("minOrder", p.minOrder); m.put("endDate", p.endDate); return m; }).toList();
             r.put("text", list.isEmpty() ? "Hiện chưa có mã giảm giá công khai. Bạn đăng ký nhận tin để được báo sớm nhé!" : "Đây là các mã đang dùng được — chạm để sao chép. Ở trang thanh toán, hệ thống cũng tự áp mã có lợi nhất cho bạn.");
             r.put("coupons", list);
-        } else if (has(n, "tra cuu don", "don hang cua toi", "kiem tra don", "don cua toi", "trang thai don")) {
+        } else if (!askViewedProduct && has(n, "tra cuu don", "don hang cua toi", "kiem tra don", "don cua toi", "trang thai don")) {
             intent = "order-help"; r.put("text", "Gõ mã đơn (VD: TS2610151234…) kèm số điện thoại đặt hàng để mình tra cứu. Nếu đã đăng nhập, chọn đơn ngay bên dưới.");
             r.put("askOrder", true);
-        } else if (has(n, "nhan vien", "nguoi that", "tu van vien", "gap nguoi", "support", "khieu nai")) {
+        } else if (!askViewedProduct && has(n, "nhan vien", "nguoi that", "tu van vien", "gap nguoi", "support", "khieu nai")) {
             intent = "handoff"; r.put("text", "Mình sẽ chuyển bạn tới nhân viên ARES. Bấm “Chuyển nhân viên” để gửi kèm nội dung đã trao đổi."); r.put("handoff", true);
         } else {
             ChatIntent best = null; int bestScore = 0;
-            for (ChatIntent it : intents.findAllByOrderBySortOrderAscIdAsc()) {
-                if (!Boolean.TRUE.equals(it.active) || it.keywords == null) continue;
-                int sc = 0; for (String k : it.keywords.split(",")) { String kk = norm(k); if (!kk.isEmpty() && (" " + n + " ").contains(" " + kk + " ") || (!kk.isEmpty() && kk.contains(" ") && n.contains(kk))) sc += kk.split(" ").length; }
-                if (sc > bestScore) { bestScore = sc; best = it; }
+            if (!preferAi) {
+                for (ChatIntent it : intents.findAllByOrderBySortOrderAscIdAsc()) {
+                    if (!Boolean.TRUE.equals(it.active) || it.keywords == null) continue;
+                    int sc = 0; for (String k : it.keywords.split(",")) { String kk = norm(k); if (!kk.isEmpty() && (" " + n + " ").contains(" " + kk + " ") || (!kk.isEmpty() && kk.contains(" ") && n.contains(kk))) sc += kk.split(" ").length; }
+                    if (sc > bestScore) { bestScore = sc; best = it; }
+                }
             }
             if (best != null) {
                 intent = best.name; best.hits = Optional.ofNullable(best.hits).orElse(0) + 1; intents.save(best);
                 r.put("text", best.answer);
                 if (best.quickReplies != null && !best.quickReplies.isBlank()) r.put("quick", Arrays.stream(best.quickReplies.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList());
             } else {
-                var found = search(n);
-                if (!found.isEmpty()) { intent = "product-search"; r.put("text", "Mình tìm thấy " + found.size() + " sản phẩm phù hợp:"); r.put("products", found); }
-                else { r.put("text", "Xin lỗi, mình chưa hiểu câu hỏi. Bạn thử diễn đạt khác, chọn gợi ý bên dưới, hoặc chuyển sang nhân viên nhé."); r.put("handoff", true); }
+                var ai = aiService.consult(q, u, session, a.productId(), a.page());
+                intent = "ai-consultant";
+                modelUsed = ai.modelUsed();
+                r.put("text", ai.text());
+                if (!ai.products().isEmpty()) r.put("products", ai.products());
+                if (!ai.quick().isEmpty()) r.put("quick", ai.quick());
+                if (ai.comparison() != null) r.put("comparison", ai.comparison());
+                if (!ai.highlights().isEmpty()) r.put("highlights", ai.highlights());
+                if (!ai.actions().isEmpty()) r.put("actions", ai.actions());
+                if (!ai.commands().isEmpty()) r.put("commands", ai.commands());
+                r.put("aiPowered", ai.aiPowered());
+                r.put("modelUsed", ai.modelUsed());
             }
         }
         BotLog l = new BotLog(); l.session = session; l.userId = u == null ? null : u.id; l.question = q; l.intent = intent; l.matched = intent != null;
-        l.answer = String.valueOf(r.get("text")); logs.save(l);
+        l.modelUsed = modelUsed; l.productId = a.productId();
+        String ans = String.valueOf(r.get("text"));
+        l.answer = ans.length() > 3900 ? ans.substring(0, 3900) : ans; logs.save(l);
         r.put("intent", intent); r.put("id", l.id); return r;
+    }
+
+    @PostMapping("/api/public/bot/{session}/feedback/{logId}")
+    public Map<String, Object> feedback(@PathVariable String session, @PathVariable Long logId, @RequestBody FeedbackReq req) {
+        if (req.feedback() != 1 && req.feedback() != -1) throw ApiException.bad("Đánh giá phải là 1 hoặc -1");
+        BotLog l = logs.findById(logId).filter(x -> session.equals(x.session))
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy tin nhắn để đánh giá"));
+        l.feedback = req.feedback();
+        logs.save(l);
+        return Map.of("ok", true, "feedback", l.feedback);
     }
     private static boolean has(String n, String... ks) { for (String k : ks) if (n.contains(k)) return true; return false; }
 
@@ -160,9 +194,52 @@ public class BotController {
         var all = logs.findTop1000ByOrderByIdDesc().stream().filter(l -> !"admin-test".equals(l.session)).toList();
         Map<String, Long> byIntent = all.stream().filter(l -> l.intent != null).collect(Collectors.groupingBy(l -> l.intent, LinkedHashMap::new, Collectors.counting()));
         Map<String, Long> unmatched = all.stream().filter(l -> !Boolean.TRUE.equals(l.matched)).collect(Collectors.groupingBy(l -> norm(l.question), Collectors.counting()));
-        return Map.of("total", all.size(), "matchedRate", all.isEmpty() ? 0 : Math.round(all.stream().filter(l -> Boolean.TRUE.equals(l.matched)).count() * 100.0 / all.size()),
-            "sessions", all.stream().map(l -> l.session).distinct().count(),
-            "byIntent", byIntent.entrySet().stream().sorted((x, y) -> Long.compare(y.getValue(), x.getValue())).map(e -> Map.of("intent", e.getKey(), "count", e.getValue())).toList(),
-            "unmatched", unmatched.entrySet().stream().sorted((x, y) -> Long.compare(y.getValue(), x.getValue())).limit(15).map(e -> Map.of("q", e.getKey(), "count", e.getValue())).toList());
+        long aiCount = all.stream().filter(l -> "ai-consultant".equals(l.intent)).count();
+        long ruleCount = all.size() - aiCount;
+        long helpfulCount = all.stream().filter(l -> Integer.valueOf(1).equals(l.feedback)).count();
+        long unhelpfulCount = all.stream().filter(l -> Integer.valueOf(-1).equals(l.feedback)).count();
+        long rated = helpfulCount + unhelpfulCount;
+        long satisfactionRate = rated == 0 ? 100 : Math.round(helpfulCount * 100.0 / rated);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("total", all.size());
+        out.put("matchedRate", all.isEmpty() ? 0 : Math.round(all.stream().filter(l -> Boolean.TRUE.equals(l.matched)).count() * 100.0 / all.size()));
+        out.put("sessions", all.stream().map(l -> l.session).distinct().count());
+        out.put("aiCount", aiCount);
+        out.put("ruleCount", ruleCount);
+        out.put("helpfulCount", helpfulCount);
+        out.put("unhelpfulCount", unhelpfulCount);
+        out.put("satisfactionRate", satisfactionRate);
+        out.put("byIntent", byIntent.entrySet().stream().sorted((x, y) -> Long.compare(y.getValue(), x.getValue())).map(e -> Map.of("intent", e.getKey(), "count", e.getValue())).toList());
+        out.put("unmatched", unmatched.entrySet().stream().sorted((x, y) -> Long.compare(y.getValue(), x.getValue())).limit(15).map(e -> Map.of("q", e.getKey(), "count", e.getValue())).toList());
+        return out;
+    }
+
+    // ===== Admin AI Config & Test =====
+    @GetMapping("/api/admin/bot/ai-config")
+    public Map<String, Object> getAiConfig() {
+        return aiService.getConfig();
+    }
+
+    @PostMapping("/api/admin/bot/ai-config")
+    public Map<String, Object> saveAiConfig(@RequestBody Map<String, Object> req) {
+        aiService.saveConfig(req);
+        return aiService.getConfig();
+    }
+
+    @PostMapping("/api/admin/bot/ai-test")
+    public Map<String, Object> testAi(@RequestBody Ask a) {
+        String q = Optional.ofNullable(a.text()).orElse("").trim();
+        var ai = aiService.consult(q, Current.userOrNull(), "admin-ai-test", a.productId(), a.page());
+        Map<String, Object> r = new LinkedHashMap<>();
+        r.put("text", ai.text());
+        r.put("products", ai.products());
+        r.put("quick", ai.quick());
+        if (ai.comparison() != null) r.put("comparison", ai.comparison());
+        if (!ai.highlights().isEmpty()) r.put("highlights", ai.highlights());
+        if (!ai.actions().isEmpty()) r.put("actions", ai.actions());
+        if (!ai.commands().isEmpty()) r.put("commands", ai.commands());
+        r.put("aiPowered", ai.aiPowered());
+        r.put("modelUsed", ai.modelUsed());
+        return r;
     }
 }

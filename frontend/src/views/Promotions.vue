@@ -1,5 +1,6 @@
 <template>
-  <div class="container page">
+ <PromotionsV1 v-if="theme === 'v1'" :vouchers="list" :flash="flash"/>
+  <div v-else class="container page">
     <Breadcrumb :items="[{ label: 'Ưu đãi' }]" />
     <h1>Ưu đãi & Flash sale</h1>
     <section v-if="flash.length" class="sec">
@@ -39,6 +40,8 @@
   </div>
 </template>
 <script setup>
+import PromotionsV1 from '../components/PromotionsV1.vue'
+import { theme } from '../stores/theme'
 import { ref, onMounted } from 'vue'
 import api from '../api'
 import { vnd, d, k, VOUCHER_KIND, catalog } from '../format'
