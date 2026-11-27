@@ -215,6 +215,18 @@ html[data-theme="v1"] .ftr .bottom{padding-block:12px}
 html[data-theme="v1"] .journal-home .jh-headline h1{font-family:'Times New Roman',Georgia,serif;letter-spacing:-.025em;font-kerning:normal}
 html[data-theme="v1"] .journal-home .jh-cat-svg{width:75px;height:40px;display:block;margin:0 auto 5px;color:#303035}
 html[data-theme="v1"] .v1-wordmark:after{content:'';width:6px;height:6px;background:#7b1124;border-radius:50%;margin-left:4px;margin-bottom:8px}
+html[data-theme="v1"] .v1-wordmark.v1-brand-crest:after{display:none}
+html[data-theme="v1"] .v1-brand-crest{display:inline-flex;align-items:center;gap:7px;letter-spacing:0!important;text-decoration:none}
+html[data-theme="v1"] .v1-brand-mark{height:32px;width:auto;object-fit:contain;flex-shrink:0;display:block}
+html[data-theme="v1"] .v1-brand-mark.ftr-mark{height:34px}
+html[data-theme="v1"] .v1-brand-mark.auth-mark{height:40px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))}
+html[data-theme="v1"] .v1-brand-name{display:inline-flex;align-items:baseline;gap:4px;font-family:'Oswald','Be Vietnam Pro',sans-serif;font-weight:700;font-size:clamp(1.22rem,1.4vw,1.42rem);line-height:1;letter-spacing:.01em;white-space:nowrap}
+html[data-theme="v1"] .v1-brand-name b{color:#f05a1a;font-weight:700}
+html[data-theme="v1"] .v1-brand-name em{font-style:normal;color:var(--text);font-weight:700}
+html[data-theme="v1"] .v1-brand-name.on-dark em,html[data-theme="v1"] .reference-footer-product .v1-brand-name em{color:#fff}
+html[data-theme="v1"] .journal-auth-wordmark.v1-brand-crest .v1-brand-name{font-size:1.85rem;text-shadow:0 2px 10px rgba(0,0,0,.4)}
+html[data-theme="v1"] .journal-footer-brand>a.v1-brand-crest .v1-brand-name,html[data-theme="v1"] .reference-footer-logo.v1-brand-crest .v1-brand-name{font-size:1.45rem}
+@media(max-width:650px){html[data-theme="v1"] .v1-brand-mark{height:27px}html[data-theme="v1"] .v1-brand-name{font-size:1.12rem}}
 html[data-theme="v1"] .journal-footer-main{display:grid;grid-template-columns:1.4fr repeat(4,minmax(0,1fr));gap:25px;padding:25px 0}
 html[data-theme="v1"] .journal-footer-main>div{display:flex;flex-direction:column;gap:8px;min-width:0}
 html[data-theme="v1"] .journal-footer-main b{font-size:11px;font-weight:600;margin-bottom:3px}

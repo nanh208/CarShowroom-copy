@@ -1,13 +1,19 @@
 <template>
   <div class="container page">
     <Breadcrumb :items="[{ label: 'Bộ sưu tập' }]" />
+    <HolidayPageHero
+      badge="Tuyển chọn chủ đề"
+      cta-text="Thiết kế Kệ Ảo"
+      cta-to="/shelf-studio"
+      ai-prompt="Bộ sưu tập nào hợp trưng bày hoặc làm quà dịp lễ này?"
+    />
     <header class="hd"><h1>Bộ sưu tập</h1><p class="muted">Tuyển chọn theo chủ đề bởi đội ngũ ARES — dễ chọn quà, dễ hoàn thiện kệ trưng bày.</p></header>
     <div v-if="loading" class="cg"><div v-for="i in 4" :key="i" class="sk" style="aspect-ratio:16/10" /></div>
     <p v-else-if="err" class="alert alert-error">{{ err }} <button class="btn btn-sm btn-outline" @click="load">Thử lại</button></p>
     <p v-else-if="!list.length" class="muted">Chưa có bộ sưu tập nào.</p>
     <div v-else class="cg" v-stagger>
       <router-link v-for="(c, i) in list" :key="c.id" :to="`/collections/${c.slug}`" :class="['cc', { big: i === 0 }]" :style="{ '--ac': c.accent || 'var(--primary)' }">
-        <img :src="c.cover" :data-media-key="'collection:' + c.slug" alt="" loading="lazy" /><div class="ov"><small>{{ c.subtitle }}</small><h2>{{ c.title }}</h2><span>{{ c.count }} sản phẩm →</span></div></router-link>
+        <img :src="c.cover" :data-media-key="'collection:' + c.slug" alt="" loading="lazy" /><HolidayCardFrame variant="banner" /><div class="ov"><small>{{ c.subtitle }}</small><h2>{{ c.title }}</h2><span>{{ c.count }} sản phẩm →</span></div></router-link>
     </div>
   </div>
 </template>
@@ -15,6 +21,8 @@
 import { ref, onMounted } from 'vue'
 import api, { errMsg } from '../api'
 import Breadcrumb from '../components/Breadcrumb.vue'
+import HolidayPageHero from '../components/HolidayPageHero.vue'
+import HolidayCardFrame from '../components/HolidayCardFrame.vue'
 const list = ref([]), loading = ref(true), err = ref('')
 const load = async () => { loading.value = true; err.value = ''; try { list.value = (await api.get('/public/collections')).data } catch (e) { err.value = errMsg(e) } finally { loading.value = false } }
 onMounted(load)

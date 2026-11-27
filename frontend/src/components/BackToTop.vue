@@ -42,11 +42,11 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
 <style scoped>
 .btt {
   position: fixed;
-  right: 22px;
-  bottom: 92px;
-  z-index: 80;
-  width: 44px;
-  height: 44px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 95;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -58,12 +58,12 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
   padding: 0;
 }
 .btt:hover { border-color: var(--primary); color: var(--primary); }
-.ring { position: absolute; inset: 0; width: 44px; height: 44px; transform: rotate(-90deg); }
+.ring { position: absolute; inset: 0; width: 40px; height: 40px; transform: rotate(-90deg); }
 .track { fill: none; stroke: var(--border); stroke-width: 2.4; }
 .prog { fill: none; stroke: var(--primary); stroke-width: 2.6; stroke-dasharray: 106.814; stroke-linecap: round; transition: stroke-dashoffset .08s linear; }
-.arr { position: relative; font-weight: 800; font-size: 1rem; line-height: 1; }
+.arr { position: relative; font-weight: 800; font-size: .95rem; line-height: 1; }
 .btt-enter-active, .btt-leave-active { transition: opacity .18s ease, transform .18s ease; }
 .btt-enter-from, .btt-leave-to { opacity: 0; transform: translateY(8px); }
-@media (max-width: 899px) { .btt { bottom: 138px; right: 14px; } }
+@media (max-width: 899px) { .btt { bottom: 76px; right: 14px; } }
 @media (prefers-reduced-motion: reduce) { .prog, .btt-enter-active, .btt-leave-active { transition: none; } }
 </style>

@@ -41,30 +41,31 @@ html[data-theme="v2"] .modal { border-radius: 0; border-top: 6px solid var(--v2-
 html[data-theme="v2"] .alert { border-radius: 0; }
 html[data-theme="v2"] :focus-visible { outline-color: var(--v2-orange); }
 
-/* Header 2.0: thanh trắng phẳng, menu chữ đen, gạch cam dưới mục đang chọn */
-html[data-theme="v2"] .hdr { padding: 0; background: #fff !important; border-bottom: 1px solid #e7e1d4; }
-html[data-theme="v2"] .hdr .wrap { max-width: 1240px; height: 64px; }
+/* Header 2.0: thanh trắng phẳng sticky (không bị HolidayBanner che), menu chữ đen, gạch cam dưới mục đang chọn */
+html[data-theme="v2"] .hdr { position: sticky !important; top: 0; left: 0; right: 0; z-index: 90 !important; padding: 0; background: #fff !important; border-bottom: 1px solid #e7e1d4; }
+html[data-theme="v2"] .hdr .wrap { max-width: 1240px; height: 64px; padding: 0 clamp(14px, 2vw, 24px); gap: clamp(8px, 1.2vw, 16px); }
 html[data-theme="v2"] .hdr .logo, html[data-theme="v2"] .hdr.dark .logo { color: #111; font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 1.25rem; }
 html[data-theme="v2"] .hdr .logo b, html[data-theme="v2"] .hdr.dark .logo b { color: var(--v2-orange); }
-html[data-theme="v2"] .hdr .pill { background: none; box-shadow: none; height: 64px; padding: 0; }
-html[data-theme="v2"] .hdr .menu { margin-left: 28px; gap: 8px; }
-html[data-theme="v2"] .hdr .menu a { color: #111; font-family: 'Oswald', sans-serif; font-weight: 500; font-size: .95rem; opacity: 1; padding: 0 12px; }
+html[data-theme="v2"] .hdr .pill { background: none; box-shadow: none; height: 64px; padding: 0; min-width: 0; gap: 8px; }
+html[data-theme="v2"] .hdr .menu { margin-left: clamp(6px, 1.2vw, 20px); gap: 2px; min-width: 0; }
+html[data-theme="v2"] .hdr .menu a { color: #111; font-family: 'Oswald', sans-serif; font-weight: 500; font-size: clamp(.82rem, .95vw, .92rem); opacity: 1; padding: 0 clamp(6px, .8vw, 10px); }
 html[data-theme="v2"] .hdr .menu a:hover { background: none; color: var(--v2-orange); }
 html[data-theme="v2"] .hdr .menu a.on { font-weight: 600; }
 html[data-theme="v2"] .hdr .menu a.on::after { left: 12px; right: 12px; bottom: 14px; height: 3px; border-radius: 0; background: var(--v2-orange); }
+html[data-theme="v2"] .hdr .tools { flex-shrink: 0; gap: 4px; }
 html[data-theme="v2"] .hdr .ib, html[data-theme="v2"] .hdr .cartpill { background: none; color: #111; }
 html[data-theme="v2"] .hdr .ib:hover, html[data-theme="v2"] .hdr .cartpill:hover { background: #f3efe6; color: #111; }
 html[data-theme="v2"] .hdr .cartpill span { background: #111; color: #fff; padding: 1px 7px; font-size: .72rem; }
 html[data-theme="v2"] .hdr .cnt { background: var(--v2-orange); color: #fff; }
-html[data-theme="v2"] .hdr .search { border: 1px solid #ddd5c6; background: #faf8f3; border-radius: 2px; }
-html[data-theme="v2"] .hdr .search input { width: 210px; padding: 0 10px 0 2px; background: none; color: #111; }
+html[data-theme="v2"] .hdr .search { border: 1px solid #ddd5c6; background: #faf8f3; border-radius: 2px; flex: 0 1 clamp(96px, 11vw, 170px); min-width: 86px; }
+html[data-theme="v2"] .hdr .search input { width: 100%; min-width: 0; padding: 0 10px 0 2px; background: none; color: #111; }
 html[data-theme="v2"] .hdr .search input::placeholder { color: #8a857b; }
 html[data-theme="v2"] .hdr .search .ib { background: none; }
 html[data-theme="v2"] .hdr .avatar { background: #111; color: #fff; }
 html[data-theme="v2"] .hdr .tsw { color: #111; margin-right: 4px; }
 html[data-theme="v2"] .mega-in { background: #111; border-radius: 0; } html[data-theme="v2"] .mall { background: var(--v2-orange); border-radius: 0; }
 html[data-theme="v2"] .mtile { border-radius: 0; clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%); }
-html[data-theme="v2"] .page { padding-top: 96px; }
+html[data-theme="v2"] .page { padding-top: 28px; }
 html[data-theme="v2"] .road { background: #111; } html[data-theme="v2"] .road .done { background: var(--v2-orange); }
 @media (max-width: 1100px) { html[data-theme="v2"] .hdr .search input { width: 120px; } }
 
@@ -292,6 +293,15 @@ html[data-theme="v2"][data-mode="dark"] .hdr .search input::placeholder {
 html[data-theme="v2"][data-mode="dark"] .hdr .avatar {
   background: #282830 !important;
   color: #ffffff !important;
+}
+html[data-theme="v2"][data-mode="dark"] .hdr .tsw,
+html[data-theme="v2"][data-mode="dark"] .theme-switch {
+  border-color: rgba(255,255,255,.42) !important;
+  color: #f5f5f7 !important;
+}
+html[data-theme="v2"][data-mode="dark"] .theme-switch span:not(.on) {
+  opacity: .82;
+  color: #e2e2ea;
 }
 
 /* 4. Thẻ sản phẩm và lưới sản phẩm */
@@ -728,4 +738,35 @@ html[data-theme="v2"][data-mode="dark"] .testcard-box {
 }
 html[data-theme="v2"][data-mode="dark"] .tc-title {
   color: #ffffff !important;
+}
+
+/* ===== Dark Mode Polish (v2): Reviews, Footer Newsletter Scrim, Catalog Sort ===== */
+html[data-theme="v2"][data-mode="dark"] .home .rev {
+  background: var(--surface) !important;
+  border-color: var(--border) !important;
+  color: var(--text) !important;
+}
+html[data-theme="v2"][data-mode="dark"] .home .rev p { color: #e2e2ea !important; }
+html[data-theme="v2"][data-mode="dark"] .home .rev b { color: #ffffff !important; }
+html[data-theme="v2"][data-mode="dark"] .home .rev small { color: var(--muted) !important; }
+html[data-theme="v2"][data-mode="dark"] .home .bh { border-bottom-color: var(--border) !important; }
+html[data-theme="v2"][data-mode="dark"] .ftr .news {
+  position: relative;
+  isolation: isolate;
+  background: #141418 !important;
+  border-color: #2c2c36 !important;
+}
+html[data-theme="v2"][data-mode="dark"] .ftr .news::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, rgba(16,16,22,.86), rgba(16,16,22,.62));
+  pointer-events: none;
+}
+html[data-theme="v2"][data-mode="dark"] .ftr .news b { color: #ffffff !important; }
+html[data-theme="v2"][data-mode="dark"] .ftr .news span { color: #d8d8e2 !important; }
+@media (max-width: 1100px) {
+  html[data-theme="v2"] .hdr .search { flex: 0 1 130px !important; min-width: 96px !important; }
+  html[data-theme="v2"] .hdr .search input { width: 100% !important; }
 }

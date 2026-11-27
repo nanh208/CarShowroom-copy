@@ -42,6 +42,9 @@ export const holidayAuto = ref(ls('holidayAuto', '0') === '1')
 export const holidayDecor = ref(ls('holidayDecor', '1') === '1')
 export const holidayCursor = ref(ls('holidayCursor', '1') === '1')
 export const assistant3d = ref(ls('assistant3d', '1') === '1')
+export const visitorAssistantHidden = ref(ls('ares_hide_assistant3d', '0') === '1')
+watch(visitorAssistantHidden, v => { try { localStorage.setItem('ares_hide_assistant3d', v ? '1' : '0') } catch {} })
+export const showAssistant3d = computed(() => assistant3d.value && !visitorAssistantHidden.value)
 export const visitorEffectsPaused = ref(ls('ares_pause_fx', '0') === '1')
 watch(visitorEffectsPaused, v => { try { localStorage.setItem('ares_pause_fx', v ? '1' : '0') } catch {} })
 
@@ -49,10 +52,11 @@ export const effectiveHoliday = computed(() => resolveHoliday(holiday.value, hol
 const applyHoliday = () => {
   const h = effectiveHoliday.value || 'none'
   document.documentElement.dataset.holiday = h
-  document.documentElement.dataset.holidayDecor = (h !== 'none' && holidayDecor.value) ? '1' : '0'
+  document.documentElement.dataset.holidayDecor = (h !== 'none' && holidayDecor.value && !visitorEffectsPaused.value) ? '1' : '0'
+  document.documentElement.dataset.holidayMotion = (h !== 'none' && holidayEffect.value && !visitorEffectsPaused.value) ? '1' : '0'
 }
 applyHoliday()
-watch([holiday, holidayAuto, holidayDecor, holidayCursor, assistant3d, effectiveHoliday], () => {
+watch([holiday, holidayAuto, holidayDecor, holidayEffect, holidayIntensity, holidayBanner, holidayCursor, assistant3d, effectiveHoliday, visitorEffectsPaused], () => {
   try {
     localStorage.setItem('holiday', holiday.value)
     localStorage.setItem('holidayAuto', holidayAuto.value ? '1' : '0')

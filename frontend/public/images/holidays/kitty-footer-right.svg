@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 260" fill="none">
+  <!-- Upper-right pink checkered flag accent -->
+  <g transform="translate(152 38) rotate(-14)" opacity=".88">
+    <path d="M0 16 Q28 4 56 12 Q78 18 96 8 L90 36 Q72 44 50 38 Q24 31 -4 42 Z" fill="#fff5f8" stroke="#e11d48" stroke-width="1.2"/>
+    <path d="M2 16 L18 11 L15 21 L0 26 Z M34 8 L50 10 L47 20 L31 18 Z M66 12 L82 9 L79 19 L63 22 Z" fill="#f472b6"/>
+    <path d="M15 21 L31 18 L28 28 L12 31 Z M47 20 L63 22 L60 32 L44 30 Z M79 19 L93 15 L90 25 L76 29 Z" fill="#f472b6"/>
+  </g>
+  <!-- Sweeping right-edge dark plum & cherry tire tracks -->
+  <!-- Floating cherry heart -->
+  <g transform="translate(188 158) rotate(12)">
+    <path d="M12 20c-5-4.5-10-8.6-10-13.2 0-3 2.4-5.4 5.4-5.4 2 0 3.7 1.1 4.6 2.7.9-1.6 2.6-2.7 4.6-2.7 3 0 5.4 2.4 5.4 5.4 0 4.6-5 8.7-10 13.2z" fill="#fb7185" stroke="#881337" stroke-width="1.6"/>
+  </g>
+  <!-- Bottom-right soft checkered corner badge -->
+  <g transform="translate(152 214)" opacity=".55">
+    <rect x="0" y="0" width="76" height="34" rx="6" fill="#fff5f8"/>
+    <path d="M0 0h15v11H0zM30 0h15v11H30zM60 0h15v11H60zM15 11h15v11H15zM45 11h15v11H45zM0 22h15v11H0zM30 22h15v11H30zM60 22h15v11H60z" fill="#f472b6" opacity=".5"/>
+  </g>
+</svg>

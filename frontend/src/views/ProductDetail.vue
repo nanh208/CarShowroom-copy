@@ -7,6 +7,7 @@
 
       <section ref="pdpIntro" class="pdp-intro"><div class="pd-gallery"><div ref="gal" class="carousel">
         <transition name="gallery-photo" mode="out-in"><img fetchpriority="high" :key="curImg" :src="displayPhoto(curImg)" :data-media-key="curImg === imgs[0] ? 'product:' + p.id : null" :alt="[p.name, variant?.name].filter(Boolean).join(' — ')" class="photo" style="cursor:zoom-in" @click="openInspector(imgs.map(displayPhoto), view, p.name)" /></transition>
+        <HolidayCardFrame variant="hero" />
         <button v-if="imgs.length > 1" class="arr l" aria-label="Ảnh trước" @click="step(-1)">‹</button>
         <button v-if="imgs.length > 1" class="arr r" aria-label="Ảnh sau" @click="step(1)">›</button>
         <button v-if="theme === 'v1'" class="journal-expand" aria-label="Xem ảnh phóng to" @click="openInspector(imgs.map(displayPhoto), view, p.name)"><JournalIcon name="expand" :size="18"/></button><span v-if="fs" class="flashtag">⚡ Flash sale · còn <Countdown :to="fs.endTime" /><template v-if="fs.quota"> · {{ fs.quota - fs.sold }} suất</template></span>
@@ -176,6 +177,7 @@ import CompatibilityMatcher from '../components/CompatibilityMatcher.vue'
 import PriceHistoryChart from '../components/PriceHistoryChart.vue'
 import ImageInspector from '../components/ImageInspector.vue'
 import JournalIcon from '../components/JournalIcon.vue'
+import HolidayCardFrame from '../components/HolidayCardFrame.vue'
 import { theme } from '../stores/theme'
 import { ref, reactive, computed, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -337,10 +339,12 @@ watch(() => route.params.id, id => id && load(), { immediate: true })
 .carousel { position: relative; height: 500px; border-radius: 12px; overflow: hidden; background: var(--tile); }
 .photo { width: 100%; height: 100%; object-fit: contain; background: #f1f1f1; }
 .fade-enter-active { transition: opacity .15s ease-out; } .fade-enter-from { opacity: 0; }
-.arr { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: none; background: rgba(255,255,255,.9); font-size: 1.8rem; line-height: 1; cursor: pointer; color: #333; transition: .2s; }
+.arr { position: absolute; z-index: 5; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: none; background: rgba(255,255,255,.9); font-size: 1.8rem; line-height: 1; cursor: pointer; color: #333; transition: .2s; }
 .arr.l { left: 16px; } .arr.r { right: 16px; } .arr:hover { background: #fff; }
-.flashtag { position: absolute; left: 14px; top: 14px; background: #c62828; color: #fff; font-weight: 700; font-size: .82rem; padding: 6px 12px; border-radius: 6px; }
-.iconbtns { position: absolute; top: 14px; right: 14px; display: flex; gap: 8px; }
+.flashtag { position: absolute; z-index: 5; left: 14px; top: 14px; background: #c62828; color: #fff; font-weight: 700; font-size: .82rem; padding: 6px 12px; border-radius: 6px; }
+.iconbtns { position: absolute; z-index: 5; top: 14px; right: 14px; display: flex; gap: 8px; }
+.mediabtns { z-index: 5; }
+.journal-expand { z-index: 5; }
 .iconbtns button { width: 38px; height: 38px; border-radius: 50%; border: none; background: rgba(255,255,255,.92); color: #333; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .iconbtns button.on { color: #e53935; } .iconbtns button:nth-child(2).on { color: var(--bronze); }
 .thumbs { display: flex; gap: 8px; justify-content: center; margin: 12px 0 18px; }

@@ -130,7 +130,7 @@
         <a class="call" :href="`tel:${HOTLINE.replace(/ /g, '')}`">Gọi hotline {{ HOTLINE }}</a>
       </section>
     </transition>
-    <button :class="['fab', { opened: open }]" :aria-label="open ? 'Đóng hỗ trợ' : 'Mở trợ lý hỗ trợ'" @click="toggle">
+    <button v-if="open || !showAssistant3d || route.path.startsWith('/admin')" :class="['fab', { opened: open }]" :aria-label="open ? 'Đóng hỗ trợ' : 'Mở trợ lý hỗ trợ'" @click="toggle">
       <transition name="ic" mode="out-in"><span v-if="open" key="x">✕</span><svg v-else key="c" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></transition>
       <span v-if="unread && !open" class="dot" />
     </button>
@@ -145,7 +145,8 @@ import { useAuth } from '../stores/auth'
 import { useCart } from '../stores/cart'
 import { quickViewId } from '../stores/ui'
 import { toast, usePrefs } from '../stores/prefs'
-import { assistantState, setBotMood } from '../stores/assistant'
+import { assistantState, setBotMood, triggerBotTalk } from '../stores/assistant'
+import { showAssistant3d } from '../stores/theme'
 import { executeCommands } from '../assistant/assistantAgent'
 import { HOTLINE, ORDER_STATUS, PAY_STATUS, vnd, d } from '../format'
 
@@ -201,6 +202,7 @@ async function ask(q) {
     } else {
       setBotMood('happy', 2200)
     }
+    triggerBotTalk(2800)
     const m = {
       logId: data.id,
       text: data.text,
@@ -349,7 +351,7 @@ onUnmounted(() => {
 .ochip { display: flex; flex-direction: column; text-align: left; padding: 8px 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; font-family: inherit; border-radius: 6px; }
 .hand { align-self: flex-start; }
 .typing { flex-direction: row; gap: 4px; padding: 12px 14px; } .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: blink 1s infinite ease-in-out; } .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
-.chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px; border-top: 1px solid var(--border); scrollbar-width: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 78px; overflow-y: auto; padding: 8px 12px; border-top: 1px solid var(--border); scrollbar-width: thin; }
 .chip { flex-shrink: 0; border: 1px solid var(--primary); background: transparent; color: var(--text); padding: 5px 10px; font: 600 .76rem inherit; font-family: inherit; cursor: pointer; white-space: nowrap; border-radius: 99px; }
 .chip.ctx { background: var(--bronze-soft); }
 .chip:active { transform: scale(.94); background: var(--primary); color: #fff; }

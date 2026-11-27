@@ -3,7 +3,7 @@
     <div v-if="drawer" class="scrim" @click="drawer = false" />
     <aside :class="['side', { open: drawer }]" aria-label="Menu quản trị">
       <div class="side-top">
-        <router-link to="/" class="logo"><span>ARES</span> <b>TOYS</b></router-link>
+        <router-link to="/" class="logo brand-crest-admin"><img src="/images/logo-mark.png" alt="Ares Toys" /><span class="lbl"><b>Ares</b> <em>Toys</em></span></router-link>
         <button class="collapse" :aria-label="collapsed ? 'Mở rộng menu' : 'Thu gọn menu'" :title="collapsed ? 'Mở rộng' : 'Thu gọn'" @click="collapsed = !collapsed">{{ collapsed ? '»' : '«' }}</button>
       </div>
       <nav>
@@ -79,7 +79,10 @@ const logout = () => { auth.logout(); router.push('/login') }
 .admin { display: flex; min-height: 100vh; background: var(--bg); }
 .side { width: 248px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); padding: 18px 12px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; transition: width .2s ease-out; }
 .side-top { display: flex; align-items: center; justify-content: space-between; margin: 0 4px 18px 8px; }
-.logo { color: var(--text); font-size: 1.05rem; letter-spacing: .14em; white-space: nowrap; overflow: hidden; } .logo b { color: var(--accent); }
+.logo { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-family: 'Oswald', 'Be Vietnam Pro', sans-serif; font-size: 1.18rem; font-weight: 700; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-decoration: none; }
+.logo img { height: 28px; width: auto; object-fit: contain; flex-shrink: 0; display: block; }
+.logo b { color: #f05a1a; font-weight: 700; }
+.logo em { font-style: normal; color: var(--text); font-weight: 700; }
 .collapse { width: 30px; height: 30px; border: 1px solid var(--border); background: none; color: var(--text); cursor: pointer; flex-shrink: 0; }
 nav a { display: flex; align-items: center; gap: 12px; color: var(--text-2); padding: 9px 12px; margin-bottom: 2px; font-size: .92rem; font-weight: 500; position: relative; white-space: nowrap; }
 nav svg { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

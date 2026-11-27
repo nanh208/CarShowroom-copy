@@ -1,7 +1,8 @@
 <template>
   <div class="v2home">
     <section class="v2hero">
-      <div class="hpanel" aria-hidden="true"><i class="hstripe" /><span class="series">Collector series<b>{{ year }}</b></span></div>
+      <HolidayCardFrame variant="hero" />
+      <div class="hpanel" aria-hidden="true"><i class="hstripe" /><FestivalScene /><span class="series">Collector series<b>{{ year }}</b></span></div>
       <div class="v2wrap grid">
         <div class="copy">
           <span class="kick">Ares Toys</span>
@@ -22,7 +23,7 @@
           <span class="tag-top" aria-hidden="true">Diecast cars<br />RC models<br />for collectors</span>
           <div class="big" aria-hidden="true">{{ hero.scale }}</div>
           <router-link :to="hero.link" class="car" :aria-label="hero.name"><img data-media-key="v2:hero" src="/images/toys/cut/hw-racer.webp" width="1600" height="990" alt="" fetchpriority="high" /></router-link>
-          <router-link :to="hero.link" class="note"><b>{{ hero.name }}</b><span>{{ hero.scale }} scale · {{ hero.brand }}</span><span class="pr money">{{ vnd(hero.price) }}</span></router-link>
+          <router-link :to="hero.link" class="note"><b>{{ hero.name }}</b><span>{{ hero.scale }} scale · {{ hero.brand }}</span><span class="pr money">{{ hero.price ? vnd(hero.price) : 'Liên hệ' }}</span></router-link>
           <div class="script" aria-hidden="true">Small scale · Big passion</div>
         </div>
       </div>
@@ -47,6 +48,7 @@
       <div class="cards" v-stagger>
         <router-link v-for="(c, i) in cards" :key="c.title" :to="c.to" class="ccard">
           <img :src="c.img" alt="" loading="lazy" decoding="async" />
+          <HolidayCardFrame variant="banner" />
           <b class="num">0{{ i + 1 }}</b><span class="arr" aria-hidden="true">→</span>
           <div class="cc-bot"><h3>{{ c.title }}</h3><small class="sub">{{ c.sub }}</small><small v-if="c.name" class="nm">{{ c.name }}</small><b v-if="c.price" class="money">{{ vnd(c.price) }}</b></div>
         </router-link>
@@ -76,10 +78,12 @@
   </div>
 </template>
 <script setup>
+import FestivalScene from './FestivalScene.vue'
 import { computed, ref, onMounted } from 'vue'
 import { vnd, d } from '../format'
 import api from '../api'
 import CountUp from './CountUp.vue'
+import HolidayCardFrame from './HolidayCardFrame.vue'
 const props = defineProps({ products: { type: Array, default: () => [] } })
 const year = new Date().getFullYear()
 const collections = ref([]), upcoming = ref([]), total = ref(0)
@@ -94,7 +98,7 @@ onMounted(() => {
 })
 const find = re => props.products.find(p => re.test(p.images?.[0] || ''))
 const hero = computed(() => {
-  const p = find(/hw-r34-0/)
+  const p = find(/hw-r34-0/) || props.products.find(x => x.price > 0)
   return { link: p ? `/products/${p.id}` : '/products', name: p?.name || 'Hot Wheels Premium', scale: p?.scale || '1:64', brand: p?.brand?.name || 'Hot Wheels', price: p?.price || 0, ghost: (p?.brand?.name || 'Hot Wheels').toUpperCase() }
 })
 const card = (re, title, sub, to, img) => { const p = find(re); return { title, sub, to, img, name: p?.name, price: p?.price } }
@@ -129,7 +133,8 @@ const badges = [
 .up-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); background: #111; color: #fff; overflow: hidden; position: relative; }
 .up-in::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 10px; background: repeating-linear-gradient(0deg, #fff 0 10px, #111 10px 20px); }
 .up-copy { padding: clamp(24px, 4vw, 48px) clamp(24px, 4vw, 48px) clamp(24px, 4vw, 48px) clamp(34px, 5vw, 60px); display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
-.up-copy h2 { color: #fff; font-size: clamp(1.6rem, 3.4vw, 2.6rem); margin: 0; } .up-copy p { color: #ccc; margin: 0; max-width: 420px; }
+.up-copy .kick { color: var(--v2-orange); margin-bottom: 4px; }
+.up-copy h2, .up-copy h2 span { color: #ffffff !important; font-size: clamp(1.6rem, 3.4vw, 2.6rem); margin: 0; } .up-copy p { color: #e2e4ea; margin: 0; max-width: 420px; }
 .cdn { display: flex; gap: 22px; } .cdn b { display: block; font: italic 700 2.4rem/1 'Oswald', 'Be Vietnam Pro', sans-serif; color: var(--v2-orange); } .cdn small { font: 600 .68rem 'Oswald', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #aaa; }
 .up-in img { width: 100%; height: 100%; min-height: 280px; object-fit: cover; }
 @media (max-width: 1000px) { .crow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -162,8 +167,8 @@ h1 { font-size: clamp(3.4rem, 6vw, 5.4rem); } h2 { font-size: clamp(2.6rem, 3.8v
 .copy p, .pick-copy p { max-width: 400px; margin: 20px 0 26px; color: #2b2b2b; font-size: 1rem; line-height: 1.6; }
 
 /* HERO */
-.v2hero { position: relative; padding-top: 64px; background: var(--v2-cream); overflow: hidden; }
-.hpanel { position: absolute; z-index: 0; top: 64px; bottom: 0; right: 0; width: max(38%, calc(50% - 620px + 470px)); background: var(--v2-orange); clip-path: polygon(34% 0, 100% 0, 100% 100%, 0 100%); }
+.v2hero { position: relative; padding-top: 0; background: var(--v2-cream); overflow: hidden; }
+.hpanel { position: absolute; z-index: 0; top: 0; bottom: 0; right: 0; width: max(38%, calc(50% - 620px + 470px)); background: var(--v2-orange); clip-path: polygon(34% 0, 100% 0, 100% 100%, 0 100%); }
 .hstripe { position: absolute; top: 0; bottom: 0; left: 21%; width: 30px; background: #111; transform: skewX(-21deg); }
 .series { position: absolute; right: 32px; top: 26px; color: #fff; font: 600 .66rem/1.4 'Oswald', sans-serif; letter-spacing: .26em; text-transform: uppercase; text-align: right; }
 .series b { display: block; font: italic 700 2rem/1.1 'Oswald', 'Be Vietnam Pro', sans-serif; letter-spacing: .02em; }
@@ -196,7 +201,7 @@ h1 { font-size: clamp(3.4rem, 6vw, 5.4rem); } h2 { font-size: clamp(2.6rem, 3.8v
 /* CHỌN GU */
 .pick { display: grid; grid-template-columns: 270px 1fr; gap: 28px; padding-top: 48px; padding-bottom: 24px; align-items: stretch; }
 .pick-copy { align-self: center; } .pick-copy p { font-size: .95rem; }
-.cards { display: grid; grid-template-columns: 1fr 1fr 1fr 140px; gap: 0; height: 420px; }
+.cards { display: grid; grid-template-columns: 1fr 1fr 1fr 168px; gap: 0; height: 420px; }
 .ccard { position: relative; margin-right: -26px; overflow: hidden; color: #fff; background: #1a1a1a; display: flex; flex-direction: column; justify-content: space-between;
   clip-path: polygon(26px 0, 100% 0, calc(100% - 26px) 100%, 0 100%); }
 .ccard + .ccard, .deal { margin-left: 8px; }
@@ -221,7 +226,7 @@ h1 { font-size: clamp(3.4rem, 6vw, 5.4rem); } h2 { font-size: clamp(2.6rem, 3.8v
 .deal .arr { margin: auto 0 0; }
 @media (max-width: 1365px) { .script { display: none; } }
 @media (max-width: 1000px) { .pick { grid-template-columns: 1fr; } .pick-copy p { max-width: 640px; } }
-@media (max-width: 1200px) { .pick { grid-template-columns: 220px 1fr; gap: 20px; } .cards { grid-template-columns: 1fr 1fr 1fr 110px; } .cc-bot h3 { font-size: 1.25rem; } .cc-bot b { font-size: 1.5rem; } .num { left: 34px; } .ccard > .arr { right: 34px; } .cc-bot .sub { display: none; } .deal { padding: 22px 10px 18px 28px; } .deal b { font-size: 1.6rem; } .deal strong { font-size: 1.85rem; } .deal small { font-size: .6rem; letter-spacing: .08em; } .tag-top { display: none; } .big { left: 4%; } .ghost { display: none; } }
+@media (max-width: 1200px) { .pick { grid-template-columns: 220px 1fr; gap: 20px; } .cards { grid-template-columns: 1fr 1fr 1fr 144px; } .cc-bot h3 { font-size: 1.25rem; } .cc-bot b { font-size: 1.5rem; } .num { left: 34px; } .ccard > .arr { right: 34px; } .cc-bot .sub { display: none; } .deal { padding: 22px 12px 18px 28px; } .deal b { font-size: 1.5rem; } .deal strong { font-size: 1.85rem; } .deal small { font-size: .62rem; letter-spacing: .08em; } .tag-top { display: none; } .big { left: 4%; } .ghost { display: none; } }
 @media (max-width: 1100px) { .grid { grid-template-columns: 1fr 1fr; } .car { left: 0; right: 2%; bottom: 110px; } .badges { gap: 20px; } .badges li:nth-child(4) { display: none; } }
 @media (max-width: 860px) {
   .grid { grid-template-columns: 1fr; } .hpanel { width: 60%; top: auto; height: 420px; } .stage { height: 420px; } .car { bottom: 96px; }

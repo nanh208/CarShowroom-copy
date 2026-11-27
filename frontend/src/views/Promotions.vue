@@ -2,12 +2,18 @@
  <PromotionsV1 v-if="theme === 'v1'" :vouchers="list" :flash="flash"/>
   <div v-else class="container page">
     <Breadcrumb :items="[{ label: 'Ưu đãi' }]" />
+    <HolidayPageHero
+      badge="Siêu ưu đãi mùa lễ"
+      cta-text="Xem Combo ưu đãi"
+      cta-to="/bundles"
+      ai-prompt="Tư vấn flash sale và mã giảm giá tốt nhất hôm nay"
+    />
     <h1>Ưu đãi & Flash sale</h1>
     <section v-if="flash.length" class="sec">
       <div class="fh"><h2>⚡ Flash sale</h2><span class="muted small">Số lượng có hạn — giá áp dụng tự động khi thêm vào giỏ</span></div>
       <div class="grid fgrid">
         <router-link v-for="f in flash" :key="f.flash.id" v-reveal :to="`/products/${f.product.id}`" class="fcard card">
-          <img loading="lazy" decoding="async" :src="f.product.images?.[0]" alt="" />
+          <div class="fthumb"><img loading="lazy" decoding="async" :src="f.product.images?.[0]" alt="" /><HolidayCardFrame variant="card" /></div>
           <div class="fb">
             <b>{{ f.product.name }}</b>
             <div><span class="price">{{ vnd(f.flash.salePrice) }}</span> <s class="muted small">{{ vnd(f.product.price) }}</s></div>
@@ -47,6 +53,8 @@ import api from '../api'
 import { vnd, d, k, VOUCHER_KIND, catalog } from '../format'
 import Countdown from '../components/Countdown.vue'
 import Breadcrumb from '../components/Breadcrumb.vue'
+import HolidayPageHero from '../components/HolidayPageHero.vue'
+import HolidayCardFrame from '../components/HolidayCardFrame.vue'
 const list = ref([]), flash = ref([]), copied = ref('')
 const copy = c => { navigator.clipboard?.writeText(c); copied.value = c }
 onMounted(async () => {
@@ -58,7 +66,8 @@ onMounted(async () => {
 .sec { margin-bottom: 40px; } .fh { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; } .fh h2 { margin: 0; }
 .fgrid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 .fcard { padding: 0; overflow: hidden; color: var(--text); transition: border-color .15s ease-out; } .fcard:hover { border-color: var(--bronze); }
-.fcard img { width: 100%; aspect-ratio: 4/3; object-fit: cover; } .fb { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.fthumb { position: relative; overflow: hidden; aspect-ratio: 4/3; }
+.fcard img { width: 100%; height: 100%; object-fit: cover; display: block; } .fb { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
 .bar { height: 6px; background: #f1e6d6; border-radius: 3px; overflow: hidden; } .bar i { display: block; height: 100%; background: linear-gradient(90deg, #e2583e, #f0a35b); }
 .red { color: var(--danger); }
 .promos { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }

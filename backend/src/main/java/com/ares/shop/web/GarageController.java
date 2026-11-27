@@ -48,7 +48,7 @@ public class GarageController {
         if (item.title == null) throw ApiException.bad("Tên mẫu xe bắt buộc");
         item.brandName = notBlank(r.brandName(), p != null && p.brand != null ? p.brand.name : "");
         item.scale = notBlank(r.scale(), p != null ? p.scale : "");
-        item.conditionGrade = VALID_GRADES.contains(r.conditionGrade()) ? r.conditionGrade() : "MINT_SEALED";
+        item.conditionGrade = r.conditionGrade() != null && VALID_GRADES.contains(r.conditionGrade()) ? r.conditionGrade() : "MINT_SEALED";
         item.editionNumber = r.editionNumber();
         item.shelfName = notBlank(r.shelfName(), "Kệ chính");
         item.purchasePrice = Math.max(0, r.purchasePrice() > 0 ? r.purchasePrice() : (p != null ? p.price : 0));
@@ -69,7 +69,7 @@ public class GarageController {
         if (r.title() != null && !r.title().isBlank()) item.title = r.title().trim();
         item.brandName = Objects.toString(r.brandName(), item.brandName);
         item.scale = Objects.toString(r.scale(), item.scale);
-        if (VALID_GRADES.contains(r.conditionGrade())) item.conditionGrade = r.conditionGrade();
+        if (r.conditionGrade() != null && VALID_GRADES.contains(r.conditionGrade())) item.conditionGrade = r.conditionGrade();
         item.editionNumber = r.editionNumber();
         item.shelfName = notBlank(r.shelfName(), "Kệ chính");
         item.purchasePrice = Math.max(0, r.purchasePrice());

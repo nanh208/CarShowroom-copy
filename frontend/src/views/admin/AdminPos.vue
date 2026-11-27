@@ -106,7 +106,7 @@
             @click="onProductClick(p)"
           >
             <div class="card-img-wrap">
-              <img :src="p.image || '/images/toys/default.jpg'" :alt="p.name" loading="lazy" />
+              <img :src="p.image || '/images/logo-mark.png'" :alt="p.name" loading="lazy" />
               <span v-if="p.scale" class="scale-badge">{{ p.scale }}</span>
               <span v-if="p.variants?.length" class="variant-tag">{{ p.variants.length }} bản</span>
             </div>
@@ -225,7 +225,7 @@
           </div>
           <div v-else class="cart-items-list">
             <div v-for="(it, idx) in activeCart.items" :key="idx" class="cart-item-row">
-              <img :src="it.image || '/images/toys/default.jpg'" class="item-thumb" />
+              <img :src="it.image || '/images/logo-mark.png'" class="item-thumb" />
               <div class="item-info">
                 <div class="item-name">{{ it.name }}</div>
                 <small v-if="it.variantName" class="item-variant">{{ it.variantName }}</small>
@@ -835,7 +835,7 @@
             <div class="cd-items-list">
               <div v-for="(it, idx) in activeCart.items" :key="idx" class="cd-item-row">
                 <div class="cd-item-img-wrap">
-                  <img :src="it.image || '/src/assets/placeholder.png'" class="cd-item-thumb" />
+                  <img :src="it.image || '/images/logo-mark.png'" class="cd-item-thumb" />
                 </div>
                 <div class="cd-item-info">
                   <div class="cd-item-name">{{ it.name }}</div>

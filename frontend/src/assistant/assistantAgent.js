@@ -1,7 +1,7 @@
 // Bộ thực thi thao tác hỗ trợ khách hàng trực tiếp trên trình duyệt cho ARES-Bot 3D
 
 import { cartOpen, quickViewId } from '../stores/ui'
-import { mode, theme, visitorEffectsPaused } from '../stores/theme'
+import { mode, theme, visitorEffectsPaused, visitorAssistantHidden } from '../stores/theme'
 import { highlightSelector, sayBot, setBotMood, assistantState } from '../stores/assistant'
 import api from '../api'
 
@@ -169,6 +169,19 @@ export function tryLocalQuickCommand(text, ctx) {
   if (/nhảy|biểu diễn|lộn vòng/.test(n)) {
     executeCommands([{ type: 'BOT_EMOTE', emote: 'celebrate' }], ctx)
     return 'Xem màn xoay người 3D của ARES-Bot nè! 🎉'
+  }
+  if (/(ẩn|tắt)\s*(model|mô hình|trợ lý|quýt nhỏ|3d)/.test(n)) {
+    assistantState.panelOpen = false
+    assistantState.bubbleVisible = false
+    visitorAssistantHidden.value = true
+    ctx?.toast?.('Đã ẩn model 3D Quýt Nhỏ. Bật lại tại biểu tượng ☀/☾ trên thanh menu.')
+    return 'Đã ẩn model 3D Quýt Nhỏ!'
+  }
+  if (/(hiện|bật)\s*(model|mô hình|trợ lý|quýt nhỏ|3d)/.test(n)) {
+    visitorAssistantHidden.value = false
+    assistantState.minimized = false
+    ctx?.toast?.('Đã bật lại model 3D Quýt Nhỏ!')
+    return 'Quýt Nhỏ đã xuất hiện trở lại!'
   }
   return null
 }

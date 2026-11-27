@@ -1,8 +1,14 @@
 <template>
  <div class="container page journal-promotions">
+  <HolidayPageHero
+    badge="Siêu ưu đãi mùa lễ"
+    cta-text="Xem Combo ưu đãi"
+    cta-to="/bundles"
+    ai-prompt="Tư vấn combo và flash sale tốt nhất hôm nay"
+  />
   <h1>Ưu đãi &amp; Flash sale</h1><p class="journal-lead">Ưu đãi có thời hạn, giá tốt cho bộ sưu tập của bạn.</p>
   <section class="journal-sale-showcase">
-   <div class="journal-sale-story"><h2>Giá tốt cho<br />đam mê lớn.</h2><i/><FlashCountdownV1 :entries="flash"/></div>
+   <div class="journal-sale-story"><HolidayCardFrame variant="banner"/><div class="story-in"><h2>Giá tốt cho<br />đam mê lớn.</h2><i/><FlashCountdownV1 :entries="flash"/></div></div>
    <div class="journal-sale-cards"><ProductCard v-for="entry in showcase" :key="entry.product.id" :p="entry.product" :flash="entry.flash" offer-card/></div>
   </section>
   <header class="journal-voucher-heading"><h2>Mã giảm giá</h2><span>Tiết kiệm hơn với các mã ưu đãi dành riêng cho bạn.</span><small>Nhập mã ở bước thanh toán</small></header>
@@ -20,9 +26,28 @@ import {vnd,d,catalog} from '../format'
 import ProductCard from './ProductCard.vue'
 import FlashCountdownV1 from './FlashCountdownV1.vue'
 import JournalIcon from './JournalIcon.vue'
+import HolidayPageHero from './HolidayPageHero.vue'
+import HolidayCardFrame from './HolidayCardFrame.vue'
 const props=defineProps({vouchers:{type:Array,default:()=>[]},flash:{type:Array,default:()=>[]}})
 const products=ref([]),copied=ref('')
-const showcase=computed(()=>props.flash.length?props.flash.slice(0,3).map(entry=>({product:entry.product,flash:entry.flash})):['AR-TRAXXAS-XMAXX','AR-V1-PORSCHE-GT3RS','AR-LIPO-2S'].map(sku=>({product:products.value.find(p=>p.sku===sku)})).filter(e=>e.product))
+const showcase=computed(()=>{
+  const live=props.flash.map(entry=>({product:entry.product,flash:entry.flash}))
+  if(live.length>=3) return live.slice(0,3)
+  const seen=new Set(live.map(x=>x.product?.id).filter(Boolean))
+  const candidates=[
+    ...['AR-TRAXXAS-XMAXX','AR-V1-PORSCHE-GT3RS','AR-LIPO-2S'].map(sku=>products.value.find(p=>p.sku===sku)).filter(Boolean),
+    ...products.value.filter(p=>p.oldPrice && p.oldPrice>p.price),
+    ...products.value.filter(p=>p.stock>0 && p.price>0)
+  ]
+  for(const p of candidates){
+    if(live.length>=3) break
+    if(p && !seen.has(p.id)){ seen.add(p.id); live.push({product:p}) }
+  }
+  return live.slice(0,3)
+})
 async function copy(code){try{await navigator.clipboard.writeText(code);copied.value=code}catch{copied.value='';}}
 onMounted(async()=>{products.value=(await api.get('/products',{params:{size:60}})).data.content})
 </script>
+<style scoped>
+.story-in { position: relative; z-index: 4; }
+</style>

@@ -51,7 +51,7 @@ export const useCart = defineStore('cart', {
           bundleId: pkg.bundleId,
           productId: pkg.products[0]?.productId || pkg.products[0]?.id,
           name: pkg.title,
-          image: pkg.products[0]?.image || '/images/toys/bundle.jpg',
+          image: pkg.products[0]?.image || '/images/logo-mark.png',
           unitPrice: pkg.bundlePrice,
           oldPrice: pkg.sum,
           save: pkg.save,

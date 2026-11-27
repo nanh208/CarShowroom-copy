@@ -9,6 +9,8 @@ import './v1-polish.css'
 import './v1-pages.css'
 import './v1-reference.css'
 import './holidays.css'
+import './holidays-overhaul.css'
+import './kitty-racing.css'
 import './stores/theme'
 
 import motion from './motion'

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 64" fill="none">
+  <!-- Left-center dark plum curving tire tread tracks -->
+  <!-- Small pastel pink bow & heart -->
+  <g transform="translate(328 24) rotate(-18) scale(.38)">
+    <path d="M23 23C16 10 3 7 3 23c0 16 13 13 20 0z" fill="#fbcfe8" stroke="#db2777" stroke-width="3.2"/>
+    <path d="M41 23C48 10 61 7 61 23c0 16-13 13-20 0z" fill="#fbcfe8" stroke="#db2777" stroke-width="3.2"/>
+    <ellipse cx="32" cy="23" rx="8.5" ry="8" fill="#f9a8d4" stroke="#db2777" stroke-width="3.2"/>
+  </g>
+  <path d="M368 42c-3.5-3.2-7-6-7-9.2 0-2.1 1.7-3.8 3.8-3.8 1.4 0 2.6.8 3.2 1.9.6-1.1 1.8-1.9 3.2-1.9 2.1 0 3.8 1.7 3.8 3.8 0 3.2-3.5 6-7 9.2z" fill="#f472b6" opacity=".7"/>
+  <!-- Center pastel-pink curving tire track -->
+  <!-- Center-right waving cherry & cream checkered racing flag strip -->
+  <g transform="translate(534 16)">
+    <path d="M0 18 Q55 2 110 10 Q155 17 205 6 L200 28 Q150 38 105 31 Q52 24 -5 38 Z" fill="#fff5f8" stroke="#be185d" stroke-width="1.2" opacity=".9"/>
+    <path d="M4 18 L24 13 L21 24 L1 29 Z M44 10 L64 8 L61 19 L41 21 Z M84 9 L104 11 L101 22 L81 20 Z M124 13 L144 13 L141 24 L121 24 Z M164 11 L184 8 L181 19 L161 22 Z" fill="#be185d"/>
+    <path d="M21 24 L41 21 L38 32 L18 35 Z M61 19 L81 20 L78 31 L58 30 Z M101 22 L121 24 L118 35 L98 33 Z M141 24 L161 22 L158 33 L138 35 Z M181 19 L200 16 L197 27 L178 30 Z" fill="#be185d"/>
+  </g>
+  <!-- Cute tilted Kitty die-cut bow sticker (right-center) -->
+  <g transform="translate(838 6) rotate(12) scale(.86)">
+    <path d="M23 23C16 10 3 7 3 23c0 16 13 13 20 0zM41 23C48 10 61 7 61 23c0 16-13 13-20 0z" fill="#ffffff" stroke="#ffffff" stroke-width="9" stroke-linejoin="round"/>
+    <ellipse cx="32" cy="23" rx="9" ry="8.5" fill="#ffffff" stroke="#ffffff" stroke-width="8"/>
+    <path d="M23 23C16 10 3 7 3 23c0 16 13 13 20 0z" fill="#f472b6" stroke="#5b0f2a" stroke-width="3.2" stroke-linejoin="round"/>
+    <path d="M41 23C48 10 61 7 61 23c0 16-13 13-20 0z" fill="#f472b6" stroke="#5b0f2a" stroke-width="3.2" stroke-linejoin="round"/>
+    <path d="M18 22.5c-4-3.2-8-2-8 .5s4 3.5 8-.5zM46 22.5c4-3.2 8-2 8 .5s-4 3.5-8-.5z" fill="#be185d"/>
+    <ellipse cx="32" cy="23" rx="8.6" ry="8" fill="#fb7185" stroke="#5b0f2a" stroke-width="3.2"/>
+    <ellipse cx="29.5" cy="20" rx="2.4" ry="1.7" fill="#ffe4e6"/>
+  </g>
+  <!-- Right pastel pink tire track & checkered tail -->
+  <path d="M776 34c-2.6-2.4-5.2-4.5-5.2-6.8 0-1.6 1.2-2.8 2.8-2.8 1 0 1.9.6 2.4 1.4.5-.8 1.4-1.4 2.4-1.4 1.6 0 2.8 1.2 2.8 2.8 0 2.3-2.6 4.4-5.2 6.8z" fill="#f472b6" opacity=".8"/>
+</svg>

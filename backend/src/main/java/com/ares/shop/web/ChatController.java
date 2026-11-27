@@ -32,7 +32,7 @@ public class ChatController {
         if (first) {
             ChatMessage auto = new ChatMessage();
             auto.sessionId = session; auto.fromAdmin = true; auto.customerName = c.customerName;
-            auto.content = "Xin chào " + c.customerName + "! Cảm ơn bạn đã liên hệ ARES Auto. Nhân viên tư vấn sẽ phản hồi trong giây lát. Hotline: 1900 6868.";
+            auto.content = "Xin chào " + c.customerName + "! Cảm ơn bạn đã liên hệ ARES Toys. Nhân viên tư vấn sẽ phản hồi trong giây lát. Hotline: 1900 6868.";
             chat.save(auto);
         }
         return c;
@@ -44,17 +44,19 @@ public class ChatController {
         List<Map<String, Object>> out = new ArrayList<>();
         for (String s : chat.sessions()) {
             ChatMessage last = chat.findFirstBySessionIdOrderByIdDesc(s);
+            if (last == null) continue;
             ChatMessage firstCus = chat.findFirstBySessionIdAndFromAdminFalseOrderByIdAsc(s);
-            out.add(Map.of("sessionId", s, "customerName", firstCus != null ? firstCus.customerName : "Khách",
-                    "lastMessage", last.content, "lastAt", last.createdAt, "waiting", !last.fromAdmin));
+            out.add(Map.of("sessionId", s, "customerName", firstCus != null && firstCus.customerName != null ? firstCus.customerName : "Khách",
+                    "lastMessage", Objects.toString(last.content, ""), "lastAt", last.createdAt, "waiting", !last.fromAdmin));
         }
         return out;
     }
 
     @PostMapping("/api/admin/chat/{session}")
     public ChatMessage reply(@PathVariable String session, @RequestBody Msg m) {
+        if (m.content() == null || m.content().isBlank()) throw ApiException.bad("Tin nhắn trống");
         ChatMessage c = new ChatMessage();
-        c.sessionId = session; c.fromAdmin = true; c.content = m.content(); c.customerName = Current.user().fullName;
+        c.sessionId = session; c.fromAdmin = true; c.content = m.content().trim(); c.customerName = Current.user().fullName;
         return chat.save(c);
     }
 }

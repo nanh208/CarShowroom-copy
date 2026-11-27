@@ -8,6 +8,14 @@
       @mouseleave="hovering = false; hoverIdx = 0"
     >
       <ProductImage :product="p" :index="hoverIdx" />
+      <HolidayCardFrame v-if="effectiveHoliday !== 'kitty'" variant="card" />
+      <template v-if="effectiveHoliday === 'kitty'">
+        <span v-if="kittyCorner === 'check'" class="kitty-corner-check" aria-hidden="true" />
+        <img v-else-if="kittyCorner === 'bow' || kittySticker" class="kitty-corner-bow" src="/images/holidays/kitty-bow.svg" alt="" aria-hidden="true" />
+        <img v-if="kittySticker === 'track'" class="kitty-track-decal" src="/images/holidays/kitty-tire-track.png" alt="" loading="lazy" />
+        <svg v-else-if="kittySticker === 'spark'" class="kitty-spark-decal" viewBox="0 0 56 36" aria-hidden="true" fill="none"><path d="M18,18 L20,12 L22,18 L28,20 L22,22 L20,28 L18,22 L12,20 Z" fill="#f472b6"/><path d="M40,10 L41.5,6 L43,10 L47,11.5 L43,13 L41.5,17 L40,13 L36,11.5 Z" fill="#fb7185"/><path d="M36,28 Q46,24 54,18" stroke="#e11d48" stroke-width="1.8" stroke-dasharray="3 3" opacity=".5"/></svg>
+        <img v-else-if="kittySticker && kittySticker !== 'check'" class="kitty-decal" :src="'/images/holidays/kitty-' + kittySticker + '.png'" alt="" loading="lazy" />
+      </template>
       <span v-if="flashPrice" class="flash">⚡ Flash sale</span>
       <div v-if="hovering && (p.images?.length || 0) > 1" class="angbar" @click.prevent>
         <span class="angcnt">{{ hoverIdx + 1 }}/{{ Math.min(p.images.length, 4) }}</span>
@@ -96,24 +104,27 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import { theme } from '../stores/theme'
+import { theme, effectiveHoliday } from '../stores/theme'
 import Stars from './Stars.vue'
 import { useRouter } from 'vue-router'
 import { vnd, TYPES } from '../format'
 import { useCart } from '../stores/cart'
 import ProductImage from './ProductImage.vue'
+import HolidayCardFrame from './HolidayCardFrame.vue'
 import { usePrefs, toast } from '../stores/prefs'
 import { quickViewId } from '../stores/ui'
 import { flyToCart } from '../motion'
 import api from '../api'
 const prefs = usePrefs(), router = useRouter(), thumb = ref(null)
 const hoverIdx = ref(0), hovering = ref(false)
-const props = defineProps({ p: Object, flash: Object, offerCard: Boolean, viewMode: { type: String, default: 'grid' } })
+const props = defineProps({ kittySticker: String, kittyCorner: String, p: Object, flash: Object, offerCard: Boolean, viewMode: { type: String, default: 'grid' } })
 const cart = useCart()
 const flashPrice = computed(() => props.flash?.live !== false && props.flash?.salePrice ? props.flash.salePrice : null)
 const tag = computed(() => {
-  const p = props.p, base = flashPrice.value ? p.price : p.oldPrice
-  if (base) return `Giảm ${Math.round(100 - (flashPrice.value || p.price) * 100 / base)}%`
+  const p = props.p, sale = flashPrice.value || p.price, base = flashPrice.value ? p.price : p.oldPrice
+  if (base && sale > 0 && sale < base) {
+    return `Giảm ${Math.min(99, Math.max(1, Math.round(100 - sale * 100 / base)))}%`
+  }
   return p.isNew ? 'Mới' : TYPES[p.type] || p.type
 })
 const busy = ref(false)
@@ -150,10 +161,10 @@ const handleOutClick = () => {
 </script>
 
 <style scoped>
-.pcard { position: relative; background: #fff; border-radius: 10px; display: flex; flex-direction: column; }
+.pcard { position: relative; background: var(--surface); border-radius: 10px; display: flex; flex-direction: column; }
 .thumb { position: relative; display: block; overflow: hidden; aspect-ratio: 4/3; background: var(--tile); border-radius: 10px; }
 .thumb :deep(.pimg) { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
-.flash { position: absolute; left: 10px; top: 10px; background: #c62828; color: #fff; font-size: .72rem; font-weight: 700; padding: 3px 8px; border-radius: 4px; }
+.flash { position: absolute; left: 10px; top: 10px; z-index: 5; background: #c62828; color: #fff; font-size: .72rem; font-weight: 700; padding: 3px 8px; border-radius: 4px; }
 .body { padding: 10px 2px 4px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .name { color: var(--text); font-weight: 600; font-size: .95rem; line-height: 1.3; min-height: 2.6em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .name { transition: color .15s ease-out; } .name:hover { color: var(--bronze); }
@@ -194,11 +205,14 @@ const handleOutClick = () => {
 .list-specs { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: .78rem; color: var(--muted); }
 .pcard.pcard-list { flex-direction: row; padding: 10px; border: 1px solid var(--border); gap: 14px; align-items: center; }
 .pcard.pcard-list .thumb { width: 170px; flex-shrink: 0; }
+.pcard.pcard-list .flash { top: auto; bottom: 8px; left: 8px; font-size: .66rem; padding: 2px 6px; }
+.pcard.pcard-list .tools { top: 6px; right: 6px; gap: 4px; }
+.pcard.pcard-list .tool { width: 26px; height: 26px; }
 .pcard.pcard-list .name { min-height: auto; }
 @media (max-width: 640px) { .pcard.pcard-list { flex-direction: column; align-items: stretch; } .pcard.pcard-list .thumb { width: 100%; } }
 .body, .info { container-type: inline-size; }
 @container (max-width: 190px) { .foot { flex-wrap: wrap; } .foot .buy { width: 100%; padding: 8px 10px; } .foot .price { font-size: .95rem; } }
-.tools { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; }
-.tool { width: 32px; height: 32px; border-radius: 50%; border: none; background: rgba(255,255,255,.92); transition: color .15s ease-out; color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.tools { position: absolute; top: 10px; right: 10px; z-index: 5; display: flex; gap: 6px; }
+.tool { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border); background: color-mix(in srgb, var(--surface) 92%, transparent); transition: color .15s ease-out; color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,.1); }
 .tool.on { color: #e53935; } .tool:nth-child(2).on { color: var(--bronze); }
 </style>

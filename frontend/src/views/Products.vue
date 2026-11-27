@@ -1,6 +1,13 @@
 <template>
   <div class="container page">
     <Breadcrumb :items="[{ label: title }]" />
+    <h1 class="catalog-title">{{ title }}</h1>
+    <HolidayPageHero
+      badge="Bộ sưu tập mùa lễ"
+      cta-text="Săn Flash Sale"
+      cta-to="/promotions"
+      ai-prompt="Gợi ý cho tôi những mẫu xe nổi bật dưới 1 triệu phù hợp mùa lễ này"
+    />
     <div class="filters">
     <div class="fbar">
       <div class="chips">
@@ -65,6 +72,7 @@ import { useRoute, useRouter } from 'vue-router'
 import api, { errMsg } from '../api'
 import { catalog, loadCatalog, AGES, TYPES } from '../format'
 import ProductCard from '../components/ProductCard.vue'
+import HolidayPageHero from '../components/HolidayPageHero.vue'
 
 const route = useRoute(), router = useRouter()
 const items = ref([]), total = ref(0), pages = ref(0), page = ref(0), loading = ref(true), price = ref(''), flashes = ref([])
@@ -135,15 +143,16 @@ onMounted(() => { fromQuery(); load(); loadCatalog(); api.get('/flash-sales').th
 </script>
 
 <style scoped>
-.filters { position: sticky; top: 64px; z-index: 20; background: #fff; padding: 8px 0 2px; margin: 0 -4px; }
+.catalog-title { font-size: clamp(1.5rem, 2.2vw, 2.15rem); font-weight: 700; margin: 0 0 12px; color: var(--text); letter-spacing: -.02em; }
+.filters { position: sticky; top: 64px; z-index: 20; background: var(--bg); padding: 8px 0 4px; margin: 0 -4px; }
 .dim { opacity: .55; transition: opacity .15s ease-out; pointer-events: none; }
 .fbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 12px; background: var(--bg-2); border-radius: 10px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { background: #fff; border: 1px solid var(--border); color: var(--text-2); border-radius: 999px; padding: 6px 14px; cursor: pointer; font-family: inherit; font-size: .85rem; transition: background-color .15s ease-out, border-color .15s ease-out; }
+.chip { background: var(--surface); border: 1px solid var(--border); color: var(--text-2); border-radius: 999px; padding: 6px 14px; cursor: pointer; font-family: inherit; font-size: .85rem; transition: background-color .15s ease-out, border-color .15s ease-out; }
 .chip:hover { border-color: var(--bronze); } .chip.on { background: var(--bronze); color: #fff; border-color: var(--bronze); }
-.sort { width: 200px; padding: 8px 12px; }
-.fbar2 { display: grid; grid-template-columns: 1.5fr repeat(5, 1fr) auto auto; gap: 8px; align-items: center; margin: 12px 0 6px; }
-.fbar2 .input { padding: 8px 10px; font-size: .85rem; } .check { display: flex; gap: 6px; align-items: center; font-size: .85rem; white-space: nowrap; }
+.sort { width: 200px; max-width: 100%; padding: 8px 12px; background: var(--surface); color: var(--text); border-color: var(--border); }
+.fbar2 { display: grid; grid-template-columns: 1.35fr repeat(5, minmax(0, 1fr)) auto auto; gap: 8px; align-items: center; margin: 12px 0 6px; }
+.fbar2 .input { min-width: 0; width: 100%; padding: 8px 10px; font-size: .85rem; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; } .check { display: flex; gap: 6px; align-items: center; font-size: .85rem; white-space: nowrap; color: var(--text); }
 .cnt { margin-bottom: 0; }
 .cntbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
 .afchips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 8px; }

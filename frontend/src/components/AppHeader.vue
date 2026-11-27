@@ -1,17 +1,27 @@
 <template>
   <!-- GIAO DIỆN 1.0 (Automotive Design Journal / Collector Studio) -->
   <header v-if="theme !== 'v2'" :class="['v1-hdr', { scrolled }]" @mouseleave="mega = ''">
+    <HolidayArtwork v-if="effectiveHoliday !== 'kitty'" placement="header" />
     <div class="v1-hdr-wrap">
       <!-- Mobile burger -->
       <button class="v1-burger" type="button" aria-label="Mở menu" :aria-expanded="navOpen" @click="navOpen = true">
         <i /><i /><i />
       </button>
 
-      <!-- Logo Left: small beautiful black 'ARES / TOYS' wordmark -->
-      <router-link to="/" class="v1-wordmark" @mouseenter="mega = ''">
-        <span class="v1-wm-bold">ARES</span>
-        <span class="v1-wm-slash">/</span>
-        <span class="v1-wm-light">TOYS</span>
+      <!-- Logo Left: Spartan helmet crest + Ares Toys (except Kitty which keeps its custom bow wordmark) -->
+      <router-link to="/" :class="['v1-wordmark', { 'v1-brand-crest': effectiveHoliday !== 'kitty' }]" @mouseenter="mega = ''">
+        <template v-if="effectiveHoliday === 'kitty'">
+          <span v-if="showKittyLogoBow" class="v1-hemblem" aria-hidden="true">
+            <img class="kitty-logo-bow" src="/images/holidays/kitty-bow.svg" alt="" />
+          </span>
+          <span class="v1-wm-bold">ARES</span>
+          <span class="v1-wm-slash">/</span>
+          <span class="v1-wm-light">TOYS</span>
+        </template>
+        <template v-else>
+          <img class="v1-brand-mark" src="/images/logo-mark.png" alt="Ares Toys" />
+          <span class="v1-brand-name"><b>Ares</b> <em>Toys</em></span>
+        </template>
       </router-link>
 
       <!-- Centered Menu: 'Xe RC', 'Mô hình', 'Phụ kiện', 'Bộ sưu tập' -->
@@ -232,9 +242,10 @@
 </template>
 
 <script setup>
+import HolidayArtwork from './HolidayArtwork.vue'
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { navOpen, cartOpen, isMobile } from '../stores/ui'
-import { theme } from '../stores/theme'
+import { theme, effectiveHoliday, holidayDecor, visitorEffectsPaused } from '../stores/theme'
 import { useRouter, useRoute } from 'vue-router'
 import api from '../api'
 import { useAuth } from '../stores/auth'
@@ -270,6 +281,7 @@ const pickTerm = term => {
 }
 
 const auth = useAuth(), cart = useCart(), prefs = usePrefs(), router = useRouter(), route = useRoute()
+const showKittyLogoBow = computed(() => effectiveHoliday.value === 'kitty' && holidayDecor.value && !visitorEffectsPaused.value)
 const bump = ref(false)
 const openCart = () => { if (isMobile.value && route.path !== '/cart') router.push('/cart'); else if (route.path !== '/cart') cartOpen.value = true }
 watch(() => cart.fly, () => { bump.value = false; requestAnimationFrame(() => { bump.value = true; setTimeout(() => bump.value = false, 250) }) })
@@ -356,72 +368,86 @@ const logout = () => { auth.logout(); router.push('/') }
   right: 0;
   z-index: 90;
   height: 74px;
-  background: #ffffff;
-  border-bottom: 1px solid #e5e5e7;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
   font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   transition: box-shadow 0.2s ease;
 }
 .v1-hdr.scrolled {
-  box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.08);
 }
 .v1-hdr-wrap {
+  position: relative;
+  z-index: 2;
   max-width: 1480px;
   height: 100%;
   margin: 0 auto;
-  padding: 0 32px;
+  padding: 0 clamp(14px, 2.2vw, 32px);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: clamp(10px, 1.5vw, 24px);
 }
 
 /* Wordmark left */
 .v1-wordmark {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 6px;
   text-decoration: none;
-  color: #111111;
+  color: var(--text);
   font-size: 1.35rem;
   letter-spacing: -0.01em;
   flex-shrink: 0;
 }
+.v1-hemblem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 2px;
+  flex-shrink: 0;
+}
 .v1-wm-bold {
   font-weight: 800;
-  color: #111111;
+  color: var(--text);
 }
 .v1-wm-slash {
   font-weight: 300;
-  color: #8c8c8c;
+  color: var(--muted);
   margin: 0 1px;
 }
 .v1-wm-light {
   font-weight: 400;
   letter-spacing: 0.05em;
-  color: #111111;
+  color: var(--text);
 }
 
 /* Center Nav */
 .v1-nav {
   display: flex;
   align-items: center;
-  gap: 36px;
+  justify-content: center;
+  flex: 1 1 auto;
+  gap: clamp(10px, 1.5vw, 28px);
   height: 100%;
+  min-width: 0;
 }
 .v1-nav a {
   text-decoration: none;
-  font-size: 0.95rem;
+  font-size: clamp(0.84rem, 0.92vw, 0.95rem);
   font-weight: 500;
-  color: #111111;
+  color: var(--text);
   padding: 8px 0;
   position: relative;
+  white-space: nowrap;
   transition: color 0.15s ease;
 }
 .v1-nav a:hover {
-  color: #6e1c24;
+  color: var(--primary);
 }
 .v1-nav a.on {
   font-weight: 700;
-  color: #111111;
+  color: var(--text);
 }
 .v1-nav a.on::after {
   content: '';
@@ -430,29 +456,33 @@ const logout = () => { auth.logout(); router.push('/') }
   left: 0;
   right: 0;
   height: 2px;
-  background: #111111;
+  background: var(--primary);
 }
 
 /* Right Tools */
 .v1-tools {
   display: flex;
   align-items: center;
-  gap: 18px;
+  flex-shrink: 0;
+  gap: clamp(8px, 1vw, 14px);
+  min-width: 0;
 }
 .v1-search {
   position: relative;
   display: flex;
   align-items: center;
-  background: #f7f7f8;
-  border: 1px solid #e5e5e7;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
   height: 38px;
-  width: 250px;
-  padding: 0 12px;
+  flex: 0 1 clamp(110px, 12.5vw, 210px);
+  width: auto;
+  min-width: 96px;
+  padding: 0 10px;
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 .v1-search:focus-within {
-  border-color: #111111;
-  background: #ffffff;
+  border-color: var(--primary);
+  background: var(--surface);
 }
 .v1-search input {
   border: none;
@@ -460,16 +490,17 @@ const logout = () => { auth.logout(); router.push('/') }
   outline: none;
   padding-left: 8px;
   width: 100%;
+  min-width: 0;
   font-size: 0.84rem;
-  color: #111111;
+  color: var(--text);
   font-family: inherit;
 }
 .v1-search input::placeholder {
-  color: #8c8c8c;
+  color: var(--muted);
 }
 .v1-ib {
   position: relative;
-  color: #111111;
+  color: var(--text);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -481,13 +512,13 @@ const logout = () => { auth.logout(); router.push('/') }
   padding: 4px;
 }
 .v1-ib:hover {
-  color: #6e1c24;
+  color: var(--primary);
 }
 .v1-cnt {
   position: absolute;
   top: -4px;
   right: -6px;
-  background: #6e1c24;
+  background: var(--primary);
   color: #ffffff;
   font-size: 0.62rem;
   font-weight: 700;
@@ -502,20 +533,20 @@ const logout = () => { auth.logout(); router.push('/') }
 .v1-tool-sep {
   width: 1px;
   height: 20px;
-  background: #e5e5e7;
+  background: var(--border);
 }
 .v1-cart {
   display: flex;
   align-items: center;
   gap: 6px;
   text-decoration: none;
-  color: #111111;
+  color: var(--text);
   font-size: 0.92rem;
   font-weight: 500;
   transition: color 0.15s ease;
 }
 .v1-cart:hover {
-  color: #6e1c24;
+  color: var(--primary);
 }
 .v1-cart.bump {
   animation: bump 0.22s ease-out;
@@ -527,9 +558,9 @@ const logout = () => { auth.logout(); router.push('/') }
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #f4f4f6;
-  border: 1px solid #e5e5e7;
-  color: #111111;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  color: var(--text);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -539,7 +570,7 @@ const logout = () => { auth.logout(); router.push('/') }
   overflow: hidden;
 }
 .v1-avatar:hover {
-  border-color: #111111;
+  border-color: var(--primary);
 }
 
 .v1-sugg {
@@ -547,9 +578,9 @@ const logout = () => { auth.logout(); router.push('/') }
   top: 44px;
   right: 0;
   width: 360px;
-  background: #ffffff;
-  border: 1px solid #e5e5e7;
-  box-shadow: 0 16px 36px rgba(0,0,0,0.1);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 16px 36px rgba(0,0,0,0.18);
   padding: 8px;
   z-index: 100;
 }
@@ -559,10 +590,10 @@ const logout = () => { auth.logout(); router.push('/') }
   align-items: center;
   padding: 8px;
   text-decoration: none;
-  color: #111111;
+  color: var(--text);
 }
 .v1-si:hover, .v1-si.hl {
-  background: #f4f4f6;
+  background: var(--bg-2);
 }
 .v1-si img {
   width: 60px;
@@ -574,11 +605,11 @@ const logout = () => { auth.logout(); router.push('/') }
   display: block;
 }
 .v1-si small {
-  color: #737373;
+  color: var(--muted);
 }
 .v1-none {
   padding: 12px;
-  color: #737373;
+  color: var(--muted);
   font-size: 0.85rem;
 }
 .v1-all {
@@ -586,8 +617,8 @@ const logout = () => { auth.logout(); router.push('/') }
   padding: 10px;
   background: none;
   border: none;
-  border-top: 1px solid #e5e5e7;
-  color: #6e1c24;
+  border-top: 1px solid var(--border);
+  color: var(--primary);
   font-weight: 600;
   cursor: pointer;
   text-align: center;
@@ -609,7 +640,7 @@ const logout = () => { auth.logout(); router.push('/') }
   display: block;
   width: 22px;
   height: 2px;
-  background: #111111;
+  background: var(--text);
 }
 
 @media (max-width: 960px) {

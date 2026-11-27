@@ -1,0 +1,1101 @@
+/* ===================== HELLO KITTY RACING THEME (BÓC TÁCH ĐÚNG TỪNG LỚP THEO ẢNH MẪU) ===================== */
+
+html[data-holiday="kitty"],
+html[data-theme][data-holiday="kitty"],
+.admin-preview-frame[data-preview-holiday="kitty"] {
+  --head: 'Be Vietnam Pro', -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --bg: #fff9fb;
+  --bg-2: #fdf2f6;
+  --surface: #ffffff;
+  --card: #ffffff;
+  --card-solid: #ffffff;
+  --tile: #fff4f8;
+  --tile-2: #fce7ef;
+  --border: #f3cedb;
+  --text: #4a152b;
+  --text-2: #6b2944;
+  --muted: #8f576d;
+  --primary: #b81d4a;
+  --primary-hover: #97133a;
+  --primary-active: #780d2d;
+  --accent: #ec4899;
+  --bronze: #b81d4a;
+  --bronze-2: #97133a;
+  --bronze-3: #780d2d;
+  --bronze-soft: #fde8f0;
+  --input: #ffffff;
+  --input-text: #4a152b;
+  --jh-festival-glow: #ec4899;
+  --jh-festival-shade: #881337;
+  --lower-corner: none;
+}
+
+html[data-holiday="kitty"][data-mode="dark"],
+html[data-theme][data-holiday="kitty"][data-mode="dark"],
+.admin-preview-frame.dark[data-preview-holiday="kitty"] {
+  --bg: #211019;
+  --bg-2: #2c1522;
+  --surface: #331a27;
+  --card: #331a27;
+  --card-solid: #331a27;
+  --tile: #3f2030;
+  --tile-2: #4c273b;
+  --border: #6e3753;
+  --text: #fff1f6;
+  --text-2: #f9d5e3;
+  --muted: #dca8be;
+  --primary: #f472b6;
+  --primary-hover: #ec4899;
+  --primary-active: #db2777;
+  --accent: #fb7185;
+  --bronze: #f472b6;
+  --bronze-soft: #4e2238;
+  --input: #2c1522;
+  --input-text: #fff1f6;
+}
+
+/* Header logo bow & navigation */
+.kitty-logo-bow {
+  width: 28px;
+  height: 20px;
+  object-fit: contain;
+  display: block;
+}
+html[data-holiday="kitty"] .v1-wordmark:after,
+html[data-holiday="kitty"] .journal-footer-brand > a > i {
+  background: var(--primary) !important;
+}
+html[data-holiday="kitty"] .v1-hdr {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border-bottom: 1px solid #f4cfd9 !important;
+}
+html[data-holiday="kitty"][data-mode="dark"] .v1-hdr {
+  background: rgba(35, 16, 26, 0.96) !important;
+}
+html[data-holiday="kitty"] .v1-hdr::after {
+  height: 2px !important;
+  background: linear-gradient(90deg, transparent, #f472b6, #b81d4a, #f472b6, transparent) !important;
+}
+html[data-holiday="kitty"] .v1-search {
+  background: #fdf4f7 !important;
+  border-color: #f4cfd9 !important;
+}
+html[data-holiday="kitty"][data-mode="dark"] .v1-search {
+  background: #2c1522 !important;
+}
+
+/* Typography fixes scoped strictly to Kitty Racing */
+html[data-holiday="kitty"] body,
+html[data-holiday="kitty"] .v1-hdr,
+html[data-holiday="kitty"] .kitty-home,
+html[data-holiday="kitty"] .ftr {
+  font-family: 'Be Vietnam Pro', -apple-system, 'Segoe UI', Roboto, sans-serif !important;
+}
+html[data-holiday="kitty"] .kitty-home :is(h2, h3, .pcard .name, .jh-auctions h3, .jh-recent h2, .jh-combo-copy h3),
+html[data-holiday="kitty"] .ftr :is(.news b, .journal-footer-main b, .journal-footer-connect b) {
+  font-family: 'Be Vietnam Pro', -apple-system, 'Segoe UI', Roboto, sans-serif !important;
+  letter-spacing: -0.01em !important;
+}
+html[data-holiday="kitty"] .kitty-home .pcard .name {
+  line-height: 1.3 !important;
+}
+html[data-holiday="kitty"] .kitty-home .jh-auctions h3 {
+  line-height: 1.28 !important;
+}
+
+/* Trang chủ tổng thể */
+html[data-holiday="kitty"][data-mode="light"] .kitty-home {
+  background:
+    radial-gradient(ellipse 36% 24% at 100% 34%, rgba(252, 224, 236, 0.72), transparent 68%),
+    radial-gradient(ellipse 34% 26% at 0% 68%, rgba(253, 232, 240, 0.68), transparent 68%),
+    #fff9fb !important;
+}
+
+/* ==================== 1. LỚP HERO SHOWROOM HỒNG ==================== */
+html[data-theme="v1"][data-holiday="kitty"] .journal-home.kitty-home .jh-hero {
+  grid-template-columns: minmax(0, 1fr) !important;
+  height: clamp(320px, 33.333vw, 600px) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  border-bottom: 1px solid var(--border);
+}
+html[data-holiday="kitty"] .kitty-home .jh-side { display: none !important; }
+html[data-holiday="kitty"] .kitty-home .jh-center.kitty-showcase {
+  grid-column: 1 / -1;
+  position: relative;
+  background: linear-gradient(90deg, #fcf4f2 0%, #fdf2f4 46%, #f9dae5 100%) !important;
+  border-radius: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+html[data-theme="v1"][data-holiday="kitty"] .journal-home.kitty-home .jh-center.kitty-showcase::after {
+  background: none !important;
+}
+html[data-theme="v1"][data-holiday="kitty"][data-mode="dark"] .journal-home.kitty-home .jh-center.kitty-showcase::after {
+  background: linear-gradient(95deg, rgba(38, 12, 26, 0.88) 0%, rgba(38, 12, 26, 0.56) 36%, transparent 60%) !important;
+}
+html[data-theme="v1"][data-holiday="kitty"] .journal-home.kitty-home .jh-center.kitty-showcase:has(.kitty-hero-img-other)::after {
+  background: linear-gradient(95deg, rgba(24, 10, 18, 0.58) 0%, rgba(24, 10, 18, 0.2) 55%, transparent 100%) !important;
+}
+html[data-theme="v1"][data-holiday="kitty"] .journal-home.kitty-home .jh-center.kitty-showcase > img.kitty-hero-img-0 {
+  position: absolute !important;
+  inset: 0 !important;
+  margin: 0 auto !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center 56% !important;
+}
+html[data-theme="v1"][data-holiday="kitty"] .journal-home.kitty-home .jh-center.kitty-showcase > img.kitty-hero-img-other {
+  position: absolute !important;
+  inset: 0 !important;
+  margin: 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center !important;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.kitty-hero-badge {
+  margin-bottom: 16px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: #8f1037;
+  color: #fff5f8;
+  font-size: .75rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  box-shadow: 0 4px 10px #7a123d24;
+}
+.kitty-showcase .jh-headline {
+  z-index: 5;
+  left: clamp(56px, 6vw, 96px);
+}
+.kitty-showcase .jh-headline h1 {
+  font-family: 'Playfair Display', 'Be Vietnam Pro', serif !important;
+  letter-spacing: -0.01em !important;
+}
+.kitty-showcase .jh-hero-cta {
+  z-index: 5;
+  bottom: 24px;
+  border-radius: 999px !important;
+  background: linear-gradient(110deg, #c81e51, #a50d39) !important;
+}
+
+.kitty-hero-copy {
+  position: relative;
+  z-index: 5;
+  height: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: clamp(24px, 3.6vw, 48px) clamp(56px, 6vw, 96px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  pointer-events: none;
+}
+.kitty-hero-copy h1 {
+  margin: 0;
+  font-family: 'Playfair Display', 'Be Vietnam Pro', serif !important;
+  font-weight: 700 !important;
+  font-size: clamp(28px, 3.5vw, 48px) !important;
+  line-height: 1.12 !important;
+  letter-spacing: -0.01em !important;
+  color: #4a152b !important;
+  text-shadow: 0 2px 18px rgba(255, 250, 251, 0.96), 0 0 28px rgba(255, 246, 249, 0.9);
+}
+html[data-holiday="kitty"][data-mode="dark"] .kitty-hero-copy h1 {
+  color: #fff1f6 !important;
+  text-shadow: 0 2px 14px rgba(33, 16, 25, 0.85);
+}
+.kitty-hero-rule {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(210px, 42vw);
+  margin: 12px 0 16px;
+}
+.kitty-hero-rule i {
+  flex: 1;
+  height: 1.5px;
+  background: rgba(184, 29, 74, 0.45);
+}
+html[data-holiday="kitty"] .kitty-hero-rule img {
+  width: 28px !important;
+  height: 22px !important;
+  object-fit: contain !important;
+  flex: none !important;
+  display: block !important;
+}
+.kitty-hero-cta {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  background: linear-gradient(110deg, #c81e51, #a50d39) !important;
+  color: #ffffff !important;
+  font-size: 13px;
+  font-weight: 700;
+  border: 1.5px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 10px 22px -8px rgba(165, 13, 57, 0.65);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.kitty-hero-cta:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px -8px rgba(165, 13, 57, 0.8);
+  color: #fff !important;
+}
+
+.kitty-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 6;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid #f4cfd9;
+  background: rgba(255, 255, 255, 0.88);
+  color: #4a152b;
+  font-size: 20px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(74, 21, 43, 0.14);
+}
+.kitty-nav-btn:hover { background: #ffffff; color: #b81d4a; }
+.kitty-nav-btn.prev { left: 16px; }
+.kitty-nav-btn.next { right: 16px; }
+
+.kitty-hero-dots {
+  position: absolute;
+  right: 22px;
+  bottom: 16px;
+  z-index: 6;
+  display: flex;
+  gap: 7px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(4px);
+}
+.kitty-hero-dots button {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid #b81d4a;
+  background: rgba(255, 255, 255, 0.85);
+  padding: 0;
+  cursor: pointer;
+}
+.kitty-hero-dots button.on {
+  width: 18px;
+  border-radius: 99px;
+  background: #b81d4a;
+}
+
+/* ==================== 2. DANH MỤC & CAM KẾT ==================== */
+html[data-holiday="kitty"] .kitty-home .jh-category-strip {
+  padding: 12px clamp(12px, 2vw, 28px) 0;
+  background: transparent;
+}
+html[data-holiday="kitty"] .kitty-home .jh-categories {
+  border-bottom: 0;
+  margin: 0;
+}
+html[data-holiday="kitty"] .kitty-home .jh-category-rail {
+  background: linear-gradient(180deg, #fff5f8, #fdebf2) !important;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 6px 8px !important;
+  gap: 0 !important;
+  box-shadow: 0 8px 22px -16px rgba(184, 29, 74, 0.28);
+}
+html[data-holiday="kitty"][data-mode="dark"] .kitty-home .jh-category-rail {
+  background: linear-gradient(180deg, #331a27, #2b1521) !important;
+}
+html[data-holiday="kitty"] .kitty-home .jh-category-rail > button {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  padding: 10px 6px !important;
+  color: var(--text) !important;
+}
+html[data-holiday="kitty"] .kitty-home .jh-category-rail > button + button {
+  border-inline-start: 1px solid color-mix(in srgb, var(--border) 80%, transparent) !important;
+}
+html[data-holiday="kitty"] .kitty-home .jh-category-rail > button:hover {
+  background: rgba(255, 255, 255, 0.65) !important;
+}
+html[data-holiday="kitty"] .kitty-mica-svg {
+  width: 75px;
+  height: 40px;
+  display: block;
+  margin: 0 auto 5px;
+}
+html[data-holiday="kitty"] .kitty-home .jh-assurances {
+  background: transparent !important;
+  border-width: 1px 0 !important;
+  border-color: var(--border) !important;
+  border-radius: 0 !important;
+  max-width: 1440px !important;
+  margin: 10px auto 0 !important;
+  padding: 11px 20px !important;
+}
+html[data-holiday="kitty"] .kitty-home .jh-assurances svg {
+  color: var(--primary) !important;
+}
+
+/* ==================== 3. FLASH SALE ĐỎ CHERRY CÓ KITTY LÓ ĐẦU ==================== */
+html[data-theme="v1"][data-holiday="kitty"] .kitty-home .jh-flash,
+html[data-holiday="kitty"] .kitty-home .jh-flash {
+  position: relative;
+  background: linear-gradient(100deg, #9d193d 0%, #bf1f4a 52%, #97153a 100%) !important;
+  background-image: linear-gradient(100deg, #9d193d 0%, #bf1f4a 52%, #97153a 100%) !important;
+  border: 1.5px solid #f472b6 !important;
+  outline: none !important;
+  border-radius: 16px !important;
+  box-shadow: 0 14px 30px -14px rgba(157, 23, 77, 0.6) !important;
+  padding: 16px 22px !important;
+  overflow: visible !important;
+  color: #ffffff !important;
+}
+.kitty-flash-bow {
+  position: absolute;
+  top: -14px;
+  left: 56px;
+  width: 38px;
+  height: 28px;
+  object-fit: contain;
+  transform: rotate(-14deg);
+  z-index: 5;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 6px rgba(74, 12, 34, 0.35));
+}
+html[data-holiday="kitty"] .kitty-home .jh-flash-time,
+html[data-holiday="kitty"] .kitty-home .jh-flash .flash-countdown-v1,
+html[data-holiday="kitty"] .kitty-home .jh-flash .flash-countdown-label,
+html[data-holiday="kitty"] .kitty-home .jh-flash .flash-countdown-digits > i,
+html[data-holiday="kitty"] .kitty-home .jh-flash .flash-countdown-digits small,
+html[data-holiday="kitty"] .kitty-home .jh-flash .jh-flash-time > a {
+  color: #ffffff !important;
+}
+html[data-holiday="kitty"] .kitty-home .jh-flash .flash-countdown-digits b {
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.45) !important;
+}
+html[data-holiday="kitty"] .kitty-home .jh-flash-title {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+}
+html[data-holiday="kitty"] .kitty-home .jh-flash-title > .festival-scene { display: none !important; }
+html[data-holiday="kitty"] .kitty-home .jh-flash-title h2 {
+  font-family: 'Be Vietnam Pro', sans-serif !important;
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: -0.01em !important;
+}
+html[data-holiday="kitty"] .kitty-home .jh-flash-title > :is(h2, small) { grid-column: 2; }
+.kitty-flash-mascot {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  width: clamp(66px, 6.2vw, 90px);
+  height: auto;
+  object-fit: contain;
+  margin-bottom: -22px;
+  margin-left: -6px;
+  position: relative;
+  z-index: 4;
+  filter: drop-shadow(0 4px 8px rgba(74, 12, 34, 0.45));
+}
+html[data-holiday="kitty"] .kitty-home .jh-flash-product {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: inset 1px 0 rgba(255, 255, 255, 0.28) !important;
+  color: #ffffff !important;
+  padding: 4px 8px 4px 14px !important;
+}
+html[data-holiday="kitty"] .kitty-home .jh-flash-product > img {
+  background: #ffffff;
+  padding: 5px;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+html[data-holiday="kitty"] .kitty-home .jh-flash-product :is(span, b, s) {
+  color: #ffffff !important;
+}
+
+/* ==================== 4. TIÊU ĐỀ KHU VỰC CÓ NƠ HỒNG ==================== */
+html[data-holiday="kitty"] .kitty-home .jh-section > header {
+  background: none !important;
+  border-bottom: 1px solid var(--border) !important;
+  border-image: none !important;
+  padding: 0 0 8px !important;
+  margin-bottom: 12px !important;
+}
+html[data-holiday="kitty"] .kitty-home .jh-section > header::before,
+html[data-holiday="kitty"] .kitty-home .jh-section > header > h2::before,
+html[data-holiday="kitty"] .kitty-home .jh-section > header > h2::after {
+  display: none !important;
+  content: none !important;
+}
+html[data-holiday="kitty"] .kitty-home .jh-section > header :is(h2, a) {
+  color: var(--text) !important;
+}
+html[data-holiday="kitty"] .kitty-home .jh-section > header > h2 {
+  padding-inline-start: 34px !important;
+  background: url('/images/holidays/kitty-bow.svg') left center / 26px 19px no-repeat !important;
+}
+
+/* ==================== 5. COMBO ƯU ĐÃI + STICKER + CỜ CARO ==================== */
+html[data-holiday="kitty"] .kitty-home .jh-section:has(.jh-combos) > header {
+  position: relative;
+  align-items: center !important;
+  min-height: 42px;
+  overflow: visible !important;
+  background: none !important;
+}
+.kitty-combo-ribbon {
+  flex: 1;
+  height: 44px;
+  min-width: 0;
+  object-fit: contain;
+  object-position: center;
+  pointer-events: none;
+  margin: -6px 8px;
+}
+html[data-holiday="kitty"] .kitty-home .jh-combo {
+  background: linear-gradient(125deg, #fff5f8, #fce7ef) !important;
+  border: 1.5px solid #f3c8d8 !important;
+  outline: none !important;
+  border-radius: 14px !important;
+  overflow: visible !important;
+  box-shadow: 0 10px 24px -16px rgba(184, 29, 74, 0.35) !important;
+}
+html[data-holiday="kitty"][data-mode="dark"] .kitty-home .jh-combo {
+  background: linear-gradient(125deg, #331a27, #2b1521) !important;
+}
+html[data-holiday="kitty"] .kitty-home .jh-combo > img.jh-combo-photo {
+  border-radius: 13px;
+  clip-path: inset(0 round 12.5px);
+}
+html[data-holiday="kitty"][data-mode="light"] .kitty-home .jh-combo > img.jh-combo-photo {
+  mix-blend-mode: multiply;
+  filter: brightness(1.06) contrast(1.03);
+}
+html[data-holiday="kitty"] .kitty-home .jh-combo::before {
+  content: '' !important;
+  position: absolute;
+  inset: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  z-index: 1 !important;
+  pointer-events: none;
+  background: linear-gradient(96deg, rgba(255, 245, 248, 0.94) 0%, rgba(253, 236, 242, 0.72) 44%, transparent 78%) !important;
+  mask-image: none !important;
+  opacity: 1 !important;
+  border-radius: 13px;
+  transform: none !important;
+  rotate: 0deg !important;
+  animation: none !important;
+}
+html[data-holiday="kitty"][data-mode="dark"] .kitty-home .jh-combo::before {
+  background: linear-gradient(96deg, rgba(44, 21, 34, 0.92) 0%, rgba(44, 21, 34, 0.72) 48%, transparent 82%) !important;
+}
+html[data-holiday="kitty"] .kitty-home .jh-combo::after {
+  content: '' !important;
+  position: absolute;
+  inset: auto 0 0 0 !important;
+  height: 10px !important;
+  z-index: 2 !important;
+  pointer-events: none;
+  background: repeating-conic-gradient(#be185d 0% 25%, #fff5f8 0% 50%) 0 0 / 10px 10px !important;
+  mask-image: linear-gradient(90deg, #000 0%, transparent 32%, transparent 66%, #000 100%) !important;
+  opacity: 0.75;
+  border-radius: 0 0 13px 13px;
+}
+.kitty-combo-top-bow {
+  position: absolute !important;
+  top: -11px !important;
+  right: 14px !important;
+  width: 32px !important;
+  height: 24px !important;
+  object-fit: contain !important;
+  transform: rotate(10deg);
+  z-index: 5 !important;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 5px rgba(74, 21, 43, 0.25));
+}
+html[data-holiday="kitty"] .kitty-home .jh-combo-copy {
+  top: 14px !important;
+  left: 16px !important;
+  bottom: 14px !important;
+  display: flex;
+  flex-direction: column;
+  z-index: 4 !important;
+}
+html[data-holiday="kitty"] .kitty-home .jh-combo-copy > b {
+  margin-top: auto !important;
+  position: relative;
+  z-index: 5;
+  color: var(--primary) !important;
+}
+html[data-holiday="kitty"] .kitty-home .jh-small-cta {
+  z-index: 4 !important;
+  border-radius: 999px !important;
+  background: linear-gradient(110deg, #b81d4a, #97133a) !important;
+}
+html[data-holiday="kitty"] .kitty-home .jh-combo img.kitty-combo-decal {
+  position: absolute !important;
+  width: clamp(46px, 16%, 66px) !important;
+  height: auto !important;
+  object-fit: contain !important;
+  z-index: 3 !important;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 10px rgba(74, 21, 43, 0.28));
+}
+html[data-holiday="kitty"] .kitty-home .jh-combo:nth-child(1) img.kitty-combo-decal {
+  left: 8px !important;
+  right: auto !important;
+  bottom: 12px !important;
+  top: auto !important;
+}
+html[data-holiday="kitty"] .kitty-home .jh-combo:nth-child(2) img.kitty-combo-decal {
+  left: 16px !important;
+  right: auto !important;
+  bottom: 44px !important;
+  top: auto !important;
+  width: clamp(46px, 15%, 64px) !important;
+}
+html[data-holiday="kitty"] .kitty-home .jh-combo:nth-child(3) {
+  overflow: visible !important;
+}
+html[data-holiday="kitty"] .kitty-home .jh-combo:nth-child(3) img.kitty-combo-decal {
+  top: -10px !important;
+  right: 12px !important;
+  bottom: auto !important;
+  left: auto !important;
+  width: clamp(54px, 18%, 74px) !important;
+}
+
+/* ==================== 6. SẢN PHẨM, ĐẤU GIÁ, ĐÁNH GIÁ & STICKER DECAL ==================== */
+html[data-holiday="kitty"] .kitty-home .jh-paired-sections > .jh-section {
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+html[data-holiday="kitty"] .kitty-home .pcard {
+  border: 1.25px solid var(--border) !important;
+  border-radius: 12px !important;
+  padding: 8px !important;
+  background: var(--surface) !important;
+  box-shadow: 0 6px 18px -14px rgba(184, 29, 74, 0.28) !important;
+}
+html[data-holiday="kitty"] .kitty-home .pcard .thumb {
+  border: 1px solid #f7dce6 !important;
+  border-radius: 9px !important;
+  background: #fff9fb !important;
+}
+html[data-holiday="kitty"][data-mode="light"] .kitty-home .pcard .pimg {
+  mix-blend-mode: multiply;
+  filter: brightness(1.04) contrast(1.03);
+}
+html[data-holiday="kitty"][data-mode="dark"] .kitty-home .pcard .thumb {
+  background: #3f2030 !important;
+  border-color: #6e3753 !important;
+}
+html[data-holiday="kitty"] .kitty-home .pcard .buy:not(.buy-out),
+html[data-holiday="kitty"] .kitty-home .jh-auction-cta {
+  background: linear-gradient(110deg, #b81d4a, #97133a) !important;
+  color: #ffffff !important;
+  border-radius: 8px !important;
+}
+
+/* Góc trên trái card (Nơ hồng / Cờ caro) — KHÔNG chạm nút .tools góc trên phải */
+.kitty-corner-bow {
+  position: absolute !important;
+  top: 5px !important;
+  left: 6px !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: 24px !important;
+  height: 18px !important;
+  object-fit: contain !important;
+  display: block !important;
+  z-index: 4 !important;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px rgba(74, 21, 43, 0.22));
+}
+.kitty-corner-check {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 34px;
+  height: 24px;
+  z-index: 3;
+  pointer-events: none;
+  background: repeating-conic-gradient(#b81d4a 0% 25%, #fff5f8 0% 50%) 0 0 / 10px 10px;
+  mask-image: linear-gradient(135deg, #000 42%, transparent 72%);
+  opacity: 0.85;
+}
+
+/* Sticker decal viền trắng PNG ở góc dưới phải ảnh */
+.kitty-home img.kitty-decal {
+  position: absolute !important;
+  right: 4px !important;
+  bottom: 3px !important;
+  left: auto !important;
+  top: auto !important;
+  width: clamp(28px, 18%, 42px) !important;
+  height: auto !important;
+  max-height: 44% !important;
+  object-fit: contain !important;
+  z-index: 3 !important;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 6px rgba(74, 21, 43, 0.28));
+}
+.kitty-track-decal,
+.kitty-spark-decal {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  width: 64px;
+  height: 26px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+html[data-holiday="kitty"] .kitty-home .jh-auctions > a {
+  background: var(--surface) !important;
+  border: 1.25px solid var(--border) !important;
+  border-radius: 12px !important;
+  padding: 8px !important;
+}
+html[data-theme][data-holiday="kitty"] .kitty-home .jh-auction-image {
+  position: relative;
+  aspect-ratio: 2 / 1 !important;
+  background: #fff9fb !important;
+  border: 1px solid #f7dce6 !important;
+  border-radius: 9px !important;
+  overflow: hidden !important;
+}
+html[data-holiday="kitty"][data-mode="dark"] .kitty-home .jh-auction-image {
+  background: #3f2030 !important;
+  border-color: #6e3753 !important;
+}
+html[data-theme][data-holiday="kitty"] .kitty-home .jh-auction-image > img.jh-auction-photo {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+}
+html[data-theme][data-holiday="kitty"] .kitty-home .jh-auction-image > img.kitty-decal {
+  position: absolute !important;
+  inset: auto 4px 4px auto !important;
+  width: clamp(30px, 18%, 44px) !important;
+  height: auto !important;
+  max-height: 45% !important;
+  object-fit: contain !important;
+  z-index: 3 !important;
+  transform: none !important;
+}
+html[data-theme][data-holiday="kitty"] .kitty-home .jh-auction-image > img.kitty-corner-bow {
+  position: absolute !important;
+  inset: 5px auto auto 6px !important;
+  width: 24px !important;
+  height: 18px !important;
+  object-fit: contain !important;
+  z-index: 4 !important;
+  transform: none !important;
+}
+
+html[data-holiday="kitty"] .kitty-home .jh-apparel-disclosure {
+  background: var(--surface) !important;
+  border: 1.25px solid var(--border) !important;
+  border-radius: 12px !important;
+  padding-inline: 16px !important;
+}
+html[data-holiday="kitty"] .kitty-home .jh-apparel-disclosure summary > span:first-child {
+  padding-inline-start: 30px;
+  background: url('/images/holidays/kitty-bow.svg') left center / 22px 16px no-repeat;
+  color: var(--text) !important;
+}
+html[data-holiday="kitty"] .kitty-home .jh-recent {
+  background: transparent !important;
+  border-inline: 0 !important;
+  border-radius: 0 !important;
+  border-color: var(--border) !important;
+}
+html[data-holiday="kitty"] .kitty-home .jh-reviews > div > a {
+  border: 1.25px solid var(--border) !important;
+  border-radius: 12px !important;
+  background: var(--surface) !important;
+}
+html[data-holiday="kitty"] .kitty-home .jh-reviews img.kitty-review-decal {
+  position: absolute;
+  bottom: 6px;
+  right: 8px;
+  width: 34px;
+  height: auto;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 4px rgba(74, 21, 43, 0.25));
+}
+html[data-holiday="kitty"] .kitty-home .jh-reviews > div > a > img:not(.kitty-review-decal) {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+/* ==================== 7. NEWSLETTER HỒNG PHẤN & FOOTER ==================== */
+html[data-holiday="kitty"] .ftr {
+  position: relative;
+  overflow-x: clip !important;
+  overflow-y: visible !important;
+  background: #fff8fa !important;
+  border-top: 2px solid #f3c8d8 !important;
+  color: var(--text) !important;
+}
+html[data-holiday="kitty"][data-mode="dark"] .ftr {
+  background: #211019 !important;
+}
+.kitty-ftr-art {
+  position: absolute;
+  top: 14px;
+  height: auto;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.96;
+}
+.kitty-ftr-art-l {
+  left: 0;
+  width: clamp(130px, 14vw, 210px);
+}
+.kitty-ftr-art-r {
+  right: 0;
+  top: 6px;
+  width: clamp(140px, 15vw, 225px);
+}
+html[data-holiday="kitty"] .ftr .news:has(.kitty-news-decal),
+html[data-holiday="kitty"][data-holiday-decor="1"] .ftr .news:has(.kitty-news-decal) {
+  position: relative;
+  overflow: visible !important;
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) minmax(240px, 0.8fr) !important;
+  align-items: center !important;
+  gap: 16px;
+  margin-top: 22px !important;
+  background: linear-gradient(95deg, #fde2ec 0%, #fbd3e3 50%, #fde8f0 100%) !important;
+  border: 1.5px solid #f3c2d5 !important;
+  border-radius: 14px !important;
+  padding: 18px 26px 18px 22px !important;
+  color: #4a152b !important;
+  z-index: 2;
+}
+html[data-holiday="kitty"][data-mode="dark"] .ftr .news:has(.kitty-news-decal) {
+  background: linear-gradient(95deg, #3c1b2c, #4b2136) !important;
+  color: #fff1f6 !important;
+}
+html[data-holiday="kitty"][data-holiday-decor="1"]:not([data-holiday="none"]) .ftr .news :is(b, span, p) {
+  color: #4a152b !important;
+}
+html[data-holiday="kitty"][data-mode="dark"][data-holiday-decor="1"]:not([data-holiday="none"]) .ftr .news :is(b, span, p) {
+  color: #fff1f6 !important;
+}
+html[data-theme="v2"][data-holiday="kitty"] .ftr :is(.logo, nav a, .main a) {
+  color: var(--text) !important;
+}
+html[data-theme="v2"][data-holiday="kitty"] .ftr .logo b {
+  color: var(--primary) !important;
+}
+html[data-holiday="kitty"] .ftr .news .journal-news-photo {
+  opacity: 0.08 !important;
+  border-radius: 13px;
+}
+html[data-holiday="kitty"] .ftr .news::before,
+html[data-holiday="kitty"] .ftr .news::after {
+  display: none !important;
+}
+.kitty-news-decal {
+  position: relative !important;
+  width: clamp(78px, 7.6vw, 108px) !important;
+  height: auto !important;
+  max-width: 108px !important;
+  flex: none !important;
+  margin: -26px 0 -22px -6px !important;
+  object-fit: contain !important;
+  z-index: 4;
+  filter: drop-shadow(0 5px 10px rgba(74, 21, 43, 0.25));
+}
+.kitty-news-hearts {
+  position: absolute;
+  left: clamp(92px, 8.8vw, 122px);
+  top: 8px;
+  color: #e11d48;
+  font-size: 16px;
+  line-height: 1;
+  transform: rotate(14deg);
+  pointer-events: none;
+  z-index: 4;
+}
+.kitty-news-bow-r {
+  position: absolute;
+  right: -10px;
+  top: -14px;
+  width: 36px;
+  height: 27px;
+  object-fit: contain;
+  transform: rotate(14deg);
+  pointer-events: none;
+  z-index: 4;
+  filter: drop-shadow(0 3px 6px rgba(74, 21, 43, 0.25));
+}
+html[data-holiday="kitty"] .ftr .journal-footer-main {
+  border-top: 0 !important;
+  background: transparent !important;
+}
+.kitty-footer-connect p {
+  margin-bottom: 8px;
+}
+.kitty-footer-form {
+  display: flex;
+  align-items: stretch;
+  border: 1.25px solid #e9b6c9;
+  border-radius: 7px;
+  overflow: hidden;
+  background: #ffffff;
+}
+.kitty-footer-form input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  padding: 7px 10px;
+  font-size: 11px;
+  color: #4a152b;
+  background: transparent;
+  outline: none;
+}
+.kitty-footer-form input::placeholder {
+  color: #9e6a80;
+}
+.kitty-footer-form button {
+  width: 34px;
+  border: 0;
+  background: linear-gradient(110deg, #b81d4a, #97133a);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.kitty-footer-form button:hover {
+  background: linear-gradient(110deg, #97133a, #780d2d);
+}
+html[data-holiday="kitty"][data-mode="dark"] .kitty-footer-form {
+  background: #2c1522;
+  border-color: #6e3753;
+}
+html[data-holiday="kitty"][data-mode="dark"] .kitty-footer-form input {
+  color: #fff1f6;
+}
+html[data-holiday="kitty"] .ftr .bottom {
+  border-top: 1px solid var(--border);
+  padding-top: 14px !important;
+  color: var(--muted) !important;
+  font-family: 'Be Vietnam Pro', sans-serif !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-holiday="kitty"][data-holiday-motion="1"] .kitty-home .thumb:hover .kitty-decal {
+    animation: kitty-decal-bob .45s ease-out;
+  }
+}
+@keyframes kitty-decal-bob {
+  50% { translate: 0 -3px; rotate: 5deg; }
+}
+
+@media (max-width: 750px) {
+  html[data-holiday="kitty"] .ftr .news:has(.kitty-news-decal) {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  html[data-holiday="kitty"] .ftr .news form {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 960px) {
+  .kitty-ftr-art,
+  .kitty-news-hearts,
+  .kitty-news-bow-r {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+
+  .kitty-combo-ribbon {
+    display: none;
+  }
+}
+@media (max-width: 650px) {
+  html[data-theme="v1"][data-holiday="kitty"] .journal-home.kitty-home .jh-hero {
+    height: 220px !important;
+  }
+  .kitty-hero-copy {
+    padding: 16px 46px;
+  }
+  .kitty-nav-btn {
+    width: 28px;
+    height: 28px;
+    font-size: 16px;
+  }
+}
+
+/* Raster tire tread replaces the dashed paths in the ribbon, cards and footer. */
+.kitty-combo-ribbon {
+  background:
+    url('/images/holidays/kitty-tire-track.png') 3% center / 22% auto no-repeat,
+    url('/images/holidays/kitty-tire-track.png') 38% 36% / 16% auto no-repeat,
+    url('/images/holidays/kitty-tire-track.png') 96% 65% / 17% auto no-repeat;
+}
+.kitty-home .pcard .thumb > img.kitty-track-decal {
+  position: absolute;
+  inset: auto 5px 4px auto;
+  width: min(28%, 66px);
+  height: auto;
+  aspect-ratio: 3;
+  object-fit: contain;
+  opacity: .72;
+}
+.kitty-ftr-track {
+  position: absolute;
+  top: 86px;
+  z-index: 0;
+  width: clamp(100px, 13vw, 194px);
+  height: auto;
+  opacity: .72;
+  pointer-events: none;
+}
+.kitty-ftr-track-left { left: -26px; rotate: 18deg; scale: -1 1; }
+.kitty-ftr-track-right { right: -25px; rotate: -15deg; }
+html[data-holiday="kitty"][data-mode="dark"] :is(.kitty-track-decal,.kitty-ftr-track) { opacity: .86; }
+
+@media (max-width: 960px) {
+  .kitty-ftr-track { display: none; }
+}
+@media (max-width: 650px) {
+  html[data-theme="v1"][data-holiday="kitty"] .journal-home.kitty-home .jh-hero {
+    height: clamp(300px, 68vw, 400px) !important;
+  }
+  html[data-theme="v1"][data-holiday="kitty"] .journal-home.kitty-home .jh-center.kitty-showcase > img.kitty-hero-img-0 {
+    object-fit: contain !important;
+    object-position: center bottom !important;
+  }
+  html[data-holiday="kitty"] .kitty-showcase:has(.kitty-hero-img-0) .kitty-hero-copy {
+    justify-content: flex-start;
+    padding: 18px 44px 0;
+  }
+  .kitty-hero-copy .kitty-hero-badge { margin-bottom: 6px; }
+  .kitty-hero-copy .kitty-hero-rule { margin: 6px 0 8px; }
+}
+
+/* The supplied campaign artwork is shown at its original desktop proportions. */
+.kitty-campaign-art {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+html[data-theme="v1"][data-holiday="kitty"] .journal-home.kitty-home .kitty-showcase .kitty-campaign-art > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 56%;
+}
+@media (min-width: 961px) {
+  html[data-theme="v1"][data-holiday="kitty"] .journal-home.kitty-home .jh-hero {
+    height: auto !important;
+    aspect-ratio: 1024 / 238;
+  }
+  html[data-theme="v1"][data-holiday="kitty"] .journal-home.kitty-home .kitty-showcase:has(.kitty-campaign-art)::after {
+    background: none !important;
+  }
+  .kitty-showcase:has(.kitty-campaign-art) .kitty-hero-copy {
+    position: absolute;
+    inset: 0;
+    max-width: none;
+    padding: 0;
+  }
+  .kitty-showcase:has(.kitty-campaign-art) .kitty-hero-copy > :is(h1, .kitty-hero-badge, .kitty-hero-rule) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .kitty-showcase:has(.kitty-campaign-art) .kitty-hero-cta,
+  .kitty-showcase:has(.kitty-campaign-art) .kitty-nav-btn,
+  .kitty-showcase:has(.kitty-campaign-art) .kitty-hero-dots,
+  .kitty-showcase:has(.kitty-campaign-art) .kitty-hero-dots button {
+    position: absolute;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+    border: 0;
+    background: transparent !important;
+    color: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none;
+  }
+  .kitty-showcase:has(.kitty-campaign-art) .kitty-hero-cta {
+    inset: 70% auto auto 7.1%;
+    width: 17%;
+    height: 14%;
+    transform: none;
+  }
+  .kitty-showcase:has(.kitty-campaign-art) .kitty-nav-btn { top: 65%; width: 3.3%; height: 14%; }
+  .kitty-showcase:has(.kitty-campaign-art) .kitty-nav-btn.prev { left: 1.5%; }
+  .kitty-showcase:has(.kitty-campaign-art) .kitty-nav-btn.next { right: 1.5%; }
+  .kitty-showcase:has(.kitty-campaign-art) .kitty-hero-dots {
+    inset: auto 2.2% 3.8% auto;
+    width: 4.8%;
+    height: 10%;
+    display: flex;
+    gap: 0;
+  }
+  .kitty-showcase:has(.kitty-campaign-art) .kitty-hero-dots button {
+    position: relative;
+    width: 33.333%;
+    height: 100%;
+  }
+  .kitty-showcase:has(.kitty-campaign-art) :is(a, button):focus-visible {
+    outline: 2px solid #7f1033;
+    outline-offset: 2px;
+  }
+  html[data-holiday="kitty"] .kitty-home .jh-content {
+    padding-inline: clamp(18px, 2vw, 32px);
+  }
+  html[data-holiday="kitty"] .kitty-home .jh-paired-sections {
+    column-gap: clamp(14px, 2.5vw, 34px);
+  }
+}
+@media (max-width: 650px) {
+  html[data-theme="v1"][data-holiday="kitty"] .journal-home.kitty-home .kitty-showcase .kitty-campaign-art > img {
+    object-fit: contain;
+    object-position: center bottom;
+  }
+}
