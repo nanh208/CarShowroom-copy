@@ -1,5 +1,6 @@
 <template>
-  <div class="container page">
+ <SupportV1 v-if="theme === 'v1'" :auth="auth" :warranty-form="w" :result="wr" :w-error="wErr" :t-error="tErr" :ticket="t" :tickets="mine" :categories="cats" @chat="openChat" @lookup="lookup" @create-ticket="createTicket"/>
+  <div v-else class="container page">
     <Breadcrumb :items="[{ label: 'Dịch vụ & Hỗ trợ' }]" />
     <h1>Trung tâm hỗ trợ</h1>
     <p class="muted">Chúng tôi luôn sẵn sàng giúp bạn chọn đồ chơi, xử lý đơn hàng, bảo hành và kỹ thuật RC.</p>
@@ -57,6 +58,8 @@
   </div>
 </template>
 <script setup>
+import SupportV1 from '../components/SupportV1.vue'
+import { theme } from '../stores/theme'
 import Attachments from '../components/Attachments.vue'
 import { ref, reactive, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -73,9 +76,10 @@ const openChat = () => dispatchEvent(new Event('open-chat'))
 async function lookup() { wErr.value = ''; wr.value = null; try { wr.value = (await api.get('/warranty', { params: w })).data } catch (e) { wErr.value = errMsg(e) } }
 async function createTicket() {
   tErr.value = ''
+  if (!auth.loggedIn) { router.push('/login?redirect=/support'); return }
   try { const { data } = await api.post('/tickets', t); toast('Đã tạo phiếu ' + data.code); router.push(`/support/tickets/${data.code}`) } catch (e) { tErr.value = errMsg(e) }
 }
-onMounted(async () => { loadCatalog(); if (auth.loggedIn) mine.value = (await api.get('/tickets')).data.slice(0, 5) })
+onMounted(async () => { try { const draft=sessionStorage.getItem('ares-support-draft'); if(auth.loggedIn && draft){Object.assign(t,JSON.parse(draft));sessionStorage.removeItem('ares-support-draft')} } catch {} loadCatalog(); if (auth.loggedIn) mine.value = (await api.get('/tickets')).data.slice(0, 5) })
 </script>
 <style scoped>
 .channels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 18px 0; }

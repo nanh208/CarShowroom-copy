@@ -1,0 +1,965 @@
+﻿/* ===================== GIAO DIỆN NGÀY LỄ ARES TOYS (8 CHỦ ĐỀ × SÁNG/TỐI ĐỒNG BỘ TOÀN SITE) ===================== */
+
+/* 1. Giáng Sinh / Noel (Tuyết Trắng & Đỏ Thông) */
+html[data-holiday="christmas"],
+html[data-theme][data-holiday="christmas"],
+.admin-preview-frame[data-preview-holiday="christmas"] {
+  --primary: #b91c1c; --primary-hover: #991b1b; --primary-active: #7f1d1d;
+  --accent: #15803d; --bronze: #b91c1c; --bronze-2: #991b1b; --bronze-3: #7f1d1d; --bronze-soft: #fef2f2;
+  --v2-orange: #b91c1c;
+  --bg: #f8fafc; --bg-2: #f1f5f9; --surface: #ffffff; --card: #ffffff; --card-solid: #ffffff;
+  --tile: #f1f5f9; --tile-2: #e2e8f0; --border: #e2d4d6;
+  --text: #18181b; --text-2: #3f3f46; --muted: #64748b;
+}
+html[data-holiday="christmas"][data-mode="dark"],
+html[data-theme][data-holiday="christmas"][data-mode="dark"],
+.admin-preview-frame.dark[data-preview-holiday="christmas"] {
+  --primary: #ef4444; --primary-hover: #dc2626; --accent: #22c55e; --bronze: #ef4444; --bronze-soft: #3a1719;
+  --bg: #0f171e; --bg-2: #16222c; --surface: #182530; --card: #182530; --card-solid: #182530;
+  --tile: #1e2e3b; --tile-2: #273a4a; --border: #334859;
+  --text: #f8fafc; --text-2: #cbd5e1; --muted: #94a3b8;
+  --input: #16222c; --input-text: #f8fafc;
+}
+
+/* 2. Tết Nguyên Đán (Kem Hoàng Kim & Đỏ Son) */
+html[data-holiday="tet"],
+html[data-theme][data-holiday="tet"],
+.admin-preview-frame[data-preview-holiday="tet"] {
+  --primary: #c81e1e; --primary-hover: #a51414; --primary-active: #830d0d;
+  --accent: #d97706; --bronze: #c81e1e; --bronze-2: #a51414; --bronze-3: #830d0d; --bronze-soft: #fef3c7;
+  --v2-orange: #c81e1e;
+  --bg: #fffdf6; --bg-2: #fef7e5; --surface: #ffffff; --card: #ffffff; --card-solid: #ffffff;
+  --tile: #fdf3dc; --tile-2: #fae7be; --border: #eed39b;
+  --text: #27150c; --text-2: #52321e; --muted: #8a6443;
+}
+html[data-holiday="tet"][data-mode="dark"],
+html[data-theme][data-holiday="tet"][data-mode="dark"],
+.admin-preview-frame.dark[data-preview-holiday="tet"] {
+  --primary: #f87171; --primary-hover: #ef4444; --accent: #facc15; --bronze: #f87171; --bronze-soft: #3b1c14;
+  --bg: #1d0c0c; --bg-2: #291212; --surface: #2d1414; --card: #2d1414; --card-solid: #2d1414;
+  --tile: #3a1a1a; --tile-2: #482121; --border: #6b2b2b;
+  --text: #fef3c7; --text-2: #fde68a; --muted: #d6a77a;
+  --input: #291212; --input-text: #fef3c7;
+}
+
+/* 3. Mùa Xuân / Hoa Đào (Hồng Anh Đào Pastel & Vàng Nhạt) */
+html[data-holiday="spring"],
+html[data-theme][data-holiday="spring"],
+.admin-preview-frame[data-preview-holiday="spring"] {
+  --primary: #be185d; --primary-hover: #9d174d; --primary-active: #831843;
+  --accent: #ec4899; --bronze: #be185d; --bronze-2: #9d174d; --bronze-3: #831843; --bronze-soft: #fce7f3;
+  --v2-orange: #db2777;
+  --bg: #fff7fa; --bg-2: #fdf0f5; --surface: #ffffff; --card: #ffffff; --card-solid: #ffffff;
+  --tile: #fce7f3; --tile-2: #fbcfe8; --border: #f3cddc;
+  --text: #2d1221; --text-2: #592b43; --muted: #8d5c76;
+}
+html[data-holiday="spring"][data-mode="dark"],
+html[data-theme][data-holiday="spring"][data-mode="dark"],
+.admin-preview-frame.dark[data-preview-holiday="spring"] {
+  --primary: #f472b6; --primary-hover: #ec4899; --accent: #fbcfe8; --bronze: #f472b6; --bronze-soft: #3d162c;
+  --bg: #1c0f18; --bg-2: #271522; --surface: #2c1826; --card: #2c1826; --card-solid: #2c1826;
+  --tile: #381e30; --tile-2: #47273d; --border: #633554;
+  --text: #fdf2f8; --text-2: #fbcfe8; --muted: #d89cbc;
+  --input: #271522; --input-text: #fdf2f8;
+}
+
+/* 4. Valentine 14/2 (Sáng: Hồng Ruby · Tối: Đỏ Rượu Vang Neon) */
+html[data-holiday="valentine"],
+html[data-theme][data-holiday="valentine"],
+.admin-preview-frame[data-preview-holiday="valentine"] {
+  --primary: #db2777; --primary-hover: #be185d; --primary-active: #9d174d;
+  --accent: #f43f5e; --bronze: #db2777; --bronze-2: #be185d; --bronze-3: #9d174d; --bronze-soft: #ffe4ef;
+  --v2-orange: #db2777;
+  --bg: #fff1f5; --bg-2: #ffe4ec; --surface: #ffffff; --card: #ffffff; --card-solid: #ffffff;
+  --tile: #ffe4ee; --tile-2: #fecdd9; --border: #f5bfd0;
+  --text: #310d1b; --text-2: #5c1c36; --muted: #9b516e;
+}
+html[data-holiday="valentine"][data-mode="dark"],
+html[data-theme][data-holiday="valentine"][data-mode="dark"],
+.admin-preview-frame.dark[data-preview-holiday="valentine"] {
+  --primary: #f472b6; --primary-hover: #ec4899; --accent: #fb7185; --bronze: #f472b6; --bronze-soft: #4c112a;
+  --bg: #260715; --bg-2: #340b1d; --surface: #3b0e22; --card: #3b0e22; --card-solid: #3b0e22;
+  --tile: #49132b; --tile-2: #5c1837; --border: #7a234a;
+  --text: #fff1f5; --text-2: #fbcfe8; --muted: #e59ab8;
+  --input: #340b1d; --input-text: #fff1f5;
+}
+
+/* 5. Tết Trung Thu (Sáng: Kem Ấm Ánh Trăng · Tối: Xanh Chàm Đêm Trăng Rằm) */
+html[data-holiday="midautumn"],
+html[data-theme][data-holiday="midautumn"],
+.admin-preview-frame[data-preview-holiday="midautumn"] {
+  --primary: #b45309; --primary-hover: #92400e; --primary-active: #78350f;
+  --accent: #d97706; --bronze: #b45309; --bronze-2: #92400e; --bronze-3: #78350f; --bronze-soft: #fef3c7;
+  --v2-orange: #d97706;
+  --bg: #fdf8ee; --bg-2: #f9eed9; --surface: #ffffff; --card: #ffffff; --card-solid: #ffffff;
+  --tile: #faeccd; --tile-2: #f5dca5; --border: #ead2a0;
+  --text: #271b0c; --text-2: #523b1e; --muted: #8a6b44;
+}
+html[data-holiday="midautumn"][data-mode="dark"],
+html[data-theme][data-holiday="midautumn"][data-mode="dark"],
+.admin-preview-frame.dark[data-preview-holiday="midautumn"] {
+  --primary: #f59e0b; --primary-hover: #d97706; --accent: #fde047; --bronze: #fbbf24; --bronze-soft: #23334c;
+  --bg: #0a1628; --bg-2: #10213b; --surface: #132847; --card: #132847; --card-solid: #132847;
+  --tile: #183257; --tile-2: #20406d; --border: #335583;
+  --text: #f8f4e8; --text-2: #e2dcc8; --muted: #b3bed1;
+  --input: #10213b; --input-text: #f8f4e8;
+}
+
+/* 6. Halloween (Tím Đêm Huyền Bí & Cam Bí Ngô Neon — áp dụng cả Sáng & Tối để giữ đúng chất Spooky Night) */
+html[data-holiday="halloween"],
+html[data-theme][data-holiday="halloween"],
+.admin-preview-frame[data-preview-holiday="halloween"] {
+  --primary: #f97316; --primary-hover: #ea580c; --primary-active: #c2410c;
+  --accent: #a855f7; --bronze: #f97316; --bronze-2: #ea580c; --bronze-3: #c2410c; --bronze-soft: #2e1846;
+  --v2-orange: #f97316;
+  --bg: #110a1f; --bg-2: #1a102f; --surface: #1f1438; --card: #1f1438; --card-solid: #1f1438;
+  --tile: #291a4a; --tile-2: #34215d; --border: #55358e;
+  --text: #f6f1ff; --text-2: #dfd3f7; --muted: #b69fe0;
+  --input: #1a102f; --input-text: #f6f1ff;
+}
+
+/* 7. Lễ 30/4 - 2/9 (Đỏ Cờ & Sao Vàng Trang Trọng) */
+html[data-holiday="national"],
+html[data-theme][data-holiday="national"],
+.admin-preview-frame[data-preview-holiday="national"] {
+  --primary: #cc1717; --primary-hover: #a91010; --primary-active: #840b0b;
+  --accent: #eab308; --bronze: #cc1717; --bronze-2: #a91010; --bronze-3: #840b0b; --bronze-soft: #fef9c3;
+  --v2-orange: #dc2626;
+  --bg: #fffdf9; --bg-2: #fef6e4; --surface: #ffffff; --card: #ffffff; --card-solid: #ffffff;
+  --tile: #fef2d6; --tile-2: #fde4ab; --border: #f0cf85;
+  --text: #23110e; --text-2: #4f2a22; --muted: #8b5b4f;
+}
+html[data-holiday="national"][data-mode="dark"],
+html[data-theme][data-holiday="national"][data-mode="dark"],
+.admin-preview-frame.dark[data-preview-holiday="national"] {
+  --primary: #f87171; --primary-hover: #ef4444; --accent: #fde047; --bronze: #f87171; --bronze-soft: #3a1919;
+  --bg: #1b0a0a; --bg-2: #281010; --surface: #2f1414; --card: #2f1414; --card-solid: #2f1414;
+  --tile: #3c1b1b; --tile-2: #4c2222; --border: #6e2d2d;
+  --text: #fef9c3; --text-2: #fde68a; --muted: #d6a49a;
+  --input: #281010; --input-text: #fef9c3;
+}
+
+/* 8. Black Friday (Đen Carbon & Tia Lửa Neon) */
+html[data-holiday="blackfriday"],
+html[data-theme][data-holiday="blackfriday"],
+.admin-preview-frame[data-preview-holiday="blackfriday"] {
+  --primary: #f97316; --primary-hover: #ea580c; --primary-active: #c2410c;
+  --accent: #ef4444; --bronze: #f97316; --bronze-2: #ea580c; --bronze-3: #c2410c; --bronze-soft: #fff7ed;
+  --v2-orange: #f97316;
+}
+html[data-holiday="blackfriday"][data-mode="dark"],
+html[data-theme][data-holiday="blackfriday"][data-mode="dark"],
+.admin-preview-frame.dark[data-preview-holiday="blackfriday"] {
+  --primary: #fb923c; --primary-hover: #f97316; --accent: #f87171; --bronze: #fb923c; --bronze-soft: #3b1c0e;
+  --bg: #0c0c0f; --bg-2: #16161b; --surface: #1b1b22; --card: #1b1b22; --card-solid: #1b1b22;
+  --tile: #24242d; --tile-2: #2f2f3b; --border: #3f3f4e;
+  --text: #f4f4f5; --text-2: #d4d4d8; --muted: #a1a1aa;
+  --input: #16161b; --input-text: #f4f4f5;
+}
+
+/* ===================== ĐỒNG BỘ MÀU NHẤN & TƯƠNG PHẢN TOÀN SITE ===================== */
+html[data-holiday]:not([data-holiday="none"]) body,
+html[data-holiday]:not([data-holiday="none"]) .journal-home {
+  background: var(--bg);
+  color: var(--text);
+}
+html[data-holiday]:not([data-holiday="none"]) .jh-hero-cta,
+html[data-holiday]:not([data-holiday="none"]) .jh-small-cta,
+html[data-holiday]:not([data-holiday="none"]) .journal-ticket-edge,
+html[data-holiday]:not([data-holiday="none"]) .journal-cart .summary .ship .fill,
+html[data-theme="v1"][data-holiday]:not([data-holiday="none"]) .btn:not(.btn-outline):not(.buy-out):not(.btn-social):not(.btn-fb) {
+  background: linear-gradient(110deg, var(--primary), var(--primary-hover)) !important;
+  color: #fff !important;
+  border-radius: 8px;
+}
+html[data-holiday]:not([data-holiday="none"]) .jh-headline small,
+html[data-holiday]:not([data-holiday="none"]) .jh-combo-copy > b,
+html[data-holiday]:not([data-holiday="none"]) .journal-sale-cards .pcard .foot .price,
+html[data-holiday]:not([data-holiday="none"]) .journal-checkout .summary .total > b,
+html[data-holiday]:not([data-holiday="none"]) .journal-auction-detail .bidbox .big,
+html[data-holiday]:not([data-holiday="none"]) .journal-cart-combo,
+html[data-theme="v1"][data-holiday]:not([data-holiday="none"]) .pcard .foot .price {
+  color: var(--primary) !important;
+}
+
+/* Các nền tối (Halloween, Trung Thu Dark, Valentine Dark, Black Friday Dark, hoặc bất kỳ mode dark) */
+html[data-holiday="halloween"] .pcard .foot .price,
+html[data-holiday="midautumn"][data-mode="dark"] .pcard .foot .price,
+html[data-holiday="valentine"][data-mode="dark"] .pcard .foot .price,
+html[data-holiday][data-mode="dark"]:not([data-holiday="none"]) .pcard .foot .price {
+  color: #fef08a !important;
+}
+
+/* ===================== HEADER STOREFRONT ===================== */
+html[data-holiday]:not([data-holiday="none"]) .v1-hdr,
+html[data-holiday]:not([data-holiday="none"]) .hdr {
+  background: color-mix(in srgb, var(--surface) 95%, transparent) !important;
+  border-bottom: 1px solid var(--border) !important;
+  color: var(--text) !important;
+}
+html[data-holiday]:not([data-holiday="none"]) .v1-nav a,
+html[data-holiday]:not([data-holiday="none"]) .v1-ib,
+html[data-holiday]:not([data-holiday="none"]) .v1-cart,
+html[data-holiday]:not([data-holiday="none"]) .v1-avatar {
+  color: var(--text) !important;
+}
+html[data-holiday]:not([data-holiday="none"]) .v1-nav a:hover,
+html[data-holiday]:not([data-holiday="none"]) .v1-nav a.on { color: var(--primary) !important; }
+html[data-holiday]:not([data-holiday="none"]) .v1-nav a.on::after { background: var(--primary) !important; }
+html[data-holiday]:not([data-holiday="none"]) .v1-search {
+  background: var(--bg-2) !important;
+  border-color: var(--border) !important;
+  border-radius: 99px !important;
+}
+html[data-holiday]:not([data-holiday="none"]) .v1-search input { color: var(--text) !important; }
+html[data-holiday]:not([data-holiday="none"]) .v1-search input::placeholder { color: var(--muted) !important; }
+html[data-holiday]:not([data-holiday="none"]) .v1-cnt { background: var(--primary) !important; }
+html[data-holiday]:not([data-holiday="none"]) .v1-tool-sep { background: var(--border) !important; }
+html[data-holiday]:not([data-holiday="none"]) .v1-burger i { background: var(--text) !important; }
+html[data-holiday]:not([data-holiday="none"]) .v1-avatar { background: var(--bg-2) !important; border-color: var(--border) !important; }
+
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .v1-hdr::after,
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .hdr::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: -2px;
+  height: 3px;
+  pointer-events: none;
+  z-index: 4;
+  background: linear-gradient(90deg, transparent, var(--primary), var(--accent), var(--primary), transparent);
+}
+
+/* ===================== HERO TRIPTYCH ===================== */
+html[data-theme="v1"][data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .journal-home .jh-center,
+html[data-theme="v1"][data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .journal-home .jh-side {
+  border-radius: 14px;
+  outline: 1px solid color-mix(in srgb, var(--primary) 55%, var(--accent));
+  outline-offset: -1px;
+  box-shadow: 0 16px 34px -16px color-mix(in srgb, var(--primary) 50%, transparent);
+}
+html[data-theme="v1"][data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .journal-home .jh-center:after {
+  background: linear-gradient(125deg, rgba(15, 16, 24, 0.35), transparent 58%);
+}
+html[data-theme="v1"][data-holiday="spring"][data-holiday-decor="1"] .journal-home .jh-center:after,
+html[data-theme="v1"][data-holiday="tet"][data-holiday-decor="1"] .journal-home .jh-center:after {
+  background: linear-gradient(125deg, rgba(255, 250, 244, 0.55), transparent 55%);
+}
+
+html[data-theme="v1"] .journal-home .jh-center.has-holiday-showcase {
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--primary) 50%, #130b10), #130b10 82%);
+}
+html[data-theme="v1"] .journal-home .jh-center.has-holiday-showcase > img {
+  height: 100%;
+  object-fit: cover;
+  object-position: left center;
+}
+html[data-theme="v1"][data-holiday-decor="1"] .journal-home .jh-center.has-holiday-showcase::after {
+  background: none;
+}
+.has-holiday-art .jh-hero {
+  grid-template-columns: minmax(0, 24fr) minmax(0, 52fr) minmax(0, 24fr);
+}
+.has-holiday-art .jh-category-strip { position: relative; }
+.has-holiday-art .jh-side > .jh-side-original { display: none; }
+.has-holiday-art .jh-side > .jh-side-art {
+  object-fit: cover;
+  object-position: center bottom;
+}
+.has-holiday-art .jh-side > span {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.has-holiday-art .jh-hero-cta {
+  border: 1px solid color-mix(in srgb, var(--accent) 80%, #fff);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+html[data-holiday="national"][data-holiday-decor="1"] .has-holiday-art :is(.jh-side, .jh-center) {
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
+}
+html[data-holiday="national"][data-holiday-decor="1"] .has-holiday-art .jh-category-rail > button {
+  border-color: transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+html[data-holiday="national"][data-holiday-decor="1"] .has-holiday-art .jh-category-rail > button::after { display: block; }
+html[data-holiday="national"][data-holiday-decor="1"] .has-holiday-art .jh-assurances {
+  border-inline-color: transparent;
+  border-radius: 0;
+  background: transparent;
+}
+@media (min-width: 651px) and (max-width: 1000px) {
+  .has-holiday-art .jh-side > .jh-side-art { display: none; }
+  .has-holiday-art .jh-side > .jh-side-original { display: block; }
+  .has-holiday-art .jh-side > span { width: auto; height: auto; padding: 24px 12px 13px; clip-path: none; }
+}
+@media (max-width: 650px) {
+  .has-holiday-art .jh-hero { grid-template-columns: 1fr 1fr; }
+  .has-holiday-art .jh-center { height: clamp(175px, 45vw, 292px); }
+}
+.jh-headline.jh-headline-accessible {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ===================== THANH DANH MỤC & CAM KẾT ===================== */
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .jh-category-rail > button {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 4px 14px -8px color-mix(in srgb, var(--primary) 26%, transparent);
+  transition: transform .2s ease, border-color .2s ease, background .2s ease;
+}
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .jh-category-rail > button:after { display: none; }
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .jh-category-rail > button:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary);
+  background: var(--bronze-soft);
+}
+/* QUAN TRỌNG: Tắt mix-blend-mode: multiply trên nền tối và đồng bộ khung nhẹ cho cả 8 danh mục */
+html[data-holiday="halloween"] .jh-category-rail img,
+html[data-holiday="midautumn"][data-mode="dark"] .jh-category-rail img,
+html[data-holiday="valentine"][data-mode="dark"] .jh-category-rail img,
+html[data-holiday][data-mode="dark"]:not([data-holiday="none"]) .jh-category-rail img {
+  mix-blend-mode: normal !important;
+  background: rgba(255, 255, 255, 0.88);
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+html[data-holiday="halloween"] .jh-cat-svg,
+html[data-holiday="midautumn"][data-mode="dark"] .jh-cat-svg,
+html[data-holiday="valentine"][data-mode="dark"] .jh-cat-svg,
+html[data-holiday][data-mode="dark"]:not([data-holiday="none"]) .jh-cat-svg {
+  color: var(--accent) !important;
+  background: color-mix(in srgb, var(--tile-2) 78%, transparent);
+  padding: 6px 10px;
+  border-radius: 8px;
+  width: 75px;
+  height: 40px;
+  margin: 0 auto 5px;
+  display: block;
+}
+
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .jh-assurances {
+  background: color-mix(in srgb, var(--surface) 88%, var(--bronze-soft));
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .jh-assurances > span {
+  border-right-color: var(--border);
+  color: var(--text);
+}
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .jh-assurances svg {
+  color: var(--primary);
+}
+
+/* ===================== FLASH SALE BANNER ===================== */
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .jh-flash,
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .journal-sale-story,
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .promo-banner {
+  position: relative;
+  border-radius: 16px;
+  border: 2px solid color-mix(in srgb, var(--accent) 78%, #fde047);
+  box-shadow: 0 16px 36px -14px color-mix(in srgb, var(--primary) 55%, transparent);
+  background-size: cover !important;
+  background-position: center !important;
+  color: #fff;
+  overflow: hidden;
+}
+html[data-holiday="valentine"][data-holiday-decor="1"] :is(.jh-flash, .journal-sale-story) {
+  border-color: #f472b6;
+  box-shadow: 0 0 22px -6px rgba(244, 114, 182, 0.7);
+}
+html[data-holiday="halloween"][data-holiday-decor="1"] :is(.jh-flash, .journal-sale-story) {
+  border-color: #f97316;
+  box-shadow: 0 0 24px -6px rgba(249, 115, 22, 0.72);
+}
+html[data-holiday="midautumn"][data-holiday-decor="1"] :is(.jh-flash, .journal-sale-story) {
+  border-color: #fbbf24;
+  box-shadow: 0 0 22px -6px rgba(251, 191, 36, 0.55);
+}
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .journal-sale-story { padding: 24px; }
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .journal-sale-story h2 {
+  color: #fff !important;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, .55);
+}
+
+html[data-holiday="christmas"][data-holiday-decor="1"] :is(.jh-flash, .journal-sale-story) { background-image: linear-gradient(110deg, rgba(15,35,24,.82), rgba(127,29,29,.72)), url('/images/holidays/christmas-banner.jpg') !important; }
+html[data-holiday="tet"][data-holiday-decor="1"] :is(.jh-flash, .journal-sale-story) { background-image: linear-gradient(110deg, rgba(105,12,12,.82), rgba(161,20,20,.68)), url('/images/holidays/tet-banner.jpg') !important; }
+html[data-holiday="spring"][data-holiday-decor="1"] :is(.jh-flash, .journal-sale-story) { background-image: linear-gradient(110deg, rgba(110,18,58,.82), rgba(160,36,88,.66)), url('/images/holidays/spring-banner.jpg') !important; }
+html[data-holiday="valentine"][data-holiday-decor="1"] :is(.jh-flash, .journal-sale-story) { background-image: linear-gradient(110deg, rgba(80,7,36,.84), rgba(157,23,77,.68)), url('/images/holidays/valentine-banner.jpg') !important; }
+html[data-holiday="midautumn"][data-holiday-decor="1"] :is(.jh-flash, .journal-sale-story) { background-image: linear-gradient(110deg, rgba(12,24,46,.86), rgba(120,53,15,.68)), url('/images/holidays/midautumn-banner.jpg') !important; }
+html[data-holiday="halloween"][data-holiday-decor="1"] :is(.jh-flash, .journal-sale-story) { background-image: linear-gradient(110deg, rgba(24,13,44,.86), rgba(124,45,18,.7)), url('/images/holidays/halloween-banner.jpg') !important; }
+html[data-holiday="national"][data-holiday-decor="1"] :is(.jh-flash, .journal-sale-story) { background-image: linear-gradient(110deg, rgba(127,29,29,.82), rgba(180,83,9,.68)), url('/images/holidays/national-banner.jpg') !important; }
+html[data-holiday="blackfriday"][data-holiday-decor="1"] :is(.jh-flash, .journal-sale-story) { background-image: linear-gradient(110deg, rgba(9,9,11,.85), rgba(124,45,18,.72)), url('/images/holidays/blackfriday-banner.jpg') !important; }
+
+html[data-holiday="national"] { --jh-festival-shade: #790810; --jh-festival-glow: #da3014; }
+html[data-holiday="tet"] { --jh-festival-shade: #67060d; --jh-festival-glow: #b72113; }
+html[data-holiday="spring"] { --jh-festival-shade: #401e28; --jh-festival-glow: #9c365a; }
+html[data-holiday="valentine"] { --jh-festival-shade: #4d0b22; --jh-festival-glow: #a91a46; }
+html[data-holiday="midautumn"] { --jh-festival-shade: #541421; --jh-festival-glow: #9d4224; }
+html[data-holiday="midautumn"][data-mode="dark"] { --jh-festival-shade: #08172a; --jh-festival-glow: #233654; }
+html[data-holiday="halloween"] { --jh-festival-shade: #190f26; --jh-festival-glow: #45215c; }
+html[data-holiday="christmas"] { --jh-festival-shade: #650914; --jh-festival-glow: #a8252d; }
+
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"], [data-holiday="blackfriday"], [data-holiday="kitty"]) .journal-home .jh-flash {
+  border: 0;
+  outline: 2px solid color-mix(in srgb, var(--accent) 75%, #fff2c2);
+  outline-offset: -2px;
+  background-image:
+    radial-gradient(ellipse at bottom left, var(--jh-festival-glow), transparent 42%),
+    radial-gradient(ellipse at top right, var(--jh-festival-glow), transparent 40%),
+    linear-gradient(var(--jh-festival-shade), var(--jh-festival-shade)) !important;
+}
+
+
+.has-holiday-art .jh-flash {
+  box-shadow: inset 0 0 18px color-mix(in srgb, var(--accent) 34%, transparent),
+    0 4px 24px -8px var(--jh-festival-glow);
+}
+.has-holiday-art .jh-flash::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 8% 0%, color-mix(in srgb, var(--accent) 72%, transparent), transparent 26%),
+    radial-gradient(ellipse at 92% 100%, color-mix(in srgb, var(--accent) 62%, transparent), transparent 25%);
+  opacity: .48;
+}
+html[data-holiday="national"][data-holiday-decor="1"] .has-holiday-art :is(.jh-flash, .jh-combo) > .hcframe { display: none; }
+html[data-holiday="national"][data-holiday-decor="1"] .has-holiday-art .jh-flash::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 115px;
+  height: 100%;
+  pointer-events: none;
+  background: url('/images/holidays/national-flash-corner.jpg') right bottom / contain no-repeat;
+  mask-image: linear-gradient(90deg, transparent, #000 57%);
+}
+html[data-holiday="national"][data-holiday-decor="1"] .has-holiday-art .jh-flash-product {
+  position: relative;
+  z-index: 1;
+  color: white !important;
+  background: transparent;
+  border: 0 !important;
+  border-radius: 0;
+  box-shadow: inset 1px 0 #ffffff35;
+}
+html[data-holiday="national"][data-holiday-decor="1"] .has-holiday-art .jh-flash-product b { color: white; }
+html[data-holiday-motion="1"] .has-holiday-art .jh-flash::before {
+  animation: holiday-banner-glow 4.8s ease-in-out infinite alternate;
+}
+@keyframes holiday-banner-glow {
+  from { opacity: .28; }
+  to { opacity: .76; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-holiday-motion="1"] .has-holiday-art .jh-flash::before { animation: none; }
+}
+
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"], [data-holiday="kitty"]) .jh-flash-product {
+  background: rgba(15, 18, 30, 0.34);
+  backdrop-filter: blur(4px);
+  color: #ffffff !important;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  padding: 6px 10px !important;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+}
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"], [data-holiday="kitty"]) .jh-flash-product b { color: #fde047; }
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"], [data-holiday="kitty"]) .jh-flash-product s { color: rgba(255,255,255,.72); }
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"], [data-holiday="kitty"]) .jh-flash-product > img {
+  border-radius: 7px;
+  background: #ffffff;
+  padding: 3px;
+}
+
+/* ===================== TIÊU ĐỀ SECTION & HỌA TIẾT ĐẶC TRƯNG ===================== */
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .jh-section > header h2,
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .journal-voucher-heading h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .jh-section > header h2::after,
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .journal-voucher-heading h2::after {
+  width: 68px;
+  height: 3px;
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+}
+html[data-holiday="christmas"][data-holiday-decor="1"] .jh-section > header h2::before { content: '❄'; font-size: .88em; color: var(--primary); }
+html[data-holiday="tet"][data-holiday-decor="1"] .jh-section > header h2::before { content: '🧧'; font-size: .85em; }
+html[data-holiday="spring"][data-holiday-decor="1"] .jh-section > header h2::before { content: '🌸'; font-size: .85em; }
+html[data-holiday="valentine"][data-holiday-decor="1"] .jh-section > header h2::before { content: '💝'; font-size: .85em; }
+html[data-holiday="midautumn"][data-holiday-decor="1"] .jh-section > header h2::before { content: '🏮'; font-size: .85em; }
+html[data-holiday="halloween"][data-holiday-decor="1"] .jh-section > header h2::before { content: '🎃'; font-size: .85em; }
+html[data-holiday="national"][data-holiday-decor="1"] .jh-section > header h2::before { content: '★'; font-size: .88em; color: #eab308; }
+html[data-holiday="blackfriday"][data-holiday-decor="1"] .jh-section > header h2::before { content: '⚡'; font-size: .88em; color: var(--primary); }
+
+/* ===================== COMBO, SẢN PHẨM, ĐẤU GIÁ, ĐÁNH GIÁ & VOUCHER ===================== */
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .jh-combo,
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .tile,
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .ccard,
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .cc {
+  position: relative;
+  border-radius: 14px !important;
+  outline: 2px solid color-mix(in srgb, var(--primary) 42%, transparent);
+  outline-offset: -2px;
+  box-shadow: 0 12px 26px -14px color-mix(in srgb, var(--primary) 38%, transparent);
+}
+/* Đảm bảo chữ trên thẻ Combo luôn sắc nét trong Dark Mode (tất cả ngày lễ, trừ kitty xử lý riêng) & Halloween */
+html[data-mode="dark"]:not([data-holiday="kitty"]) .journal-home .jh-combo::after,
+html[data-holiday="halloween"] .journal-home .jh-combo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(96deg, rgba(14, 14, 22, 0.92) 0%, rgba(14, 14, 22, 0.74) 56%, rgba(14, 14, 22, 0.16) 90%) !important;
+  pointer-events: none;
+  z-index: 1;
+}
+html[data-holiday]:not([data-holiday="none"]) .jh-combo-copy { z-index: 4 !important; }
+html[data-mode="dark"]:not([data-holiday="kitty"]) .journal-home .jh-combo-copy,
+html[data-holiday="halloween"] .journal-home .jh-combo-copy {
+  z-index: 4 !important;
+  color: #f8fafc !important;
+}
+html[data-mode="dark"]:not([data-holiday="kitty"]) .journal-home .jh-combo-copy h3,
+html[data-holiday="halloween"] .journal-home .jh-combo-copy h3 {
+  color: #ffffff !important;
+}
+html[data-mode="dark"]:not([data-holiday="kitty"]) .journal-home .jh-combo-copy p,
+html[data-holiday="halloween"] .journal-home .jh-combo-copy p {
+  color: #d8dae6 !important;
+}
+html[data-mode="dark"]:not([data-holiday="kitty"]) .journal-home .jh-combo-copy > b,
+html[data-holiday="halloween"] .journal-home .jh-combo-copy > b {
+  color: #fde047 !important;
+}
+html[data-mode="dark"] .journal-home .jh-small-cta,
+html[data-holiday="halloween"] .journal-home .jh-small-cta {
+  z-index: 4 !important;
+}
+/* Góc trái Combo không đè tiêu đề; góc phải thu gọn */
+.jh-combo > .hcframe .hcf-tl { display: none !important; }
+.jh-combo > .hcframe .hcf-tr { width: 56px; height: 56px; opacity: .82; }
+/* Tương phản nút Hết hàng trên nền tối / Halloween */
+html[data-mode="dark"] .pcard .buy.buy-out,
+html[data-holiday="halloween"] .pcard .buy.buy-out {
+  background: color-mix(in srgb, var(--tile-2) 88%, #fff 12%) !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border) !important;
+}
+
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .journal-ticket,
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .promo,
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .bc,
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .acard {
+  border: 1.5px solid color-mix(in srgb, var(--primary) 36%, var(--border)) !important;
+  border-radius: 12px;
+  box-shadow: 0 10px 24px -14px color-mix(in srgb, var(--primary) 42%, transparent);
+}
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .journal-ticket {
+  background: linear-gradient(135deg, var(--bronze-soft), var(--surface) 55%) !important;
+}
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .journal-ticket-code {
+  color: var(--primary) !important;
+  background: var(--bronze-soft);
+  border: 1px dashed var(--primary);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .pcard {
+  border: 1.5px solid color-mix(in srgb, var(--primary) 30%, var(--border)) !important;
+  border-radius: 12px !important;
+  background: var(--surface) !important;
+  transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+}
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .pcard:hover {
+  transform: translateY(-4px);
+  border-color: var(--primary) !important;
+  box-shadow: 0 14px 28px -12px color-mix(in srgb, var(--primary) 48%, transparent);
+}
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .pcard .thumb {
+  border-radius: 9px !important;
+  border: 1px solid color-mix(in srgb, var(--primary) 24%, transparent);
+  background: var(--tile) !important;
+}
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .pcard .buy:not(.buy-out) {
+  border-radius: 8px !important;
+  background: var(--primary) !important;
+  color: #fff !important;
+}
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .jh-auctions > a {
+  background: var(--surface);
+  border: 1.5px solid color-mix(in srgb, var(--primary) 30%, var(--border));
+  border-radius: 12px;
+}
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .jh-auction-image {
+  border-radius: 8px;
+}
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .jh-auction-cta {
+  border-radius: 8px;
+}
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .jh-recent,
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .jh-reviews > div > a {
+  border-color: var(--border);
+  background: var(--surface);
+  border-radius: 12px;
+}
+
+/* ===================== NEWSLETTER & FOOTER ===================== */
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .ftr {
+  background: color-mix(in srgb, var(--surface) 92%, var(--bronze-soft)) !important;
+  color: var(--text) !important;
+  border-top: 3px solid var(--primary) !important;
+  box-shadow: inset 0 4px 16px color-mix(in srgb, var(--primary) 12%, transparent);
+}
+html[data-theme="v2"][data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .ftr :is(.logo, nav a, .main a) {
+  color: var(--text) !important;
+}
+html[data-theme="v2"][data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .ftr .logo b {
+  color: var(--primary) !important;
+}
+html[data-theme="v2"][data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .ftr nav a:hover {
+  color: var(--primary) !important;
+}
+html[data-theme="v2"][data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .ftr .bottom {
+  color: var(--text-2) !important;
+}
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .ftr .news {
+  background-size: cover !important;
+  background-position: center !important;
+  border-radius: 14px;
+  margin-top: 14px !important;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 55%, rgba(255,255,255,.35)) !important;
+}
+html[data-holiday="christmas"][data-holiday-decor="1"] .ftr .news { background-image: linear-gradient(100deg, rgba(15,35,24,.84), rgba(127,29,29,.72)), url('/images/holidays/christmas-banner.jpg') !important; }
+html[data-holiday="tet"][data-holiday-decor="1"] .ftr .news { background-image: linear-gradient(100deg, rgba(105,12,12,.84), rgba(161,20,20,.68)), url('/images/holidays/tet-banner.jpg') !important; }
+html[data-holiday="spring"][data-holiday-decor="1"] .ftr .news { background-image: linear-gradient(100deg, rgba(110,18,58,.84), rgba(160,36,88,.68)), url('/images/holidays/spring-banner.jpg') !important; }
+html[data-holiday="valentine"][data-holiday-decor="1"] .ftr .news { background-image: linear-gradient(100deg, rgba(80,7,36,.84), rgba(157,23,77,.68)), url('/images/holidays/valentine-banner.jpg') !important; }
+html[data-holiday="midautumn"][data-holiday-decor="1"] .ftr .news { background-image: linear-gradient(100deg, rgba(12,24,46,.88), rgba(120,53,15,.68)), url('/images/holidays/midautumn-banner.jpg') !important; }
+html[data-holiday="halloween"][data-holiday-decor="1"] .ftr .news { background-image: linear-gradient(100deg, rgba(24,13,44,.88), rgba(124,45,18,.72)), url('/images/holidays/halloween-banner.jpg') !important; }
+html[data-holiday="national"][data-holiday-decor="1"] .ftr .news { background-image: linear-gradient(100deg, rgba(127,29,29,.84), rgba(180,83,9,.68)), url('/images/holidays/national-banner.jpg') !important; }
+html[data-holiday="blackfriday"][data-holiday-decor="1"] .ftr .news { background-image: linear-gradient(100deg, rgba(9,9,11,.88), rgba(124,45,18,.72)), url('/images/holidays/blackfriday-banner.jpg') !important; }
+
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .ftr .news:before { display: none; }
+html[data-holiday][data-holiday-decor="1"]:not([data-holiday="none"]) .ftr .news span { color: rgba(255, 255, 255, 0.88) !important; }
+
+/* ===================== HIỆU ỨNG SPOTLIGHT KHI TRỢ LÝ 3D CHỈ ĐƯỜNG ===================== */
+.ares-bot-spotlight {
+  position: relative;
+  outline: 3px solid var(--primary) !important;
+  outline-offset: 4px;
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--primary) 28%, transparent), 0 18px 40px -10px rgba(0, 0, 0, .35) !important;
+  animation: aresSpotlight 1.2s ease-in-out infinite alternate;
+  transition: outline .2s ease;
+}
+@keyframes aresSpotlight {
+  from { box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 24%, transparent); }
+  to { box-shadow: 0 0 0 11px color-mix(in srgb, var(--accent) 42%, transparent); }
+}
+
+html[data-holiday][data-holiday-decor="1"] .ftr:has(> .holiday-artwork.at-footer) .ftr-holiday-art { display: none; }
+html[data-holiday][data-holiday-decor="1"] .ftr:has(> .holiday-artwork.at-footer) .news {
+  background: radial-gradient(ellipse at 0% 100%, var(--jh-festival-glow), transparent 56%),
+    radial-gradient(ellipse at 100% 0%, var(--jh-festival-glow), transparent 42%),
+    var(--jh-festival-shade) !important;
+}
+html[data-holiday][data-holiday-decor="1"] .ftr:has(> .holiday-artwork.at-footer) .journal-news-photo { opacity: .22; }
+
+/* Shared spacing for seasonal storefront controls. */
+html[data-holiday]:not([data-holiday="none"]) .hbar-acts :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  line-height: 1.2;
+}
+html[data-holiday]:not([data-holiday="none"]) .hbar-txt { min-width: 0; overflow-wrap: anywhere; }
+html[data-holiday]:not([data-holiday="none"]) .journal-home :is(.jh-hero-cta, .jh-small-cta, .jh-auction-cta) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.25;
+  min-height: 32px;
+}
+html[data-holiday]:not([data-holiday="none"]) .jh-flash-product > div { min-width: 0; overflow-wrap: anywhere; }
+html[data-holiday]:not([data-holiday="none"]) .jh-section > header { gap: 12px; align-items: baseline; }
+html[data-holiday]:not([data-holiday="none"]) .jh-section > header > a { flex-shrink: 0; }
+html[data-holiday]:not([data-holiday="none"]) .journal-home :is(button, a):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+html[data-holiday="blackfriday"] { --jh-festival-glow: #bd550d; --jh-festival-shade: #15131a; }
+html[data-holiday-decor="1"] .journal-home .jh-section > header {
+  border-image: linear-gradient(90deg, var(--jh-festival-glow), var(--border) 65%) 1;
+}
+html[data-holiday-decor="1"] .jh-slider { display: flex; align-items: center; }
+html[data-holiday-decor="1"] .jh-slider button { min-height: 28px; min-width: 26px; line-height: 1; }
+@media (max-width: 650px) {
+  html[data-holiday-decor="1"] .journal-home .jh-hero-cta { left: 12px; bottom: 10px; transform: none; max-width: calc(100% - 118px); padding: 6px 12px; }
+  html[data-holiday-decor="1"] .journal-home .jh-slider { right: 10px; bottom: 10px; }
+  html[data-holiday-decor="1"] .jh-assurances > span { min-width: 0; line-height: 1.35; }
+  html[data-holiday-decor="1"] .jh-assurances svg { flex-shrink: 0; }
+}
+
+/* Carry the seasonal palette through the catalog and footer. */
+html[data-holiday-decor="1"] .journal-home :is(.jh-reviews > div > a, .jh-auctions > a, .jh-apparel-disclosure, .jh-recent) {
+  background: linear-gradient(130deg, color-mix(in srgb, var(--jh-festival-glow) 9%, var(--surface)), var(--surface) 62%);
+  border: 1px solid color-mix(in srgb, var(--jh-festival-glow) 36%, var(--border));
+  border-radius: 10px;
+}
+html[data-holiday-decor="1"] .jh-products .pcard { box-shadow: inset 0 -2px color-mix(in srgb, var(--jh-festival-glow) 55%, transparent); }
+html[data-holiday-decor="1"] .jh-auctions > a { display: flex; flex-direction: column; min-width: 0; }
+html[data-holiday-decor="1"] .jh-auctions .jh-auction-cta { margin-top: auto; }
+html[data-holiday-decor="1"] .jh-recent { padding-inline: 12px; }
+html[data-holiday-decor="1"] .jh-reviews p { overflow-wrap: anywhere; }
+html[data-holiday-decor="1"] .ftr .journal-footer-main {
+  border-top: 2px solid color-mix(in srgb, var(--jh-festival-glow) 65%, var(--border));
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--jh-festival-glow) 7%, transparent), transparent 55%);
+}
+html[data-holiday-decor="1"] .ftr form { min-width: 0; }
+html[data-holiday-decor="1"] .ftr input { min-width: 0; }
+
+.jh-motion-filter { position: absolute; pointer-events: none; }
+.journal-home.has-holiday-art .jh-hero img.jh-fabric-layer {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; filter: url(#jh-fabric-wave);
+  object-fit: cover; z-index: 1;
+}
+.jh-hero .jh-fabric-side {
+  object-position: center bottom;
+  mask-image: radial-gradient(ellipse 68% 29% at 6% 0%, black 35%, transparent),
+    radial-gradient(ellipse 60% 26% at 100% 100%, black 30%, transparent);
+}
+.jh-hero .jh-side:last-child .jh-fabric-side {
+  mask-image: radial-gradient(ellipse 70% 29% at 98% 0%, black 38%, transparent),
+    radial-gradient(ellipse 65% 25% at 100% 95%, black 40%, transparent);
+}
+.jh-hero .jh-fabric-center {
+  object-position: left center;
+  mask-image: radial-gradient(ellipse 26% 32% at 54% 13%, black 42%, transparent),
+    radial-gradient(ellipse 36% 14% at 98% 100%, black 35%, transparent);
+}
+html[data-holiday="valentine"] .jh-fabric-center,
+html[data-holiday="tet"] .jh-fabric-center {
+  mask-image: radial-gradient(ellipse 21% 28% at 96% 84%, black 38%, transparent);
+}
+@media (min-width:651px) and (max-width:1000px) {
+  .journal-home.has-holiday-art .jh-hero img.jh-fabric-side { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journal-home.has-holiday-art .jh-hero img.jh-fabric-layer { display: none; }
+}
+
+html[data-holiday="national"] { --lower-corner: url('/images/holidays/national-corner.jpg'); }
+html[data-holiday="spring"] { --lower-corner: url('/images/holidays/spring-corner.jpg'); }
+html[data-holiday="tet"] { --lower-corner: url('/images/holidays/tet-corner.jpg'); }
+html[data-holiday="valentine"] { --lower-corner: url('/images/holidays/valentine-corner.jpg'); }
+html[data-holiday="midautumn"] { --lower-corner: url('/images/holidays/midautumn-corner.jpg'); }
+html[data-holiday="halloween"] { --lower-corner: url('/images/holidays/halloween-corner.jpg'); }
+html[data-holiday="christmas"] { --lower-corner: url('/images/holidays/christmas-corner.jpg'); }
+html[data-holiday="blackfriday"] { --lower-corner: repeating-linear-gradient(125deg, transparent 0 8px, #ff8c26 9px 12px, transparent 13px 19px); }
+html[data-holiday-decor="1"] :is(.jh-combo, .jh-reviews > div > a, .jh-auction-image, .ftr .news) { position: relative; }
+html[data-holiday-decor="1"] :is(.jh-combo, .jh-reviews > div > a, .jh-auction-image, .ftr .news)::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: auto auto 0 0;
+  width: clamp(34px, 4vw, 72px);
+  height: 32px;
+  z-index: 1;
+  background: var(--lower-corner) left bottom / cover no-repeat;
+  mask-image: radial-gradient(ellipse at bottom left, black 28%, transparent 73%);
+  transform-origin: left bottom;
+}
+html[data-holiday-decor="1"] .jh-combo::before { inset: 0 0 auto auto; rotate: 180deg; }
+html[data-holiday-decor="1"] .jh-reviews > div > a::before { inset: 0 0 auto auto; rotate: 180deg; width: 32px; height: 24px; opacity: .72; }
+html[data-holiday-decor="1"]:not([data-holiday="none"]) .ftr .news::before {
+  display: block; width: clamp(46px, 6vw, 100px); height: 42px;
+  background: var(--lower-corner) left bottom / cover no-repeat; opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-holiday-motion="1"][data-holiday-decor="1"] :is(.jh-combo, .jh-reviews > div > a, .jh-auction-image, .ftr .news)::before,
+  html[data-holiday-motion="1"][data-holiday="national"] .jh-flash::after {
+    animation: holiday-corner-sway 5s ease-in-out infinite alternate;
+  }
+  html[data-holiday-motion="1"] .jh-combo:nth-child(even)::before { animation-delay: -2s; }
+  html[data-holiday-motion="1"][data-holiday-decor="1"] .pcard:hover .hcframe { animation: holiday-frame-light 1.6s ease-in-out alternate infinite; }
+}
+@keyframes holiday-corner-sway {
+  from { transform: skewX(-2deg) scaleY(.96); }
+  to { transform: skewX(2deg) scaleY(1.04); }
+}
+@keyframes holiday-frame-light {
+  from { filter: brightness(1); }
+  to { filter: brightness(1.22); }
+}
+
+/* Festival lighting follows the section boundaries, away from product details. */
+html[data-holiday-decor="1"] .journal-home {
+  background-image: radial-gradient(ellipse 20% 64% at 0 50%, color-mix(in srgb, var(--jh-festival-glow) 13%, transparent), transparent),
+    radial-gradient(ellipse 22% 65% at 100% 45%, color-mix(in srgb, var(--accent) 12%, transparent), transparent);
+}
+html[data-holiday-decor="1"] .journal-home .jh-section > header {
+  position:relative; isolation:isolate; padding-block:7px;
+  background:linear-gradient(105deg, color-mix(in srgb, var(--jh-festival-glow) 15%, transparent), transparent 65%);
+}
+html[data-holiday-decor="1"] .journal-home .jh-section > header::before {
+  content:''; position:absolute; pointer-events:none; left:0; right:0; bottom:0; height:2px;
+  background:linear-gradient(90deg, var(--jh-festival-glow), var(--accent) 28%, transparent 70%),
+    linear-gradient(115deg,transparent 40%, #fff7cb 49%, transparent 57%) 0 0 / 35% 100% no-repeat;
+  background-blend-mode:screen;
+}
+html[data-holiday-decor="1"] .journal-home .jh-section > header > h2 { padding-inline-start:8px; }
+html[data-holiday="christmas"] .jh-center.has-holiday-showcase .jh-headline { max-width:55%; }
+html[data-holiday="christmas"] .jh-headline .jh-script-txt { color:#fff2d2; text-shadow:0 2px 8px #461206,0 0 18px #bd5f28; }
+@media (prefers-reduced-motion:no-preference) {
+  html[data-holiday-motion="1"][data-holiday-decor="1"] .journal-home .jh-section > header::before {
+    animation: festival-light-pass 6.4s ease-in-out infinite;
+  }
+  html[data-holiday-motion="1"][data-holiday-decor="1"] .jh-paired-sections > :nth-child(even) > header::before { animation-delay:-3s; }
+  html[data-holiday-motion="1"][data-holiday-decor="1"] .journal-home :is(.jh-auction-cta,.jh-small-cta,.jh-hero-cta):hover {
+    box-shadow:0 0 0 2px var(--surface),0 0 16px var(--jh-festival-glow);
+  }
+}
+@keyframes festival-light-pass {
+  0%,15% { background-position:0 0,-55% 0; }
+  70%,100% { background-position:0 0,155% 0; }
+}
+
+/* Seasonal shop windows */
+html[data-holiday-decor="1"] .journal-home .jh-flash-title {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px 6px;
+}
+html[data-holiday-decor="1"] .jh-flash-title > .festival-scene {
+  grid-column:2; grid-row:1 / 3; font-size:clamp(8px,.8vw,14px);
+}
+html[data-holiday-decor="1"] .jh-flash-title > :is(h2,small) { grid-column:1; margin:0; }
+html[data-holiday-decor="1"] .journal-home .jh-paired-sections > .jh-section {
+  min-width:0; padding:clamp(10px,1.1vw,18px);
+  border:1px solid color-mix(in srgb,var(--jh-festival-glow) 32%,var(--border));
+  border-radius:18px 4px 18px 4px;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--jh-festival-glow) 9%,var(--surface)),var(--surface) 52%);
+  box-shadow:0 8px 22px -17px var(--jh-festival-shade);
+}
+html[data-holiday-decor="1"] .journal-home .jh-paired-sections > .jh-section > header {
+  background:linear-gradient(112deg,var(--jh-festival-shade),var(--jh-festival-glow) 78%,var(--jh-festival-shade));
+  color:white; padding:10px 12px; margin:0 0 12px; border-radius:9px 2px;
+}
+html[data-holiday-decor="1"] .journal-home .jh-paired-sections > .jh-section > header :is(h2,a) { color:#fff; }
+html[data-holiday-decor="1"] .journal-home .jh-reviews > div > a {
+  border-inline-start:3px solid var(--jh-festival-glow);
+  border-radius:2px 16px 16px 2px;
+}
+html[data-holiday-decor="1"] .ftr .news:has(> .festival-scene) {
+  display:grid; grid-template-columns:auto minmax(0,1fr) minmax(240px,.7fr);
+  align-items:center; gap:clamp(10px,2vw,32px); padding:clamp(16px,2vw,32px);
+}
+html[data-holiday-decor="1"] .ftr .news > .festival-scene { font-size:clamp(10px,1.25vw,20px); }
+html[data-holiday-decor="1"] .ftr .news > div > b { font-size:clamp(18px,2vw,32px); line-height:1.15; }
+.v2hero .hpanel > .festival-scene { position:absolute; right:7%; top:8%; font-size:clamp(14px,2vw,28px); }
+@media (max-width:750px) {
+  html[data-holiday-decor="1"] .ftr .news:has(> .festival-scene) { grid-template-columns:auto minmax(0,1fr); }
+  html[data-holiday-decor="1"] .ftr .news > form { grid-column:1 / -1; }
+  html[data-holiday-decor="1"] .journal-home .jh-flash-title { display:flex; flex-flow:column; align-items:flex-start; }
+  html[data-holiday-decor="1"] .jh-flash-title > .festival-scene { font-size:7px; }
+}
+@media (prefers-reduced-motion:no-preference) and (hover:hover) {
+  html[data-holiday-motion="1"][data-holiday-decor="1"] .jh-combo { transition:translate .35s ease,box-shadow .35s ease; }
+  html[data-holiday-motion="1"][data-holiday-decor="1"] .jh-combo:is(:hover,:focus-within) { translate:0 -3px; box-shadow:0 10px 24px -12px var(--jh-festival-glow); }
+}
+
+/* Native dark colors retain the original image and illustration colors. */
+html[data-mode="dark"]:is(:not([data-holiday]),[data-holiday="none"]) {
+  --bg:#131317; --bg-2:#1a1a21; --surface:#202028; --card:var(--surface); --card-solid:var(--surface);
+  --tile:#2a2a34; --tile-2:#343440; --border:#3b3b47;
+  --text:#f6f5f8; --text-2:#dddbe4; --muted:#a6a3b2; --label:#d4d0de;
+  --primary:#e11d48; --primary-hover:#f43f5e; --primary-active:#be123c; --accent:#e11d48;
+  --bronze:#e11d48; --bronze-soft:#3a1520;
+}
+html[data-mode="dark"] { --input:var(--bg-2); --input-text:var(--text); --label:var(--text-2); color-scheme: dark; }
+html[data-mode="dark"][data-theme="v2"] { --v2-cream:var(--bg); --v2-ink:var(--text); }
+html[data-mode="dark"] :is(.v1-hdr,.hdr,.dppop,.journal-home .pcard,.journal-home .jh-reviews > div > a,.ftr) {
+  color:var(--text); background-color:var(--surface);
+}
+html[data-mode="dark"] .journal-home .pcard { border-color: var(--border); }
+html[data-mode="dark"] .journal-home .pcard .thumb { background: var(--tile); }
+html[data-mode="dark"] .journal-home .jh-category-rail img { mix-blend-mode: normal; filter: drop-shadow(0 2px 6px rgba(255,255,255,.14)); }
+html[data-mode="dark"] .journal-home .jh-combo { background: #18181f; }
+html[data-mode="dark"] .journal-home .pcard :is(.body,.foot,.name,.meta,.rate,.price) { color:var(--text); }
+html[data-mode="dark"] .journal-home .pcard .price { color:var(--primary-hover, var(--primary)); }
+html[data-mode="dark"] .dppop .row-a { color:var(--text); }
+html[data-mode="dark"][data-contrast="high"] :focus-visible { outline-color:#fff !important; }
+
+html[data-holiday="tet"] { --festival-edge:#ffcb66; --festival-ground:#9f1921; }
+html[data-holiday="midautumn"] { --festival-edge:#ffd97f; --festival-ground:#123259; }
+html[data-holiday="halloween"] { --festival-edge:#ffa039; --festival-ground:#39195e; }
+html[data-holiday="valentine"] { --festival-edge:#ff9fbc; --festival-ground:#a62451; }
+html[data-holiday="halloween"] { --bg:#130e1c; --surface:#1e1629; --bg-2:#20162d; --border:#62416d; }
+html[data-holiday="midautumn"][data-mode="dark"] { --bg:#081929; --surface:#122740; --bg-2:#0c2035; }
+
+html[data-holiday-decor="1"]:is([data-holiday="tet"],[data-holiday="midautumn"],[data-holiday="halloween"],[data-holiday="valentine"]) .journal-home {
+  background:
+    radial-gradient(ellipse at 0% 23%,color-mix(in srgb,var(--festival-ground) 25%,transparent),transparent 32%),
+    radial-gradient(ellipse at 100% 57%,color-mix(in srgb,var(--festival-ground) 18%,transparent),transparent 35%),
+    var(--bg);
+}
+html[data-holiday-decor="1"]:is([data-holiday="tet"],[data-holiday="midautumn"],[data-holiday="halloween"],[data-holiday="valentine"]) .journal-home .jh-hero {
+  gap:5px; padding:4px 5px 5px; margin-top:0;
+}
+html[data-holiday-decor="1"] .has-holiday-art :is(.jh-center,.jh-side,.jh-flash,.jh-combo) {
+  outline-color:var(--festival-edge,var(--accent));
+  box-shadow:0 0 0 1px var(--festival-edge,var(--accent)),0 0 14px -5px var(--festival-edge,var(--accent));
+}
+html[data-holiday-decor="1"]:is([data-holiday="tet"],[data-holiday="midautumn"],[data-holiday="halloween"],[data-holiday="valentine"]) .has-holiday-art .jh-flash-product {
+  background:transparent; color:#fff !important; border:0 !important; border-radius:0;
+  box-shadow:inset 1px 0 #ffffff40;
+}
+html[data-holiday-decor="1"]:is([data-holiday="tet"],[data-holiday="midautumn"],[data-holiday="halloween"],[data-holiday="valentine"]) .has-holiday-art .jh-flash-product :is(b,s) { color:#fff; }
+html[data-holiday-decor="1"] .has-holiday-art .jh-paired-sections > .jh-section {
+  border:1px solid color-mix(in srgb,var(--festival-edge,var(--accent)) 45%,var(--border));
+}
+html[data-holiday-decor="1"] .has-holiday-art .jh-paired-sections > .jh-section > header {
+  background:linear-gradient(104deg,var(--jh-festival-shade),var(--festival-ground,var(--jh-festival-glow)),var(--jh-festival-shade));
+}
+html[data-holiday-decor="1"] .jh-center > .festival-scene {
+  position:absolute; top:2%; right:1%; z-index:1; font-size:clamp(7px,1.15vw,18px);
+  opacity:.92;
+}
+@media (prefers-reduced-motion:no-preference) {
+  html[data-holiday-motion="1"][data-holiday-decor="1"] .has-holiday-art :is(.jh-center,.jh-flash) {
+    animation:festival-frame-glow 4.4s ease-in-out infinite alternate;
+  }
+  html[data-holiday-motion="1"][data-holiday-decor="1"] .has-holiday-art .at-content::before,
+  html[data-holiday-motion="1"][data-holiday-decor="1"] .has-holiday-art .at-content::after {
+    animation:festival-edge-drift 6s ease-in-out infinite alternate;
+  }
+  html[data-holiday-motion="1"][data-holiday-decor="1"] .has-holiday-art .at-content::after { animation-delay:-3s; }
+}
+@keyframes festival-frame-glow {
+  from { box-shadow:0 0 0 1px var(--festival-edge,var(--accent)),0 0 5px -1px var(--festival-edge,var(--accent)); }
+  to { box-shadow:0 0 0 1px var(--festival-edge,var(--accent)),0 0 19px -3px var(--festival-edge,var(--accent)); }
+}
+@keyframes festival-edge-drift { from { translate:0 0; } to { translate:0 5px; } }

@@ -1,0 +1,422 @@
+/* ==========================================================================
+   HOLIDAYS OVERHAUL — Alignment, Contrast, Polish & Signature Motion
+   Scoped strictly to the 7 non-Kitty / non-National holiday themes:
+   christmas, tet, spring, valentine, midautumn, halloween, blackfriday.
+   Does NOT modify default (none), kitty, or national (2/9).
+   ========================================================================== */
+
+/* 1. Typography & Vietnamese Diacritics Normalization */
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"]) {
+  --head: 'Be Vietnam Pro', -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"]) :is(body, .v1-hdr, .journal-home, .ftr) {
+  font-family: 'Be Vietnam Pro', -apple-system, 'Segoe UI', Roboto, sans-serif !important;
+}
+
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"]) .journal-home :is(h2, h3, .pcard .name, .jh-auctions h3, .jh-recent h2, .jh-combo-copy h3),
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"]) .ftr :is(.news b, .journal-footer-main b, .journal-footer-connect b) {
+  font-family: 'Be Vietnam Pro', -apple-system, 'Segoe UI', Roboto, sans-serif !important;
+  letter-spacing: -0.01em !important;
+}
+
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"]) .journal-home .pcard .name {
+  line-height: 1.32 !important;
+}
+
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"]) .journal-home .jh-auctions h3 {
+  line-height: 1.28 !important;
+}
+
+@media (max-width: 1560px) {
+  html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"]) .holiday-artwork:is(.at-header, .at-content) {
+    display: none !important;
+  }
+}
+
+/* 2. Hero Side Readability, Script Spacing & Light-Sweep CTA */
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-decor="1"] .journal-home .jh-side > span {
+  background: linear-gradient(180deg, transparent 0%, rgba(12, 8, 16, 0.72) 52%, rgba(12, 8, 16, 0.94) 100%) !important;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.68);
+  padding: 48px 20px 18px !important;
+  z-index: 4;
+}
+
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-decor="1"] .journal-home .jh-script-line {
+  margin-bottom: 4px;
+}
+
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-decor="1"] .journal-home .jh-headline h1 {
+  font-family: 'Playfair Display', 'Be Vietnam Pro', serif !important;
+  letter-spacing: -0.01em !important;
+  line-height: 1.14 !important;
+}
+
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-decor="1"] .journal-home .jh-hero-cta {
+  position: absolute !important;
+  overflow: hidden;
+  border-radius: 999px !important;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+}
+
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-decor="1"] .journal-home .jh-hero-cta:hover {
+  transform: translateX(-50%) translateY(-2px);
+}
+
+/* 3. Flash Sale Alignment & No Corner Overlap */
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-decor="1"] .journal-home .jh-flash {
+  grid-template-columns: minmax(245px, 1.2fr) auto repeat(3, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+  padding: 16px 20px !important;
+}
+
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-decor="1"] .journal-home .jh-flash > .hcframe :is(.hcf-tl, .hcf-tr) {
+  display: none !important;
+}
+
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-decor="1"] .journal-home .jh-flash-title {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  column-gap: 8px !important;
+  align-items: center !important;
+}
+
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-decor="1"] .journal-home .jh-flash-title h2 {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  white-space: nowrap !important;
+  font-size: clamp(20px, 1.65vw, 24px) !important;
+  line-height: 1.15 !important;
+  letter-spacing: -0.01em !important;
+  margin: 0 0 4px !important;
+}
+
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-decor="1"] .journal-home .jh-flash-title small {
+  max-width: 260px;
+  white-space: nowrap;
+  line-height: 1.35;
+  opacity: 0.92;
+  display: block;
+}
+
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-decor="1"] .journal-home .jh-flash-title > .festival-scene {
+  font-size: clamp(7px, 0.65vw, 10px) !important;
+}
+
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-decor="1"] .journal-home .jh-flash-time > a {
+  white-space: nowrap;
+}
+
+@media (max-width: 1000px) {
+  html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-decor="1"] .journal-home .jh-flash {
+    grid-template-columns: 1fr 0.7fr repeat(3, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    padding: 14px !important;
+  }
+}
+
+@media (max-width: 650px) {
+  html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-decor="1"] .journal-home .jh-flash {
+    grid-template-columns: 1fr 1fr !important;
+  }
+}
+
+/* 4. Combo ưu đãi Overhaul — Zero Gray Boxes & Zero Text Overlaps */
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"])[data-mode="light"][data-holiday-decor="1"] .journal-home .jh-combo,
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"]):not([data-mode="dark"])[data-holiday-decor="1"] .journal-home .jh-combo {
+  background: linear-gradient(125deg, var(--surface) 0%, var(--bronze-soft) 100%) !important;
+}
+
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"])[data-mode="light"][data-holiday-decor="1"] .journal-home .jh-combo > img.jh-combo-photo,
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"]):not([data-mode="dark"])[data-holiday-decor="1"] .journal-home .jh-combo > img.jh-combo-photo {
+  mix-blend-mode: multiply;
+  filter: brightness(1.06) contrast(1.04);
+}
+
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"])[data-mode="light"][data-holiday-decor="1"] .journal-home .jh-combo::before,
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"]):not([data-mode="dark"])[data-holiday-decor="1"] .journal-home .jh-combo::before {
+  inset: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  mask-image: none !important;
+  rotate: 0deg !important;
+  transform: none !important;
+  animation: none !important;
+  opacity: 1 !important;
+  z-index: 1 !important;
+  border-radius: 13px;
+  background: linear-gradient(98deg, color-mix(in srgb, var(--surface) 95%, transparent) 0%, color-mix(in srgb, var(--bronze-soft) 72%, transparent) 34%, transparent 60%) !important;
+}
+
+html:is([data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-decor="1"] .journal-home .jh-combo,
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"])[data-mode="dark"][data-holiday-decor="1"] .journal-home .jh-combo {
+  background: linear-gradient(125deg, #1b102d 0%, #2a1847 100%) !important;
+}
+
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"])[data-mode="dark"][data-holiday-decor="1"] .journal-home .jh-combo {
+  background: linear-gradient(125deg, var(--surface) 0%, var(--tile-2) 100%) !important;
+}
+
+html[data-holiday="halloween"][data-holiday-decor="1"] .journal-home .jh-combo::after,
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="blackfriday"])[data-mode="dark"][data-holiday-decor="1"] .journal-home .jh-combo::after {
+  content: '';
+  position: absolute;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 13px;
+  background: linear-gradient(98deg, rgba(16, 10, 28, 0.94) 0%, rgba(16, 10, 28, 0.78) 50%, rgba(16, 10, 28, 0.24) 88%) !important;
+  pointer-events: none;
+  z-index: 1;
+}
+
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-decor="1"] .journal-home .jh-combo:nth-child(2) > img.jh-combo-photo {
+  object-position: 86% center !important;
+}
+
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-decor="1"] .journal-home .jh-combo-copy {
+  top: 16px !important;
+  left: 16px !important;
+  bottom: 16px !important;
+  max-width: 54% !important;
+  display: flex;
+  flex-direction: column;
+  z-index: 4 !important;
+}
+
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-decor="1"] .journal-home .jh-combo-copy > b {
+  margin-top: auto !important;
+  text-shadow: 0 2px 10px var(--surface);
+}
+
+html[data-holiday="halloween"][data-holiday-decor="1"] .journal-home .jh-combo-copy > b,
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="blackfriday"])[data-mode="dark"][data-holiday-decor="1"] .journal-home .jh-combo-copy > b {
+  text-shadow: 0 2px 12px rgba(10, 6, 18, 0.85);
+}
+
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-decor="1"] .journal-home .jh-combo > .hcframe .hcf-tr {
+  width: 38px !important;
+  height: 38px !important;
+  top: 3px !important;
+  right: 3px !important;
+  opacity: 0.72 !important;
+}
+
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-decor="1"] .journal-home .jh-small-cta {
+  border-radius: 999px !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-decor="1"] .journal-home .jh-small-cta:hover {
+  transform: translateY(-1px);
+}
+
+/* 5. Product Card Thumbs, Halloween Showcase & LEGO Pills */
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"])[data-mode="light"][data-holiday-decor="1"] .journal-home .pcard .thumb,
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"]):not([data-mode="dark"])[data-holiday-decor="1"] .journal-home .pcard .thumb {
+  background: color-mix(in srgb, var(--surface) 82%, var(--bronze-soft)) !important;
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border)) !important;
+  border-radius: 10px !important;
+}
+
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"])[data-mode="light"][data-holiday-decor="1"] .journal-home .pcard .pimg,
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"]):not([data-mode="dark"])[data-holiday-decor="1"] .journal-home .pcard .pimg {
+  mix-blend-mode: multiply;
+  filter: brightness(1.04) contrast(1.03);
+}
+
+html[data-holiday="halloween"][data-holiday-decor="1"] .journal-home .pcard .thumb,
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="blackfriday"])[data-mode="dark"][data-holiday-decor="1"] .journal-home .pcard .thumb {
+  background: radial-gradient(ellipse at center, #faf8ff 48%, #e4ddf5 100%) !important;
+  border: 1.5px solid color-mix(in srgb, var(--primary) 52%, var(--border)) !important;
+  box-shadow: inset 0 0 18px rgba(17, 10, 31, 0.22) !important;
+  padding: 6px;
+  border-radius: 10px !important;
+}
+
+html[data-holiday="halloween"][data-holiday-decor="1"] .journal-home .jh-category-rail img,
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="blackfriday"])[data-mode="dark"][data-holiday-decor="1"] .journal-home .jh-category-rail img {
+  border-radius: 999px !important;
+  border: 1px solid color-mix(in srgb, var(--primary) 42%, var(--border));
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.32);
+}
+
+html[data-holiday="halloween"][data-holiday-decor="1"] .journal-home .jh-cat-svg,
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="blackfriday"])[data-mode="dark"][data-holiday-decor="1"] .journal-home .jh-cat-svg {
+  border-radius: 999px !important;
+  border: 1px solid color-mix(in srgb, var(--primary) 42%, var(--border));
+}
+
+html[data-holiday="halloween"][data-holiday-decor="1"] .journal-home .jh-flash-product > img,
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="blackfriday"])[data-mode="dark"][data-holiday-decor="1"] .journal-home .jh-flash-product > img {
+  border: 1px solid color-mix(in srgb, var(--primary) 55%, #ffffff);
+  border-radius: 9px;
+}
+
+/* Move LEGO & Tamiya holiday badge pill to bottom-left so it never crowds .tools */
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-decor="1"] .journal-home [data-group="kit"] .pcard .thumb .hcf-pill {
+  top: auto !important;
+  bottom: 5px !important;
+  left: 5px !important;
+  font-size: 9px !important;
+  padding: 1px 6px !important;
+}
+
+/* 6. Modernized Section Wrappers & Smooth Interactive Card Lift */
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-decor="1"] .journal-home .jh-paired-sections > .jh-section {
+  border-radius: 16px !important;
+  padding: 14px 16px !important;
+}
+
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-decor="1"] .journal-home .jh-paired-sections > .jh-section > header {
+  border-radius: 10px !important;
+  padding: 10px 14px !important;
+  position: relative;
+  overflow: hidden;
+}
+
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-decor="1"] .journal-home :is(.pcard, .jh-auctions > a, .jh-reviews > div > a) {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
+}
+
+html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-decor="1"] .journal-home :is(.pcard:hover, .jh-auctions > a:hover, .jh-reviews > div > a:hover) {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 28px -14px color-mix(in srgb, var(--primary) 45%, transparent) !important;
+}
+
+/* 7. Signature Per-Holiday CSS Motion Animations */
+@media (prefers-reduced-motion: no-preference) {
+  html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-motion="1"][data-holiday-decor="1"] .journal-home .jh-hero-cta::after,
+  html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-motion="1"][data-holiday-decor="1"] .journal-home .jh-paired-sections > .jh-section > header::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.26) 50%, transparent 65%);
+    transform: translateX(-120%);
+    animation: holiday-sheen-pass 5.6s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-motion="1"][data-holiday-decor="1"] .journal-home .jh-paired-sections > .jh-section:nth-child(even) > header::after {
+    animation-delay: -2.8s;
+  }
+
+  html:is([data-holiday="christmas"], [data-holiday="tet"], [data-holiday="spring"], [data-holiday="valentine"], [data-holiday="midautumn"], [data-holiday="halloween"], [data-holiday="blackfriday"])[data-holiday-motion="1"][data-holiday-decor="1"] .journal-home .jh-category-rail > button:hover :is(img, svg) {
+    animation: holiday-icon-pop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Christmas: twinkling fairy-light outline & frost glow */
+  html[data-holiday="christmas"][data-holiday-motion="1"][data-holiday-decor="1"] .journal-home .jh-flash,
+  html[data-holiday="christmas"][data-holiday-motion="1"][data-holiday-decor="1"] .journal-home .jh-paired-sections > .jh-section > header {
+    animation: xmas-twinkle 3.6s ease-in-out infinite alternate;
+  }
+
+  /* Tết: warm imperial crimson-gold pulse & golden sheen */
+  html[data-holiday="tet"][data-holiday-motion="1"][data-holiday-decor="1"] .journal-home .jh-flash,
+  html[data-holiday="tet"][data-holiday-motion="1"][data-holiday-decor="1"] .journal-home .jh-hero-cta {
+    animation: tet-gold-sheen 4s ease-in-out infinite alternate;
+  }
+
+  /* Mùa Xuân: floating warm pastel sunbeam across hero & category rail */
+  html[data-holiday="spring"][data-holiday-motion="1"][data-holiday-decor="1"] .journal-home .jh-category-rail {
+    position: relative;
+    overflow: hidden;
+  }
+  html[data-holiday="spring"][data-holiday-motion="1"][data-holiday-decor="1"] .journal-home .jh-category-rail::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(108deg, transparent 25%, rgba(251, 207, 232, 0.42) 50%, transparent 75%);
+    animation: spring-sunbeam 6.4s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+
+  /* Valentine: romantic heartbeat pulse */
+  html[data-holiday="valentine"][data-holiday-motion="1"][data-holiday-decor="1"] .journal-home .jh-flash-title .festival-scene,
+  html[data-holiday="valentine"][data-holiday-motion="1"][data-holiday-decor="1"] .journal-home .jh-hero-cta {
+    animation: valentine-heartbeat 2.8s ease-in-out infinite;
+  }
+  html[data-holiday="valentine"][data-holiday-motion="1"][data-holiday-decor="1"] .journal-home .jh-flash {
+    animation: valentine-glow-pulse 3.4s ease-in-out infinite alternate;
+  }
+
+  /* Trung Thu: warm full-moon halo breathing */
+  html[data-holiday="midautumn"][data-holiday-motion="1"][data-holiday-decor="1"] .journal-home .jh-flash,
+  html[data-holiday="midautumn"][data-holiday-motion="1"][data-holiday-decor="1"] .journal-home .jh-flash-title .festival-scene {
+    animation: midautumn-moon-breath 4.2s ease-in-out infinite alternate;
+  }
+
+  /* Halloween: arcane purple-orange pulse & occasional distant lightning glint */
+  html[data-holiday="halloween"][data-holiday-motion="1"][data-holiday-decor="1"] .journal-home .jh-flash {
+    animation: halloween-arcane-pulse 3.6s ease-in-out infinite alternate;
+  }
+  html[data-holiday="halloween"][data-holiday-motion="1"][data-holiday-decor="1"] .journal-home .jh-center {
+    animation: halloween-flash-glint 7.5s ease-in-out infinite;
+  }
+
+  /* Black Friday: neon energy pulse */
+  html[data-holiday="blackfriday"][data-holiday-motion="1"][data-holiday-decor="1"] .journal-home .jh-flash,
+  html[data-holiday="blackfriday"][data-holiday-motion="1"][data-holiday-decor="1"] .journal-home .jh-hero-cta {
+    animation: bf-neon-pulse 2.6s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes holiday-sheen-pass {
+  0%, 18% { transform: translateX(-125%); }
+  62%, 100% { transform: translateX(135%); }
+}
+
+@keyframes holiday-icon-pop {
+  45% { transform: translateY(-4px) scale(1.07); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes xmas-twinkle {
+  from { box-shadow: 0 12px 26px -14px rgba(185, 28, 28, 0.45), 0 0 8px rgba(250, 204, 21, 0.16); }
+  to { box-shadow: 0 14px 30px -12px rgba(21, 128, 61, 0.48), 0 0 20px rgba(254, 240, 138, 0.48); }
+}
+
+@keyframes tet-gold-sheen {
+  from { box-shadow: 0 10px 24px -10px rgba(200, 30, 30, 0.5), 0 0 8px rgba(250, 204, 21, 0.24); }
+  to { box-shadow: 0 14px 32px -8px rgba(217, 119, 6, 0.62), 0 0 22px rgba(254, 240, 138, 0.62); }
+}
+
+@keyframes spring-sunbeam {
+  from { transform: translateX(-42%); opacity: 0.35; }
+  to { transform: translateX(42%); opacity: 0.8; }
+}
+
+@keyframes valentine-heartbeat {
+  0%, 100% { scale: 1; }
+  14% { scale: 1.045; }
+  28% { scale: 1; }
+  42% { scale: 1.03; }
+}
+
+@keyframes valentine-glow-pulse {
+  from { box-shadow: 0 0 12px -4px rgba(244, 114, 182, 0.48); }
+  to { box-shadow: 0 0 26px -2px rgba(244, 63, 94, 0.78); }
+}
+
+@keyframes midautumn-moon-breath {
+  from { filter: drop-shadow(0 0 4px rgba(254, 240, 138, 0.28)); box-shadow: 0 10px 24px -12px rgba(245, 158, 11, 0.35); }
+  to { filter: drop-shadow(0 0 14px rgba(254, 240, 138, 0.68)); box-shadow: 0 14px 30px -10px rgba(251, 191, 36, 0.65); }
+}
+
+@keyframes halloween-arcane-pulse {
+  from { box-shadow: 0 0 14px -4px rgba(249, 115, 22, 0.55), inset 0 0 12px rgba(168, 85, 247, 0.18); }
+  to { box-shadow: 0 0 28px -2px rgba(168, 85, 247, 0.78), inset 0 0 22px rgba(249, 115, 22, 0.3); }
+}
+
+@keyframes halloween-flash-glint {
+  0%, 84%, 100% { filter: brightness(1); }
+  86% { filter: brightness(1.16) contrast(1.04); }
+  88% { filter: brightness(1); }
+  90% { filter: brightness(1.1) contrast(1.03); }
+}
+
+@keyframes bf-neon-pulse {
+  from { box-shadow: 0 0 10px -2px rgba(249, 115, 22, 0.5); }
+  to { box-shadow: 0 0 24px 0 rgba(239, 68, 68, 0.8); }
+}

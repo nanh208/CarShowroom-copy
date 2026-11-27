@@ -1,9 +1,22 @@
 package com.ares.shop.model;
+
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
-/** Lịch sử giá sản phẩm (ghi khi giá thay đổi) — phục vụ biểu đồ giá + "thấp nhất 30 ngày". */
-@Entity @Table(indexes = @Index(columnList = "productId"))
+
+@Entity
+@Table(name = "price_history", indexes = @Index(name = "idx_price_history_prod", columnList = "productId,recordedAt"))
 public class PriceHistory {
-    @Id @GeneratedValue(strategy = GenerationType.IDENTITY) public Long id;
-    public Long productId; public long price; public LocalDateTime at = LocalDateTime.now();
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    public Long id;
+
+    @Column(nullable = false)
+    public Long productId;
+
+    public long price;
+    public Long oldPrice;
+
+    @Column(length = 32)
+    public String source = "ADMIN_EDIT";
+
+    public LocalDateTime recordedAt = LocalDateTime.now();
 }

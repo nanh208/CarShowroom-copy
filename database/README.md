@@ -1,0 +1,30 @@
+# Bộ SQL Cơ Sở Dữ Liệu — ARES Toys (CarShowroom)
+
+Thư mục này chứa bộ script SQL đầy đủ **73 bảng** (62 bảng chính + các bảng `@ElementCollection` đi kèm) được trích xuất trực tiếp từ schema Hibernate JPA và dữ liệu thực tế của dự án (bao gồm cả 4 bảng tính năng mới: `password_reset_token`, `price_history`, `garage_item`, `auction_proxy_bid`).
+
+## Danh sách file SQL
+
+| File | Mục đích | Hệ CSDL |
+|---|---|---|
+| `01_schema_h2.sql` | Tạo cấu trúc toàn bộ bảng, khóa chính, khóa ngoại, ràng buộc (không kèm dữ liệu) | H2 Database |
+| `02_full_backup_h2.sql` | Tạo bảng + nạp đầy đủ dữ liệu mẫu & dữ liệu đang chạy | H2 Database |
+| `03_schema_mysql8.sql` | Tạo database `modelshop`, 73 bảng InnoDB `utf8mb4` + khóa ngoại + chỉ mục hiệu năng | MySQL 8 / MariaDB |
+| `04_seed_mysql8.sql` | Nạp toàn bộ dữ liệu khởi tạo & đơn hàng/sản phẩm mẫu vào MySQL 8 | MySQL 8 / MariaDB |
+
+## Hướng dẫn Import nhanh
+
+### Cách 1: Import vào MySQL 8 / MySQL Workbench / Laragon / XAMPP
+1. Mở MySQL Workbench hoặc terminal MySQL:
+   ```sql
+   SOURCE d:/backup/CarShowroom/database/03_schema_mysql8.sql;
+   SOURCE d:/backup/CarShowroom/database/04_seed_mysql8.sql;
+   ```
+2. Chạy backend với profile MySQL (`application-mysql.properties`):
+   ```bash
+   java -jar backend/target/model-car-shop-1.0.0.jar --spring.profiles.active=mysql
+   ```
+
+### Cách 2: Phục hồi / Khởi tạo CSDL H2
+- Dùng H2 Console (`http://localhost:8080/h2-console`, JDBC URL `jdbc:h2:file:./data/modelshop`) hoặc `org.h2.tools.RunScript`:
+  - Chỉ tạo bảng: chạy `01_schema_h2.sql`
+  - Tạo bảng + toàn bộ dữ liệu: chạy `02_full_backup_h2.sql`

@@ -1,4 +1,3 @@
-import { routeSeo } from './seo'
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuth } from './stores/auth'
 
@@ -13,10 +12,6 @@ const routes = [
   { path: '/support', component: () => import('./views/Support.vue') },
   { path: '/services', redirect: '/support' },
   { path: '/support/tickets/:code', component: () => import('./views/TicketDetail.vue'), meta: { auth: true } },
-  { path: '/blog', component: () => import('./views/Blog.vue') },
-  { path: '/blog/:slug', component: () => import('./views/BlogPost.vue') },
-  { path: '/image-search', component: () => import('./views/ImageSearch.vue') },
-  { path: '/pay/return/:gw(vnpay|momo)?', component: () => import('./views/PayReturn.vue'), meta: { bare: true } },
   { path: '/pay/:code', component: () => import('./views/PayMock.vue'), meta: { auth: true, bare: true } },
   { path: '/orders/:code/invoice', component: () => import('./views/Invoice.vue'), meta: { auth: true, bare: true } },
   { path: '/wishlist', component: () => import('./views/Wishlist.vue') },
@@ -32,6 +27,9 @@ const routes = [
   { path: '/collections/:slug', component: () => import('./views/CollectionDetail.vue') },
   { path: '/upcoming', component: () => import('./views/Upcoming.vue') },
   { path: '/finder', component: () => import('./views/ScaleFinder.vue') },
+  { path: '/shelf-studio', component: () => import('./views/ShelfStudio.vue') },
+  { path: '/garage', component: () => import('./views/Garage.vue'), meta: { auth: true } },
+  { path: '/garage/:slug', component: () => import('./views/PublicGarage.vue') },
   { path: '/rewards', component: () => import('./views/Rewards.vue'), meta: { auth: true } },
   { path: '/notifications', component: () => import('./views/Notifications.vue'), meta: { auth: true } },
   { path: '/orders/:code', component: () => import('./views/OrderDetail.vue'), meta: { auth: true } },
@@ -41,15 +39,17 @@ const routes = [
   { path: '/register', component: () => import('./views/Register.vue'), meta: { bare: true } },
   { path: '/forgot-password', component: () => import('./views/ForgotPassword.vue'), meta: { bare: true } },
   { path: '/oauth-callback', component: () => import('./views/OAuthCallback.vue'), meta: { bare: true } },
-  { path: '/account/subscriptions', redirect: '/account?tab=subscriptions' },
-  { path: '/account/affiliate', redirect: '/account?tab=affiliate' },
   { path: '/account', component: () => import('./views/Account.vue'), meta: { auth: true } },
   {
     path: '/admin', component: () => import('./views/admin/AdminLayout.vue'), meta: { admin: true },
     children: [
       { path: '', component: () => import('./views/admin/Dashboard.vue') },
       { path: 'products', component: () => import('./views/admin/AdminProducts.vue') },
+      { path: 'media', component: () => import('./views/admin/AdminMedia.vue') },
+      { path: 'pos', component: () => import('./views/admin/AdminPos.vue') },
+      { path: 'sales-channels', component: () => import('./views/admin/AdminSalesChannels.vue') },
       { path: 'orders', component: () => import('./views/admin/AdminOrders.vue') },
+      { path: 'orders/:id', component: () => import('./views/admin/AdminOrderDetail.vue') },
       { path: 'customers', component: () => import('./views/admin/AdminCustomers.vue') },
       { path: 'promotions', component: () => import('./views/admin/AdminPromotions.vue') },
       { path: 'auctions', component: () => import('./views/admin/AdminAuctions.vue') },
@@ -69,23 +69,16 @@ const routes = [
       { path: 'carts', component: () => import('./views/admin/AdminCarts.vue') },
       { path: 'bundles', component: () => import('./views/admin/AdminBundles.vue') },
       { path: 'home-layout', component: () => import('./views/admin/AdminHomeLayout.vue') },
+      { path: 'media-layout', component: () => import('./views/admin/AdminMediaLayout.vue'), meta: { adminOnly: true } },
       { path: 'analytics', component: () => import('./views/admin/AdminAnalytics.vue') },
       { path: 'emails', component: () => import('./views/admin/AdminEmails.vue') },
       { path: 'chatbot', component: () => import('./views/admin/AdminChatbot.vue') },
       { path: 'preorders', component: () => import('./views/admin/AdminPreorders.vue') },
       { path: 'collections', component: () => import('./views/admin/AdminCollections.vue') },
+      { path: 'staff', component: () => import('./views/admin/AdminStaff.vue'), meta: { adminOnly: true } },
+      { path: 'staff-debts', component: () => import('./views/admin/AdminStaffDebts.vue') },
       { path: 'warehouses', component: () => import('./views/admin/AdminWarehouses.vue') },
       { path: 'broadcast', component: () => import('./views/admin/AdminBroadcast.vue') },
-      { path: 'translations', component: () => import('./views/admin/AdminTranslations.vue') },
-      { path: 'payments', component: () => import('./views/admin/AdminPayments.vue') },
-      { path: 'fulfillment', component: () => import('./views/admin/AdminFulfillment.vue') },
-      { path: 'subscriptions', component: () => import('./views/admin/AdminSubscriptions.vue') },
-      { path: 'forecast', component: () => import('./views/admin/AdminForecast.vue') },
-      { path: 'fraud', component: () => import('./views/admin/AdminFraud.vue') },
-      { path: 'posts', component: () => import('./views/admin/AdminPosts.vue') },
-      { path: 'affiliates', component: () => import('./views/admin/AdminAffiliates.vue') },
-      { path: 'currency', component: () => import('./views/admin/AdminCurrency.vue') },
-      { path: 'price-alerts', component: () => import('./views/admin/AdminPriceAlerts.vue') },
       { path: 'jobs', component: () => import('./views/admin/AdminJobs.vue'), meta: { adminOnly: true } },
       { path: 'appearance', component: () => import('./views/admin/AdminAppearance.vue'), meta: { adminOnly: true } },
       { path: 'permissions', component: () => import('./views/admin/AdminPermissions.vue'), meta: { adminOnly: true } }
@@ -108,10 +101,10 @@ router.beforeEach(async to => {
 })
 
 // Tiêu đề trang tiếng Việt cho từng màn hình
-const TITLES = [[/^\/collections/, 'Bộ sưu tập'], [/^\/upcoming/, 'Sắp ra mắt'], [/^\/finder/, 'Tìm mẫu phù hợp'], [/^\/rewards/, 'Phần thưởng'], [/^\/notifications/, 'Thông báo'], [/^\/$/, 'Trang chủ'], [/^\/products\/\d+/, 'Chi tiết sản phẩm'], [/^\/products/, 'Sản phẩm'], [/^\/cart/, 'Giỏ hàng'], [/^\/checkout/, 'Thanh toán'],
+const TITLES = [[/^\/collections/, 'Bộ sưu tập'], [/^\/upcoming/, 'Sắp ra mắt'], [/^\/finder/, 'Tìm mẫu phù hợp'], [/^\/shelf-studio/, 'Thiết kế kệ trưng bày'], [/^\/garage\/.+/, 'Showroom sưu tầm'], [/^\/garage/, 'Garage sưu tầm'], [/^\/rewards/, 'Phần thưởng'], [/^\/notifications/, 'Thông báo'], [/^\/$/, 'Trang chủ'], [/^\/products\/\d+/, 'Chi tiết sản phẩm'], [/^\/products/, 'Sản phẩm'], [/^\/cart/, 'Giỏ hàng'], [/^\/checkout/, 'Thanh toán'],
   [/^\/track/, 'Tra cứu đơn hàng'], [/^\/gift-cards/, 'Thẻ quà tặng'], [/^\/bundles/, 'Combo ưu đãi'], [/^\/wishlist/, 'Yêu thích'], [/^\/compare/, 'So sánh'],
   [/^\/account/, 'Tài khoản'], [/^\/orders/, 'Đơn hàng'], [/^\/support/, 'Hỗ trợ'], [/^\/faq/, 'Câu hỏi thường gặp'], [/^\/auctions/, 'Đấu giá'], [/^\/promotions/, 'Khuyến mãi'],
-  [/^\/login/, 'Đăng nhập'], [/^\/register/, 'Đăng ký'], [/^\/admin/, 'Quản trị'], [/^\/about/, 'Về chúng tôi'], [/^\/blog/, 'Tin tức & Review'], [/^\/image-search/, 'Tìm bằng hình ảnh']]
-router.afterEach(to => { const t = TITLES.find(([re]) => re.test(to.path)); routeSeo(to, (t ? t[1] + ' · ' : '') + 'ARES Toys — Xe mô hình & RC') })
+  [/^\/login/, 'Đăng nhập'], [/^\/register/, 'Đăng ký'], [/^\/admin/, 'Quản trị'], [/^\/about/, 'Về chúng tôi']]
+router.afterEach(to => { const t = TITLES.find(([re]) => re.test(to.path)); document.title = (t ? t[1] + ' · ' : '') + 'ARES Toys — Xe mô hình & RC' })
 
 export default router

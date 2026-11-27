@@ -8,5 +8,7 @@ public class GiftCard {
     public long initial; public long balance;
     public Long buyerUserId; public Long redeemedByUserId;
     public String message; public boolean active = true;
+    public String recipientEmail;
+    public String paymentRef;
     public LocalDateTime expiresAt; public LocalDateTime createdAt = LocalDateTime.now();
 }

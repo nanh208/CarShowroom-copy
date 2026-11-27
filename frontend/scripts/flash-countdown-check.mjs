@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict'
+import {flashPhase,countdownParts,saleTimestamp} from '../src/flash-countdown.js'
+const now=Date.parse('2026-11-19T12:00:00+07:00')
+assert.equal(saleTimestamp('2026-11-19T12:00:00'),now)
+const entry=(startTime,endTime)=>({flash:{startTime,endTime,active:true}})
+const live=entry('2026-11-19T11:00:00','2026-11-19T12:05:10')
+assert.deepEqual(flashPhase([live],now),{status:'live',label:'Kết thúc sau',target:now+310000})
+assert.deepEqual(countdownParts(now+310000,now).map(p=>p.value),['00','05','10'])
+assert.deepEqual(countdownParts(now+310000,now+1000).map(p=>p.value),['00','05','09'])
+assert.equal(flashPhase([entry('2026-11-19T13:00:00','2026-11-19T14:00:00')],now).status,'upcoming')
+assert.equal(flashPhase([live],now+310000).status,'ended')
+assert.equal(flashPhase([],now).status,'empty')
+assert.deepEqual(countdownParts(null,now).map(p=>p.value),['00','00','00'])
+assert.equal(flashPhase([{flash:{active:false,startTime:'2026-11-19T11:00:00',endTime:'2026-11-19T14:00:00'}}],now).status,'empty')
+console.log('PASS: Vietnam schedule, live ticking, upcoming, expiry, empty and disabled sale states')

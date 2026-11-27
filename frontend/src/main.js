@@ -4,14 +4,24 @@ import App from './App.vue'
 import router from './router'
 import './style.css'
 import './theme2.css'
+import './theme1.css'
+import './v1-polish.css'
+import './v1-pages.css'
+import './v1-reference.css'
+import './holidays.css'
+import './holidays-overhaul.css'
+import './kitty-racing.css'
 import './stores/theme'
 
 import motion from './motion'
-import i18n from './i18n'
-import { img } from './img'
+import { installV1Motion } from './v1-motion'
+import { installMediaLayout } from './media-layout'
 
-const app = createApp(App); app.config.globalProperties.$img = img
-app.use(createPinia()).use(router).use(motion).use(i18n).mount('#app')
+createApp(App).use(createPinia()).use(router).use(motion).mount('#app')
+const stopV1Motion = installV1Motion(router)
+if (import.meta.hot) import.meta.hot.dispose(stopV1Motion)
+const stopMediaLayout = installMediaLayout()
+if (import.meta.hot) import.meta.hot.dispose(stopMediaLayout)
 
 // Prefetch các trang hay dùng khi trình duyệt rảnh -> chuyển trang tức thì
 const idle = window.requestIdleCallback || (cb => setTimeout(cb, 1500))
@@ -21,5 +31,3 @@ idle(() => {
     () => import('./views/Checkout.vue'), () => import('./views/Account.vue')].forEach((f, i) => setTimeout(f, i * 150))
 })
 
-// PWA: service worker (chỉ bản build) — app shell offline, cache ảnh & catalog
-if ('serviceWorker' in navigator && import.meta.env.PROD) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}))

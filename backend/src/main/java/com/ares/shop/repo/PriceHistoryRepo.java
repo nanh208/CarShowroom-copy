@@ -1,6 +1,10 @@
 package com.ares.shop.repo;
-import com.ares.shop.model.*; import org.springframework.data.jpa.repository.*; import java.util.*;
+
+import com.ares.shop.model.PriceHistory;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+
 public interface PriceHistoryRepo extends JpaRepository<PriceHistory, Long> {
-    List<PriceHistory> findByProductIdOrderByAtAsc(Long pid);
-    Optional<PriceHistory> findTopByProductIdOrderByIdDesc(Long pid);
+    List<PriceHistory> findTop60ByProductIdOrderByRecordedAtAsc(Long productId);
 }

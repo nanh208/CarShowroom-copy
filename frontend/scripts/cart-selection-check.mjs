@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict'
+import {createPinia,setActivePinia} from 'pinia'
+const storage=new Map()
+globalThis.localStorage={getItem:k=>storage.get(k) ?? null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)}
+const{useCart}=await import('../src/stores/cart.js')
+setActivePinia(createPinia())
+const cart=useCart()
+cart.add({productId:1,variantId:2,name:'A',unitPrice:100,quantity:2,stock:10})
+cart.add({productId:3,name:'B',unitPrice:300,quantity:1,stock:10})
+assert.equal(cart.checkoutCount,3)
+cart.setSelected('1|2',false)
+assert.equal(cart.checkoutCount,1)
+assert.equal(cart.checkoutSubtotal,300)
+assert.equal(cart.count,3)
+cart.saved=[{key:'saved',productId:7,quantity:1}]
+cart.clearCheckout()
+assert.equal(cart.items.length,1)
+assert.equal(cart.items[0].productId,1)
+assert.equal(cart.saved.length,1)
+assert.equal(cart.checkoutItems.length,0)
+cart.selectAll(true)
+assert.equal(cart.checkoutCount,2)
+assert.equal(cart.checkoutSubtotal,200)
+assert.equal(JSON.parse(storage.get('cart'))[0].selected,true)
+console.log('PASS: selection totals, legacy defaults, persistence, and retaining unselected/saved items after checkout')

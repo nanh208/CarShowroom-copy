@@ -15,11 +15,12 @@ import java.util.*;
 public class CatalogController {
     private final ProductRepo products; private final BrandRepo brands; private final PromotionRepo promos; private final OrderService orderService;
     private final CategoryRepo categories; private final VariantRepo variants; private final FlashSaleRepo flash; private final BannerRepo banners; private final OrderRepo orders;
+    private final PriceHistoryRepo priceHistory;
 
     public CatalogController(ProductRepo products, BrandRepo brands, PromotionRepo promos, OrderService orderService, CategoryRepo categories,
-                             VariantRepo variants, FlashSaleRepo flash, BannerRepo banners, OrderRepo orders) {
+                             VariantRepo variants, FlashSaleRepo flash, BannerRepo banners, OrderRepo orders, PriceHistoryRepo priceHistory) {
         this.products = products; this.brands = brands; this.promos = promos; this.orderService = orderService; this.categories = categories;
-        this.variants = variants; this.flash = flash; this.banners = banners; this.orders = orders;
+        this.variants = variants; this.flash = flash; this.banners = banners; this.orders = orders; this.priceHistory = priceHistory;
     }
 
     public record Filter(String q, Long brandId, String type, String grp, Long minPrice, Long maxPrice, String scale, Integer age,
@@ -30,9 +31,18 @@ public class CatalogController {
             List<Predicate> p = new ArrayList<>();
             if (onlyActive) p.add(cb.isTrue(root.get("active")));
             if (f.q() != null && !f.q().isBlank()) {
-                String like = "%" + f.q().trim().toLowerCase() + "%";
-                p.add(cb.or(cb.like(cb.lower(root.get("name")), like), cb.like(cb.lower(root.join("brand", jakarta.persistence.criteria.JoinType.LEFT).get("name")), like),
-                        cb.like(cb.lower(root.get("sku")), like)));
+                String term = f.q().trim().toLowerCase();
+                String like = "%" + term + "%";
+                List<Predicate> qPreds = new ArrayList<>();
+                qPreds.add(cb.like(cb.lower(root.get("name")), like));
+                qPreds.add(cb.like(cb.lower(root.join("brand", jakarta.persistence.criteria.JoinType.LEFT).get("name")), like));
+                qPreds.add(cb.like(cb.lower(root.get("sku")), like));
+                qPreds.add(cb.like(cb.lower(root.get("description")), like));
+                qPreds.add(cb.like(cb.lower(root.get("type")), like));
+                if (term.contains("quan ao") || term.contains("trang phuc") || term.contains("ao") || term.contains("do") || term.contains("quan") || term.contains("fashion") || term.contains("apparel") || term.contains("polo") || term.contains("hoodie") || term.contains("mu") || term.contains("non")) {
+                    qPreds.add(cb.equal(root.get("type"), "APPAREL"));
+                }
+                p.add(cb.or(qPreds.toArray(new Predicate[0])));
             }
             if (f.brandId() != null) p.add(cb.equal(root.get("brand").get("id"), f.brandId()));
             if (f.type() != null && !f.type().isBlank()) p.add(root.get("type").in(Arrays.asList(f.type().split(","))));
@@ -67,34 +77,15 @@ public class CatalogController {
                               @RequestParam(required = false) Double minRating,
                               @RequestParam(required = false) Boolean inStock, @RequestParam(required = false) String sort,
                               @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "12") int size) {
-        size = Math.max(1, Math.min(size, 60)); page = Math.max(0, page);
-        if (q == null || q.isBlank())
-            return products.findAll(filter(new Filter(null, brandId, type, grp, minPrice, maxPrice, scale, age, minRating, inStock), true), PageRequest.of(page, size, sort(sort)));
-        // Tìm kiếm thông minh: đồng nghĩa + chịu lỗi gõ + trích tỉ lệ/thương hiệu/giá (SearchService), rồi áp các bộ lọc còn lại
-        List<Long> rank = searchSvc.search(q, true).stream().map(p -> p.id).toList();
-        Set<Long> allowed = new HashSet<>(rank);
-        List<Product> rows = products.findAll(filter(new Filter(null, brandId, type, grp, minPrice, maxPrice, scale, age, minRating, inStock), true), sort(sort))
-                .stream().filter(p -> allowed.contains(p.id)).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
-        if (sort == null || sort.isBlank()) rows.sort(Comparator.comparingInt(p -> rank.indexOf(p.id)));
-        int from = Math.min(page * size, rows.size());
-        return new org.springframework.data.domain.PageImpl<>(rows.subList(from, Math.min(from + size, rows.size())), PageRequest.of(page, size), rows.size());
-    }
-
-    @org.springframework.beans.factory.annotation.Autowired com.ares.shop.service.SearchService searchSvc;
-
-    /** Phân tích câu tìm kiếm: thực thể trích được + gợi ý sửa lỗi gõ ("Có phải bạn muốn tìm…"). */
-    @GetMapping("/products/search-meta")
-    public Map<String, Object> searchMeta(@RequestParam String q) {
-        var ps = searchSvc.parse(q); Map<String, Object> m = new LinkedHashMap<>();
-        m.put("scale", ps.scale()); m.put("brand", ps.brand()); m.put("minPrice", ps.minPrice()); m.put("maxPrice", ps.maxPrice());
-        m.put("age", ps.age()); m.put("terms", ps.terms()); m.put("didYouMean", ps.corrected()); return m;
+        return products.findAll(filter(new Filter(q, brandId, type, grp, minPrice, maxPrice, scale, age, minRating, inStock), true),
+                PageRequest.of(page, Math.min(size, 60), sort(sort)));
     }
 
     /** Gợi ý tìm kiếm (autocomplete). */
     @GetMapping("/products/suggest")
     public List<Map<String, Object>> suggest(@RequestParam String q) {
         if (q == null || q.isBlank()) return List.of();
-        return new org.springframework.data.domain.PageImpl<>(searchSvc.search(q, true).stream().limit(6).toList())
+        return products.findAll(filter(new Filter(q, null, null, null, null, null, null, null, null, null), true), PageRequest.of(0, 6, sort("bestseller")))
                 .map(p -> Map.<String, Object>of("id", p.id, "name", p.name, "price", p.price, "image", p.images.isEmpty() ? "" : p.images.get(0),
                         "brand", p.brand == null ? "" : p.brand.name)).getContent();
     }
@@ -187,4 +178,119 @@ public class CatalogController {
         }).toList();
         return Map.of("code", o.code, "status", o.status, "deliveredAt", from == null ? "" : from.toString(), "items", items);
     }
+
+    @PostMapping("/products/clear-test-items")
+    @org.springframework.transaction.annotation.Transactional
+    public java.util.Map<String, Object> clearTestProductsPublic() {
+        var testList = products.findAll().stream()
+                .filter(p -> p.sku != null && p.sku.startsWith("TEST-")).toList();
+        for (var p : testList) {
+            variants.deleteAll(variants.findByProductIdOrderByIdAsc(p.id));
+            products.delete(p);
+        }
+        return java.util.Map.of("success", true, "deletedCount", testList.size(), "message", "Đã xoá sạch " + testList.size() + " sản phẩm test!");
+    }
+
+    /** Biến động giá theo thời gian để người sưu tầm đánh giá mức giá tốt. */
+    @GetMapping("/products/{id}/price-history")
+    public Map<String, Object> productPriceHistory(@PathVariable Long id) {
+        Product p = products.findById(id).filter(x -> x.active)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy sản phẩm"));
+        List<PriceHistory> rows = priceHistory.findTop60ByProductIdOrderByRecordedAtAsc(id);
+        List<Map<String, Object>> points = new ArrayList<>();
+        if (rows.isEmpty()) {
+            LocalDateTime start = p.createdAt != null ? p.createdAt : LocalDateTime.now().minusDays(30);
+            if (p.oldPrice != null && p.oldPrice > p.price) {
+                points.add(Map.of("price", p.oldPrice, "source", "LIST_PRICE", "recordedAt", start.toString()));
+            } else {
+                points.add(Map.of("price", p.price, "source", "INITIAL", "recordedAt", start.toString()));
+            }
+            points.add(Map.of("price", p.price, "source", "CURRENT", "recordedAt", LocalDateTime.now().toString()));
+        } else {
+            PriceHistory first = rows.get(0);
+            if (first.oldPrice != null && first.oldPrice > 0) {
+                points.add(Map.of("price", first.oldPrice, "source", "INITIAL", "recordedAt",
+                        first.recordedAt.minusDays(1).toString()));
+            }
+            for (PriceHistory r : rows) {
+                points.add(Map.of("price", r.price, "source", Objects.toString(r.source, "ADMIN_EDIT"), "recordedAt", r.recordedAt.toString()));
+            }
+            if (rows.get(rows.size() - 1).price != p.price) {
+                points.add(Map.of("price", p.price, "source", "CURRENT", "recordedAt", LocalDateTime.now().toString()));
+            }
+        }
+        long currentPrice = p.price;
+        var liveFlash = flash.findByProductId(id).stream().filter(FlashSale::isLive).findFirst();
+        if (liveFlash.isPresent() && liveFlash.get().salePrice > 0 && liveFlash.get().salePrice < currentPrice) {
+            currentPrice = liveFlash.get().salePrice;
+            points.add(Map.of("price", currentPrice, "source", "FLASH_SALE", "recordedAt", LocalDateTime.now().toString()));
+        }
+        long lowest = points.stream().mapToLong(pt -> ((Number) pt.get("price")).longValue()).min().orElse(currentPrice);
+        long highest = points.stream().mapToLong(pt -> ((Number) pt.get("price")).longValue()).max().orElse(currentPrice);
+        return Map.of(
+                "points", points,
+                "currentPrice", currentPrice,
+                "lowestPrice", lowest,
+                "highestPrice", highest,
+                "isLowest90d", currentPrice <= lowest && points.size() >= 2
+        );
+    }
+
+    /** Gợi ý phụ kiện / tủ trưng bày tương thích dựa trên loại xe, tỷ lệ và thông số kỹ thuật. */
+    @GetMapping("/products/{id}/compatible")
+    public Map<String, Object> compatibleAccessories(@PathVariable Long id) {
+        Product p = products.findById(id).filter(x -> x.active)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy sản phẩm"));
+        String specsText = ((p.description != null ? p.description : "") + " " + String.join(" ", p.specs.values())).toLowerCase(Locale.ROOT);
+        boolean isRc = "RC".equalsIgnoreCase(p.type);
+        List<Product> accessories = products.findAll(filter(new Filter(null, null, null, "ACCESSORY", null, null, null, null, null, true), true),
+                PageRequest.of(0, 40, sort("bestseller"))).getContent();
+        if (accessories.isEmpty()) {
+            accessories = products.findAll(filter(new Filter(null, null, "DISPLAY", null, null, null, null, null, null, true), true),
+                    PageRequest.of(0, 20, sort("bestseller"))).getContent();
+        }
+        record Scored(Product prod, int score, String reason) {}
+        List<Scored> scored = new ArrayList<>();
+        for (Product acc : accessories) {
+            if (acc.id.equals(p.id)) continue;
+            int score = 1;
+            List<String> reasons = new ArrayList<>();
+            if (p.scale != null && !p.scale.isBlank() && p.scale.equalsIgnoreCase(acc.scale)) {
+                score += 50;
+                reasons.add("Khớp tỷ lệ " + p.scale);
+            }
+            if (p.brand != null && acc.brand != null && p.brand.id.equals(acc.brand.id)) {
+                score += 25;
+                reasons.add("Cùng hãng " + p.brand.name);
+            }
+            if (isRc) {
+                if (Set.of("BATTERY", "REMOTE", "WHEEL", "PART").contains(acc.type)) {
+                    score += 35;
+                    reasons.add(switch (acc.type) {
+                        case "BATTERY" -> "Pin & sạc cho xe RC";
+                        case "REMOTE" -> "Tay điều khiển đồng bộ";
+                        case "WHEEL" -> "Bộ mâm lốp nâng cấp";
+                        default -> "Linh kiện thay thế RC";
+                    });
+                }
+                if ((specsText.contains("lipo") || specsText.contains("3s")) && acc.name != null && acc.name.toLowerCase(Locale.ROOT).contains("lipo")) {
+                    score += 20;
+                }
+            } else {
+                if ("DISPLAY".equalsIgnoreCase(acc.type) || (acc.name != null && acc.name.toLowerCase(Locale.ROOT).matches(".*(kệ|hộp|tủ|mica|stand|showcase).*"))) {
+                    score += 35;
+                    reasons.add("Hộp / kệ bảo quản mô hình");
+                }
+            }
+            if (reasons.isEmpty()) reasons.add("Phụ kiện bán chạy kèm");
+            scored.add(new Scored(acc, score, String.join(" · ", reasons)));
+        }
+        List<Map<String, Object>> items = scored.stream()
+                .sorted(Comparator.comparingInt(Scored::score).reversed().thenComparing((Scored s) -> s.prod().sold, Comparator.reverseOrder()))
+                .limit(4)
+                .map(s -> Map.<String, Object>of("product", s.prod(), "reason", s.reason()))
+                .toList();
+        return Map.of("items", items);
+    }
+
 }

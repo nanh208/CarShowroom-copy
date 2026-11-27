@@ -37,3 +37,15 @@ dist/
 data/
 backend/uploads/
 uploads/
+playwright-report/
+test-results/
+frontend/playwright-report/
+frontend/test-results/
+*.log
+scratch/
+
+ly/
+
+.env.payment.sandbox
+
+.env.integrations

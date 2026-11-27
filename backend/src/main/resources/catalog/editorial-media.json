@@ -1,0 +1,63 @@
+{
+  "products": [
+    {
+      "sku": "AR-WLTOYS-144001",
+      "images": [
+        "/images/catalog-v1/wltoys-144001-studio.jpg"
+      ]
+    },
+    {
+      "sku": "AR-TAMIYA-GRASSHOPPER",
+      "images": [
+        "/images/catalog-v1/grasshopper-studio.jpg"
+      ]
+    },
+    {
+      "sku": "AR-RC-DRIFT",
+      "images": [
+        "/images/catalog-v1/rc-drift-studio.jpg"
+      ]
+    },
+    {
+      "sku": "AR-LIPO-3S",
+      "images": [
+        "/images/catalog-v1/lipo-3s-studio.jpg"
+      ]
+    }
+  ],
+  "auctions": [
+    {
+      "title": "Hot Wheels Treasure Hunt '67 Camaro (1968 Redline)",
+      "images": [
+        "/images/catalog-v1/auction-camaro.jpg"
+      ]
+    },
+    {
+      "title": "LEGO Technic 8880 Supercar (1994) — nguyên hộp",
+      "images": [
+        "/images/catalog-v1/auction-lego-8880.jpg"
+      ]
+    },
+    {
+      "title": "Tamiya Sand Scorcher 1979 bản gốc",
+      "images": [
+        "/images/catalog-v1/auction-scorcher.jpg"
+      ]
+    },
+    {
+      "title": "Bburago Ferrari F40 1:18 — phiên bản vàng 24K",
+      "images": [
+        "/images/catalog-v1/auction-f40-gold.jpg"
+      ]
+    },
+    {
+      "title": "Kyosho Countach LP400 — Limited 001/500",
+      "images": [
+        "/images/catalog-v1/auction-countach-main.jpg",
+        "/images/catalog-v1/auction-countach-rear.jpg",
+        "/images/catalog-v1/auction-countach-interior.jpg",
+        "/images/catalog-v1/auction-countach-engine.jpg"
+      ]
+    }
+  ]
+}
