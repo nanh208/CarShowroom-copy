@@ -1,0 +1,52 @@
+name: ARES Toys CI
+
+on:
+  push:
+    branches: ["main", "master", "feature/*"]
+  pull_request:
+    branches: ["main", "master", "feature/*"]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Run Backend JUnit & Package
+        working-directory: backend
+        run: mvn -B test package
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Run Frontend Lint & Unit Tests
+        working-directory: frontend
+        run: |
+          npm run lint
+          npm test
+
+      - name: Build Frontend
+        working-directory: frontend
+        run: npm run build

@@ -4,6 +4,13 @@ cd /d "%~dp0\backend"
 echo ====================================================
 echo   DANG KHOI CHAY ARES BACKEND (SPRING BOOT - PORT 8080)
 echo ====================================================
+if exist "%~dp0\.env.mssql" (
+  for /f "usebackq tokens=1,* delims==" %%A in ("%~dp0\.env.mssql") do (
+    echo %%A | findstr /b "#" >nul || (
+      if not "%%A"=="" set "%%A=%%B"
+    )
+  )
+)
 if exist "%~dp0\.env.payment.sandbox" (
   for /f "usebackq tokens=1,* delims==" %%A in ("%~dp0\.env.payment.sandbox") do (
     echo %%A | findstr /b "#" >nul || (

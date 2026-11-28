@@ -150,9 +150,73 @@ public class AuthController {
                 .orElseThrow(() -> ApiException.bad("Mã xác nhận không đúng hoặc đã hết hạn"));
         User u = users.findByEmailIgnoreCase(email).orElseThrow(() -> ApiException.notFound("Không tìm thấy tài khoản"));
         u.password = enc.encode(r.newPassword());
+        u.tokenVersion = JwtService.tokenVersion(u) + 1;
         users.save(u);
         tok.used = true;
         resetTokens.save(tok);
         return Map.of("ok", true, "message", "Đặt lại mật khẩu thành công. Bạn có thể đăng nhập bằng mật khẩu mới.");
+    }
+
+    /** Đăng xuất và thu hồi toàn bộ JWT cũ của tài khoản hiện tại. */
+    @PostMapping("/logout")
+    public Map<String, Object> logout() {
+        User cur = Current.userOrNull();
+        if (cur != null) {
+            users.findById(cur.id).ifPresent(u -> {
+                u.tokenVersion = JwtService.tokenVersion(u) + 1;
+                users.save(u);
+            });
+        }
+        return Map.of("ok", true, "message", "Đã đăng xuất và thu hồi phiên đăng nhập.");
+    }
+
+    /** Làm mới Access Token cho phiên còn hiệu lực. */
+    @PostMapping("/refresh")
+    public Map<String, Object> refresh() {
+        User u = users.findById(Current.user().id).orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Phiên đăng nhập không hợp lệ"));
+        if (u.locked) throw new ApiException(HttpStatus.FORBIDDEN, "Tài khoản đã bị khoá");
+        return Map.of("token", jwt.generate(u), "user", u);
+    }
+
+    public record VerifyEmailReq(@NotBlank String code) {}
+
+    /** Gửi mã OTP 6 chữ số xác minh email (lưu EmailLog / gửi SMTP nếu đã cấu hình). */
+    @PostMapping("/verify-email/send")
+    public Map<String, Object> sendVerifyEmail() {
+        User u = users.findById(Current.user().id).orElseThrow();
+        if (Boolean.TRUE.equals(u.emailVerified)) {
+            return Map.of("ok", true, "alreadyVerified", true, "message", "Email đã được xác minh.");
+        }
+        String key = "verify:" + u.email.trim().toLowerCase();
+        var old = resetTokens.findByEmailIgnoreCaseAndUsedFalse(key);
+        if (!old.isEmpty()) {
+            old.forEach(t -> t.used = true);
+            resetTokens.saveAll(old);
+        }
+        PasswordResetToken tok = new PasswordResetToken();
+        tok.email = key;
+        tok.code = String.format("%06d", RNG.nextInt(1_000_000));
+        tok.expiresAt = LocalDateTime.now().plusMinutes(15);
+        resetTokens.save(tok);
+        mail.send(u.email, "Xác minh email tài khoản ARES Toys", "EMAIL_VERIFY",
+                "Xin chào " + (u.fullName != null ? u.fullName : "bạn") + ",\n\n"
+                        + "Mã OTP xác minh email của bạn là: " + tok.code + "\n"
+                        + "Mã có hiệu lực trong 15 phút.");
+        return Map.of("ok", true, "message", "Đã gửi mã xác minh 6 chữ số tới email của bạn.");
+    }
+
+    /** Xác nhận OTP để đánh dấu tài khoản đã xác minh email. */
+    @PostMapping("/verify-email/confirm")
+    public Map<String, Object> confirmVerifyEmail(@Valid @RequestBody VerifyEmailReq r) {
+        User u = users.findById(Current.user().id).orElseThrow();
+        String key = "verify:" + u.email.trim().toLowerCase();
+        PasswordResetToken tok = resetTokens.findTopByEmailIgnoreCaseAndCodeAndUsedFalseOrderByCreatedAtDesc(key, r.code().trim())
+                .filter(t -> t.expiresAt != null && t.expiresAt.isAfter(LocalDateTime.now()))
+                .orElseThrow(() -> ApiException.bad("Mã xác minh không đúng hoặc đã hết hạn"));
+        u.emailVerified = true;
+        users.save(u);
+        tok.used = true;
+        resetTokens.save(tok);
+        return Map.of("ok", true, "emailVerified", true, "user", u);
     }
 }

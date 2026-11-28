@@ -30,6 +30,13 @@ const routes = [
   { path: '/shelf-studio', component: () => import('./views/ShelfStudio.vue') },
   { path: '/garage', component: () => import('./views/Garage.vue'), meta: { auth: true } },
   { path: '/garage/:slug', component: () => import('./views/PublicGarage.vue') },
+  { path: '/trade', component: () => import('./views/TradeMarket.vue') },
+  { path: '/rc-builder', component: () => import('./views/RcBuilder.vue') },
+  { path: '/journal', component: () => import('./views/Journal.vue'), meta: { bare: true } },
+  { path: '/journal/:slug', component: () => import('./views/JournalDetail.vue'), meta: { bare: true } },
+  { path: '/workshop', component: () => import('./views/Workshop.vue') },
+  { path: '/certificate/:code', component: () => import('./views/Certificate.vue') },
+  { path: '/community', component: () => import('./views/CommunityHub.vue') },
   { path: '/rewards', component: () => import('./views/Rewards.vue'), meta: { auth: true } },
   { path: '/notifications', component: () => import('./views/Notifications.vue'), meta: { auth: true } },
   { path: '/orders/:code', component: () => import('./views/OrderDetail.vue'), meta: { auth: true } },
@@ -75,6 +82,10 @@ const routes = [
       { path: 'chatbot', component: () => import('./views/admin/AdminChatbot.vue') },
       { path: 'preorders', component: () => import('./views/admin/AdminPreorders.vue') },
       { path: 'collections', component: () => import('./views/admin/AdminCollections.vue') },
+      { path: 'trade', component: () => import('./views/admin/AdminTrade.vue') },
+      { path: 'journal', component: () => import('./views/admin/AdminJournal.vue') },
+      { path: 'workshop', component: () => import('./views/admin/AdminWorkshop.vue') },
+      { path: 'intelligence', component: () => import('./views/admin/AdminIntelligence.vue') },
       { path: 'staff', component: () => import('./views/admin/AdminStaff.vue'), meta: { adminOnly: true } },
       { path: 'staff-debts', component: () => import('./views/admin/AdminStaffDebts.vue') },
       { path: 'warehouses', component: () => import('./views/admin/AdminWarehouses.vue') },
@@ -101,7 +112,7 @@ router.beforeEach(async to => {
 })
 
 // Tiêu đề trang tiếng Việt cho từng màn hình
-const TITLES = [[/^\/collections/, 'Bộ sưu tập'], [/^\/upcoming/, 'Sắp ra mắt'], [/^\/finder/, 'Tìm mẫu phù hợp'], [/^\/shelf-studio/, 'Thiết kế kệ trưng bày'], [/^\/garage\/.+/, 'Showroom sưu tầm'], [/^\/garage/, 'Garage sưu tầm'], [/^\/rewards/, 'Phần thưởng'], [/^\/notifications/, 'Thông báo'], [/^\/$/, 'Trang chủ'], [/^\/products\/\d+/, 'Chi tiết sản phẩm'], [/^\/products/, 'Sản phẩm'], [/^\/cart/, 'Giỏ hàng'], [/^\/checkout/, 'Thanh toán'],
+const TITLES = [[/^\/collections/, 'Bộ sưu tập'], [/^\/trade/, 'Sàn giao lưu & Ký gửi'], [/^\/rc-builder/, 'Lắp ráp RC tuỳ biến'], [/^\/journal/, 'Tạp chí ARES'], [/^\/workshop/, 'Xưởng dịch vụ RC'], [/^\/certificate/, 'Chứng nhận điện tử'], [/^\/community/, 'Nhiệm vụ & Bảng xếp hạng'], [/^\/upcoming/, 'Sắp ra mắt'], [/^\/finder/, 'Tìm mẫu phù hợp'], [/^\/shelf-studio/, 'Thiết kế kệ trưng bày'], [/^\/garage\/.+/, 'Showroom sưu tầm'], [/^\/garage/, 'Garage sưu tầm'], [/^\/rewards/, 'Phần thưởng'], [/^\/notifications/, 'Thông báo'], [/^\/$/, 'Trang chủ'], [/^\/products\/\d+/, 'Chi tiết sản phẩm'], [/^\/products/, 'Sản phẩm'], [/^\/cart/, 'Giỏ hàng'], [/^\/checkout/, 'Thanh toán'],
   [/^\/track/, 'Tra cứu đơn hàng'], [/^\/gift-cards/, 'Thẻ quà tặng'], [/^\/bundles/, 'Combo ưu đãi'], [/^\/wishlist/, 'Yêu thích'], [/^\/compare/, 'So sánh'],
   [/^\/account/, 'Tài khoản'], [/^\/orders/, 'Đơn hàng'], [/^\/support/, 'Hỗ trợ'], [/^\/faq/, 'Câu hỏi thường gặp'], [/^\/auctions/, 'Đấu giá'], [/^\/promotions/, 'Khuyến mãi'],
   [/^\/login/, 'Đăng nhập'], [/^\/register/, 'Đăng ký'], [/^\/admin/, 'Quản trị'], [/^\/about/, 'Về chúng tôi']]

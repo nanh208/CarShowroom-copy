@@ -289,10 +289,10 @@ public class ShopPlusController {
     @PostMapping("/api/account/giftcards/redeem") @Transactional
     public Map<String, Object> redeem(@RequestBody Map<String, String> b) {
         User u = users.findById(Current.user().id).orElseThrow();
-        GiftCard g = giftCards.findByCodeIgnoreCase(Optional.ofNullable(b.get("code")).orElse("").trim())
+        GiftCard g = giftCards.findByCodeForUpdate(Optional.ofNullable(b.get("code")).orElse("").trim())
                 .filter(x -> x.active && x.balance > 0 && (x.expiresAt == null || x.expiresAt.isAfter(LocalDateTime.now())))
                 .orElseThrow(() -> ApiException.bad("Mã thẻ không hợp lệ, đã dùng hết hoặc hết hạn"));
-        long add = g.balance; g.balance = 0; g.redeemedByUserId = u.id; giftCards.save(g);
+        long add = g.balance; g.balance = 0; g.redeemedByUserId = u.id; giftCards.saveAndFlush(g);
         u.storeCredit = Optional.ofNullable(u.storeCredit).orElse(0L) + add; users.save(u);
         return Map.of("added", add, "storeCredit", u.storeCredit);
     }

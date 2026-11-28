@@ -25,7 +25,7 @@
         <div class="journal-footer-brand"><router-link to="/" :class="{ 'v1-brand-crest': effectiveHoliday !== 'kitty' }"><template v-if="effectiveHoliday === 'kitty'">ARES <span>/</span> TOYS<i /></template><template v-else><img class="v1-brand-mark ftr-mark" src="/images/logo-mark.png" alt="Ares Toys" /><span class="v1-brand-name"><b>Ares</b> <em>Toys</em></span></template></router-link><p>Cộng đồng mô hình xe &amp; RC cao cấp.</p></div>
         <div><b>Về chúng tôi</b><router-link to="/about">Về ARES / TOYS</router-link><router-link to="/services">Liên hệ</router-link><router-link to="/about#terms">Điều khoản dịch vụ</router-link></div>
         <div><b>Hỗ trợ</b><router-link to="/faq">FAQ – Câu hỏi thường gặp</router-link><router-link to="/track">Tra cứu đơn hàng</router-link><router-link to="/support">Chính sách đổi trả &amp; bảo hành</router-link></div>
-        <div><b>Khám phá</b><router-link to="/collections">Bộ sưu tập</router-link><router-link to="/shelf-studio">Thiết kế Kệ Ảo</router-link><router-link to="/upcoming">Sắp ra mắt</router-link><router-link to="/finder">Tìm mẫu phù hợp</router-link><router-link to="/rewards">Điểm thưởng</router-link></div>
+        <div><b>Khám phá</b><router-link to="/collections">Bộ sưu tập</router-link><router-link to="/trade">Sàn giao lưu &amp; Ký gửi</router-link><router-link to="/rc-builder">Lắp ráp RC tuỳ biến</router-link><router-link to="/journal">Tạp chí ARES</router-link><router-link to="/workshop">Xưởng dịch vụ RC</router-link><router-link to="/community">Nhiệm vụ &amp; BXH</router-link><router-link to="/shelf-studio">Thiết kế Kệ Ảo</router-link><router-link to="/upcoming">Sắp ra mắt</router-link><router-link to="/finder">Tìm mẫu phù hợp</router-link><router-link to="/rewards">Điểm thưởng</router-link></div>
         <div><b>Khác</b><router-link to="/gift-cards">Thẻ quà tặng</router-link><router-link to="/bundles">Combo ưu đãi</router-link><router-link to="/about#privacy">Chính sách bảo mật</router-link></div>
         <div v-if="effectiveHoliday === 'kitty'" class="journal-footer-connect kitty-footer-connect"><b>Kết nối với chúng tôi</b><p>Nhận tin về sản phẩm mới và ưu đãi.</p><form class="kitty-footer-form" @submit.prevent="subscribeFooter"><input v-model="footerEmail" type="email" required placeholder="Nhập email..." aria-label="Email nhận tin footer" /><button type="submit" :disabled="busy" aria-label="Đăng ký nhận tin">→</button></form></div>
         <div v-else class="journal-footer-connect"><b>Kết nối &amp; Hỗ trợ</b><p>Hotline {{ HOTLINE }}<br />08:30 – 21:30 hằng ngày</p><router-link to="/support">Gửi yêu cầu hỗ trợ →</router-link></div>
@@ -40,6 +40,11 @@
           <router-link to="/gift-cards">Thẻ quà tặng</router-link>
           <router-link to="/bundles">Combo ưu đãi</router-link>
           <router-link to="/collections">Bộ sưu tập</router-link>
+          <router-link to="/trade">Sàn giao lưu</router-link>
+          <router-link to="/rc-builder">Lắp ráp RC</router-link>
+          <router-link to="/journal">Tạp chí ARES</router-link>
+          <router-link to="/workshop">Xưởng dịch vụ RC</router-link>
+          <router-link to="/community">Cộng đồng &amp; BXH</router-link>
           <router-link to="/shelf-studio">Thiết kế Kệ Ảo</router-link>
           <router-link to="/upcoming">Sắp ra mắt</router-link>
           <router-link to="/finder">Tìm mẫu phù hợp</router-link>

@@ -2,6 +2,7 @@ package com.ares.shop.web;
 
 import com.ares.shop.model.*;
 import com.ares.shop.repo.*;
+import com.ares.shop.security.JwtService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -13,9 +14,10 @@ public class AccountController {
     private final UserRepo users; private final AddressRepo addresses; private final OrderRepo orders;
     private final PointRepo points; private final ReturnRepo returns; private final PasswordEncoder enc;
     private final com.ares.shop.service.OrderService orderService;
+    private final JwtService jwt;
 
-    public AccountController(UserRepo users, AddressRepo addresses, OrderRepo orders, PointRepo points, ReturnRepo returns, PasswordEncoder enc, com.ares.shop.service.OrderService orderService) {
-        this.users = users; this.addresses = addresses; this.orders = orders; this.points = points; this.returns = returns; this.enc = enc; this.orderService = orderService;
+    public AccountController(UserRepo users, AddressRepo addresses, OrderRepo orders, PointRepo points, ReturnRepo returns, PasswordEncoder enc, com.ares.shop.service.OrderService orderService, JwtService jwt) {
+        this.users = users; this.addresses = addresses; this.orders = orders; this.points = points; this.returns = returns; this.enc = enc; this.orderService = orderService; this.jwt = jwt;
     }
 
     public record ProfileReq(String fullName, String phone, String avatarUrl) {}
@@ -36,8 +38,10 @@ public class AccountController {
         if (u.password != null && (r.currentPassword() == null || !enc.matches(r.currentPassword(), u.password)))
             throw ApiException.bad("Mật khẩu hiện tại không đúng");
         if (r.newPassword() == null || r.newPassword().length() < 6) throw ApiException.bad("Mật khẩu mới tối thiểu 6 ký tự");
-        u.password = enc.encode(r.newPassword()); users.save(u);
-        return Map.of("message", "Đã đổi mật khẩu");
+        u.password = enc.encode(r.newPassword());
+        u.tokenVersion = JwtService.tokenVersion(u) + 1;
+        users.save(u);
+        return Map.of("message", "Đã đổi mật khẩu", "token", jwt.generate(u));
     }
 
     // ===== Sổ địa chỉ =====

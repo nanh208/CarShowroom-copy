@@ -41,7 +41,7 @@
 
             </template>
 
-          </button><router-link :to="`/orders/${o.code}/invoice`" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" style="display:inline-block;vertical-align:-2px;margin-right:4px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Hoá đơn</router-link><span :class="['badge', 'badge-' + o.status]">{{ ORDER_STATUS[o.status] }}</span></div></div>
+          </button><router-link :to="`/orders/${o.code}/invoice`" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" style="display:inline-block;vertical-align:-2px;margin-right:4px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Hoá đơn</router-link><router-link v-if="o.paymentStatus === 'PAID' || o.status === 'COMPLETED'" :to="`/certificate/${o.code}`" class="btn btn-sm btn-outline">Chứng nhận QR</router-link><span :class="['badge', 'badge-' + o.status]">{{ ORDER_STATUS[o.status] }}</span></div></div>
 
       <p class="muted">Đặt lúc {{ dt(o.createdAt) }}<template v-if="o.etaFrom && !['COMPLETED', 'CANCELLED'].includes(o.status)"> · Dự kiến giao <b>{{ dshort(o.etaFrom) }}{{ o.etaTo !== o.etaFrom ? ' – ' + dshort(o.etaTo) : '' }}</b> ({{ o.shippingMethod === 'EXPRESS' ? 'hoả tốc' : 'tiêu chuẩn' }})</template></p>
 

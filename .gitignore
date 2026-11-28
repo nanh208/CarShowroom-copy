@@ -35,6 +35,8 @@ node_modules/
 dist/
 *.db
 data/
+database/backups/
+*.bak
 backend/uploads/
 uploads/
 playwright-report/
@@ -47,5 +49,7 @@ scratch/
 ly/
 
 .env.payment.sandbox
-
 .env.integrations
+.env.mssql
+~$*
+carshowroom-learning-map/

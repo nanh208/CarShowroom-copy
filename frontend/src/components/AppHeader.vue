@@ -31,6 +31,7 @@
         <router-link :to="{ path: '/products', query: { grp: 'ACCESSORY' } }" :class="{ on: isAcc }">Phụ kiện</router-link>
         <router-link to="/collections" active-class="on">Bộ sưu tập</router-link>
         <router-link to="/auctions" active-class="on">Đấu giá</router-link>
+        <router-link to="/journal">Báo ARES</router-link>
         <router-link to="/promotions" active-class="on">Ưu đãi</router-link>
         <router-link to="/support" active-class="on">Hỗ trợ</router-link>
       </nav>
@@ -150,6 +151,7 @@
           <router-link :to="{ path: '/products', query: { grp: 'ACCESSORY' } }" :class="{ on: isAcc }" @mouseenter="mega = 'acc'">Phụ kiện</router-link>
           <router-link to="/collections" active-class="on" @mouseenter="mega = ''">Bộ sưu tập</router-link>
           <router-link to="/auctions" active-class="on" @mouseenter="mega = ''">Đấu giá</router-link>
+          <router-link to="/journal" @mouseenter="mega = ''">Báo ARES</router-link>
           <router-link to="/support" active-class="on" @mouseenter="mega = ''">Hỗ trợ</router-link>
         </div>
         <div class="tools" @mouseenter="mega = ''">
@@ -641,6 +643,14 @@ const logout = () => { auth.logout(); router.push('/') }
   width: 22px;
   height: 2px;
   background: var(--text);
+}
+
+@media (max-width: 1380px) {
+  .v1-hdr-wrap { padding: 0 14px; gap: 10px; }
+  .v1-nav { gap: 10px; }
+  .v1-nav a { font-size: 0.81rem; }
+  .v1-search { flex: 0 1 124px; min-width: 82px; padding: 0 8px; }
+  .v1-tools { gap: 7px; }
 }
 
 @media (max-width: 960px) {

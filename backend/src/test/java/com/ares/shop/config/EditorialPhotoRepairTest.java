@@ -8,7 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(properties={"spring.datasource.url=jdbc:h2:mem:editorial_photo_test;DB_CLOSE_DELAY=-1","spring.jpa.hibernate.ddl-auto=create-drop","app.catalog.visual-v1.enabled=false","app.catalog.media-repair.enabled=false","app.catalog.editorial-media.enabled=false"})
+@SpringBootTest(properties={"spring.datasource.url=jdbc:h2:mem:editorial_photo_test;DB_CLOSE_DELAY=-1","spring.datasource.driver-class-name=org.h2.Driver","spring.datasource.username=sa","spring.datasource.password=","spring.jpa.hibernate.ddl-auto=create-drop","app.catalog.visual-v1.enabled=false","app.catalog.media-repair.enabled=false","app.catalog.editorial-media.enabled=false"})
 @Transactional
 class EditorialPhotoRepairTest {
     @Autowired ProductRepo products;

@@ -26,7 +26,8 @@ public class SecurityConfig {
                               @Value("${app.frontend-origins:}") String extraOrigins) throws Exception {
         // API stateless (JWT trong header) => tắt CSRF toàn cục; webhook/IPN cũng không dùng cookie.
         http.csrf(c -> c.disable())
-            .headers(h -> h.frameOptions(f -> f.sameOrigin()))
+            .headers(h -> h.frameOptions(f -> f.sameOrigin())
+                    .referrerPolicy(r -> r.policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN)))
             .cors(c -> c.configurationSource(cors(frontend, extraOrigins)))
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
@@ -40,10 +41,14 @@ public class SecurityConfig {
                                  "/api/payment/status/**", "/api/payment/config",
                                  "/api/payment/momo/create-url", "/api/payment/vnpay/create-url", "/api/payment/vietqr/**",
                                  "/api/payment/sandbox-confirm/**").permitAll()
-                .requestMatchers("/api/auth/**", "/api/public/**", "/api/chat/**", "/api/newsletter", "/h2-console/**", "/error", "/uploads/**").permitAll()
+                .requestMatchers("/api/auth/refresh", "/api/auth/verify-email/**").authenticated()
+                .requestMatchers("/api/auth/**", "/api/public/**", "/api/chat/**", "/api/newsletter", "/h2-console/**", "/error", "/uploads/**",
+                                 "/actuator/health", "/actuator/info", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/products/**", "/api/auctions/**", "/api/brands/**", "/api/promotions/**", "/api/options", "/api/categories", "/api/flash-sales", "/api/banners", "/api/shipping/**", "/api/warranty").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/promotions/check").permitAll()
-                .requestMatchers("/api/admin/staff", "/api/admin/staff/**", "/api/admin/reports/**", "/api/admin/audit").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/admin/permissions").hasAnyRole("ADMIN", "STAFF")
+                .requestMatchers("/api/admin/permissions/**", "/api/admin/jobs/**", "/api/admin/appearance/**", "/api/admin/media-layout/**",
+                                 "/api/admin/staff", "/api/admin/staff/**", "/api/admin/reports/**", "/api/admin/audit").hasRole("ADMIN")
                 .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "STAFF")
                 .anyRequest().authenticated())
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);

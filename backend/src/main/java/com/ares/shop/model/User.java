@@ -45,12 +45,17 @@ public class User {
     public Boolean autoAssignOrders = true; // Cho phép nhận đơn hàng tự động chia
 
     // Định danh đăng nhập mạng xã hội (liên kết theo ID nhà cung cấp, không dựa vào email giả)
-    @JsonIgnore @Column(unique = true) public String googleId;
-    @JsonIgnore @Column(unique = true) public String facebookId;
+    @JsonIgnore @Column(length = 128) public String googleId;
+    @JsonIgnore @Column(length = 128) public String facebookId;
 
     // Hồ sơ Garage sưu tầm cá nhân & Showroom công khai
-    @Column(unique = true, length = 64) public String garageSlug;
+    @Column(length = 64) public String garageSlug;
     @Column(length = 120) public String garageTitle;
     @Column(length = 500) public String garageBio;
     public Boolean garagePublic = false;
+
+    /** Phiên bản JWT dùng để thu hồi toàn bộ token cũ khi đăng xuất / đổi mật khẩu. */
+    @JsonIgnore public Integer tokenVersion = 0;
+    /** Trạng thái đã xác minh email sở hữu qua mã OTP. */
+    public Boolean emailVerified = false;
 }
