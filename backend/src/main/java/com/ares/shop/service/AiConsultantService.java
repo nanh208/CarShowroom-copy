@@ -759,11 +759,13 @@ public class AiConsultantService {
         return switch (h) {
             case "christmas" -> "Giáng Sinh / Noel";
             case "tet" -> "Tết Nguyên Đán";
+            case "spring" -> "Mùa Xuân / Hoa Đào";
             case "valentine" -> "Valentine 14/2";
             case "midautumn" -> "Tết Trung Thu";
             case "halloween" -> "Halloween";
             case "national" -> "Lễ 30/4 – 2/9";
             case "blackfriday" -> "Black Friday";
+            case "kitty" -> "Hello Kitty Racing";
             default -> "Ngày lễ";
         };
     }

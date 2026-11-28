@@ -10,7 +10,7 @@ import java.util.*;
 /** Giao diện toàn site do admin cấu hình (áp dụng cho mọi khách): theme 2.0/1.0, sáng/tối, ngày lễ & hiệu ứng đặc trưng, ảnh nền. */
 @RestController
 public class AppearanceController {
-    public static final Set<String> HOLIDAYS = Set.of("none", "christmas", "tet", "valentine", "midautumn", "halloween", "national", "blackfriday");
+    public static final Set<String> HOLIDAYS = Set.of("none", "christmas", "tet", "spring", "valentine", "midautumn", "halloween", "national", "blackfriday", "kitty");
     static final Map<String, Object> DEFAULTS;
     static {
         Map<String, Object> d = new LinkedHashMap<>();
@@ -31,6 +31,7 @@ public class AppearanceController {
             if (m == 12 && day <= 26) return "christmas";
             if ((m == 1 && day >= 15) || (m == 2 && day <= 10)) return "tet";
             if (m == 2 && day >= 11 && day <= 15) return "valentine";
+            if ((m == 2 && day >= 16) || (m == 3 && day <= 15)) return "spring";
             if ((m == 4 && day >= 27) || (m == 5 && day <= 2) || (m == 8 && day >= 28) || (m == 9 && day <= 4)) return "national";
             if (m == 9 && day >= 10) return "midautumn";
             if (m == 10 && day >= 20) return "halloween";

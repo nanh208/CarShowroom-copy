@@ -15,6 +15,6 @@ public class PaymentTransaction {
     public long amount;
     @Column(length = 40) public String result;                          // APPLIED, UNDERPAID, NO_ORDER, ALREADY_PAID, ORDER_CANCELLED, FAILED
     @Column(length = 500) public String content;
-    @Lob @Column(columnDefinition = "TEXT") public String rawPayload;
+    @Lob public String rawPayload;
     public LocalDateTime createdAt = LocalDateTime.now();
 }

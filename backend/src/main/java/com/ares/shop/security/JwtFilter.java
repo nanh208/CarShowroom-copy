@@ -24,8 +24,13 @@ public class JwtFilter extends OncePerRequestFilter {
         String h = req.getHeader("Authorization");
         if (h != null && h.startsWith("Bearer ")) {
             try {
-                String email = jwt.parse(h.substring(7)).getSubject();
-                users.findByEmailIgnoreCase(email).filter(u -> !u.locked).ifPresent(u -> {
+                var claims = jwt.parse(h.substring(7));
+                String email = claims.getSubject();
+                Integer tv = claims.get("tv", Integer.class);
+                int tokenTv = tv == null ? 0 : tv;
+                users.findByEmailIgnoreCase(email)
+                        .filter(u -> !u.locked && JwtService.tokenVersion(u) == tokenTv)
+                        .ifPresent(u -> {
                     var auth = new UsernamePasswordAuthenticationToken(u, null,
                             List.of(new SimpleGrantedAuthority("ROLE_" + u.role.name())));
                     SecurityContextHolder.getContext().setAuthentication(auth);

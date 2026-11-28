@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
  * - Viettel Post
  * - AhaMove / Hỏa tốc nội thành
  *
- * Điểm xuất phát (Origin Hub): Tổng kho ARES Central Hub (123 Nguyễn Văn Linh, P. Tân Phong, Quận 7, TP.HCM).
+ * Điểm xuất phát (Origin Hub): Showroom & Tổng kho ARES Hoàng Huy Commerce (Võ Nguyên Giáp, Q. Lê Chân, TP. Hải Phòng).
  */
 @Service
 public class CarrierShippingService {

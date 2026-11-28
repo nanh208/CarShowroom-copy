@@ -1,5 +1,7 @@
 package com.ares.shop.web;
 
+import com.ares.shop.model.Enums;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -21,9 +23,16 @@ public class UploadController {
     private static final Set<String> OK = Set.of("jpg", "jpeg", "png", "webp", "gif", "svg");
     private static final DateTimeFormatter ISO = DateTimeFormatter.ISO_INSTANT;
 
+    private static void requireStaff() {
+        var u = Current.user();
+        if (u.role == Enums.Role.USER) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Chỉ nhân viên hoặc quản trị viên được quản lý thư viện ảnh");
+        }
+    }
+
     @GetMapping("/api/uploads")
     public List<Map<String, Object>> listMedia(@RequestParam(required = false) String q) {
-        Current.user();
+        requireStaff();
         if (!Files.exists(DIR)) return List.of();
         List<Map<String, Object>> res = new ArrayList<>();
         try (Stream<Path> stream = Files.list(DIR)) {
@@ -85,7 +94,7 @@ public class UploadController {
 
     @DeleteMapping("/api/uploads/{filename}")
     public Map<String, Object> deleteImage(@PathVariable String filename) {
-        Current.user();
+        requireStaff();
         if (filename == null || filename.isBlank() || filename.contains("..") || filename.contains("/") || filename.contains("\\")) {
             throw ApiException.bad("Ten file khong hop le");
         }

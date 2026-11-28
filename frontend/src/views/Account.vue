@@ -616,7 +616,11 @@ async function saveProfile() {
   }
 }
 async function changePw() {
-  try { await api.put('/account/password', pw); msg.pw = 'Đã đổi mật khẩu'; msg.pwOk = true; pw.currentPassword = pw.newPassword = '' }
+  try {
+    const { data } = await api.put('/account/password', pw)
+    if (data?.token && auth.user) auth.setSession(data.token, auth.user)
+    msg.pw = 'Đã đổi mật khẩu'; msg.pwOk = true; pw.currentPassword = pw.newPassword = ''
+  }
   catch (e) { msg.pw = errMsg(e); msg.pwOk = false }
 }
 const addrPick = ref({})

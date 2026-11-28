@@ -10,6 +10,17 @@ Thư mục này chứa bộ script SQL đầy đủ **73 bảng** (62 bảng ch�
 | `02_full_backup_h2.sql` | Tạo bảng + nạp đầy đủ dữ liệu mẫu & dữ liệu đang chạy | H2 Database |
 | `03_schema_mysql8.sql` | Tạo database `modelshop`, 73 bảng InnoDB `utf8mb4` + khóa ngoại + chỉ mục hiệu năng | MySQL 8 / MariaDB |
 | `04_seed_mysql8.sql` | Nạp toàn bộ dữ liệu khởi tạo & đơn hàng/sản phẩm mẫu vào MySQL 8 | MySQL 8 / MariaDB |
+| `05_schema_mssql.sql` | Trích xuất cấu trúc toàn bộ bảng, cột `NVARCHAR`, khóa chính & khóa ngoại cho database `AresModelShop` | Microsoft SQL Server (MSSQL) |
+
+### Cách 3: Phục hồi / Sao lưu MSSQL (`AresModelShop`)
+1. Tạo schema trên MSSQL bằng `sqlcmd`:
+   ```powershell
+   sqlcmd -S localhost,1433 -U sa -P "<MSSQL_PASSWORD>" -C -i d:\backup\CarShowroom\database\05_schema_mssql.sql
+   ```
+2. Sao lưu nhanh database MSSQL đang chạy ra file `.bak` (được `.gitignore` bỏ qua):
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File d:\backup\CarShowroom\scripts\Backup-Mssql.ps1
+   ```
 
 ## Hướng dẫn Import nhanh
 

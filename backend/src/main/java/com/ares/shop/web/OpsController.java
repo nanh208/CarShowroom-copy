@@ -118,7 +118,7 @@ public class OpsController {
     public List<AuditLog> auditLog() { return audit.findTop300ByOrderByIdDesc(); }
 
     // ===== Ma trận phân quyền nhân viên =====
-    static final List<String> SECTIONS = List.of("pos", "products", "orders", "customers", "inventory", "returns", "promotions", "flash-sales", "banners", "catalog", "auctions", "questions", "reviews", "tickets", "chat", "purchasing", "carts", "segments", "bundles", "home-layout", "emails", "analytics", "chatbot", "preorders", "collections", "broadcast", "staff-debts");
+    static final List<String> SECTIONS = List.of("pos", "products", "orders", "customers", "inventory", "returns", "promotions", "flash-sales", "banners", "catalog", "auctions", "questions", "reviews", "tickets", "chat", "purchasing", "carts", "segments", "bundles", "home-layout", "emails", "analytics", "chatbot", "preorders", "collections", "broadcast", "staff-debts", "trade", "journal", "workshop");
     @GetMapping("/api/admin/permissions")
     public Map<String, Object> perms() throws Exception {
         var s = settings.findById("staffPerms").orElse(null);
@@ -129,7 +129,7 @@ public class OpsController {
     }
     @PutMapping("/api/admin/permissions")
     public Map<String, Object> savePerms(@RequestBody Map<String, List<String>> body) throws Exception {
-        if (Current.user().role != Enums.Role.ADMIN) throw ApiException.bad("Chỉ quản trị viên được sửa phân quyền");
+        if (Current.user().role != Enums.Role.ADMIN) throw new ApiException(org.springframework.http.HttpStatus.FORBIDDEN, "Chỉ quản trị viên được sửa phân quyền");
         AppSetting s = new AppSetting(); s.k = "staffPerms";
         s.v = json.writeValueAsString(Optional.ofNullable(body.get("staff")).orElse(List.of()).stream().filter(SECTIONS::contains).toList());
         settings.save(s); return perms();

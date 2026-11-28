@@ -21,8 +21,13 @@ public class JwtService {
         this.expirationMs = expirationMs;
     }
 
+    public static int tokenVersion(User u) {
+        return u == null || u.tokenVersion == null ? 0 : u.tokenVersion;
+    }
+
     public String generate(User u) {
         return Jwts.builder().subject(u.email).claim("role", u.role.name()).claim("uid", u.id)
+                .claim("tv", tokenVersion(u))
                 .issuedAt(new Date()).expiration(new Date(System.currentTimeMillis() + expirationMs))
                 .signWith(key).compact();
     }

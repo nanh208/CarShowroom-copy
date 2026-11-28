@@ -49,6 +49,34 @@ class NewFeaturesIntegrationTest {
     }
 
     @Test
+    void journalDraftIsPrivateAndCanBePublishedIntoAnIssue() throws Exception {
+        String token = "Bearer " + jwt.generate(makeUser(Enums.Role.ADMIN, "NewsPass123!"));
+        var draft = Map.of("title", "Bản thảo " + SEQ.incrementAndGet(), "category", "CAR_STORIES",
+                "content", "Nội dung bài báo.", "published", false, "issueNumber", 7);
+        var created = mvc.perform(post("/api/admin/journal").header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(draft)))
+                .andExpect(status().isOk()).andReturn();
+        JsonNode row = json.readTree(created.getResponse().getContentAsString());
+        long id = row.get("id").asLong();
+        String slug = row.get("slug").asText();
+
+        mvc.perform(get("/api/public/journal/{slug}", slug)).andExpect(status().isNotFound());
+        mvc.perform(post("/api/public/journal/{slug}/like", slug)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/admin/journal/{id}", id).header("Authorization", token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content").value("Nội dung bài báo."))
+                .andExpect(jsonPath("$.viewsCount").value(0));
+
+        var publication = new java.util.HashMap<String, Object>(draft);
+        publication.put("published", true);
+        mvc.perform(put("/api/admin/journal/{id}", id).header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(publication)))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/public/journal/{slug}", slug))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.issueNumber").value(7))
+                .andExpect(jsonPath("$.category").value("CAR_STORIES"));
+    }
+
+    @Test
     void forgotAndResetPasswordFlow() throws Exception {
         User u = makeUser(Enums.Role.USER, "OldPass123!");
         mvc.perform(post("/api/auth/forgot-password")
