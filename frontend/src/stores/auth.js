@@ -19,15 +19,22 @@ export const useAuth = defineStore('auth', {
       localStorage.setItem('user', JSON.stringify(this.user))
     },
     async init() {
+      if (!this.token) {
+        this.user = null
+        localStorage.removeItem('user')
+        this.ready = true
+        return
+      }
       const stored = localStorage.getItem('user')
       if (stored) {
         try { this.user = JSON.parse(stored) } catch {}
       }
-      if (this.token) {
-        try {
-          this.user = (await api.get('/auth/me')).data
-          localStorage.setItem('user', JSON.stringify(this.user))
-        } catch { this.logout() }
+      try {
+        this.user = (await api.get('/auth/me')).data
+        localStorage.setItem('user', JSON.stringify(this.user))
+      } catch (e) {
+        const st = e?.response?.status
+        if (st === 401 || st === 403 || !this.user) this.logout()
       }
       this.ready = true
     },

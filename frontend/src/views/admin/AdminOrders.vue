@@ -28,6 +28,10 @@
       <button class="btn btn-sm btn-outline" @click="sel = []">Bỏ chọn</button>
     </div>
     <AdminLoader v-if="loading && !list.length" label="Đang tải danh sách đơn hàng…" />
+    <div v-else-if="loadErr && !list.length" class="card row between" style="border-left:4px solid var(--danger);gap:12px" role="alert">
+      <div><b>Không tải được bảng đơn hàng</b><div class="small muted">{{ loadErr }}</div></div>
+      <button class="btn btn-sm btn-primary" @click="load">Thử lại</button>
+    </div>
     <div v-else class="card table-wrap">
       <div v-if="!list.length" class="empty">Không có đơn hàng.</div>
       <table v-else class="table">
@@ -137,7 +141,7 @@ import { toast } from '../../stores/prefs'
 import api, { errMsg } from '../../api'
 import { vnd, dt, d, ORDER_STATUS, PAY_METHOD, PAY_STATUS } from '../../format'
 const route = useRoute(), router = useRouter()
-const list = ref([]), loading = ref(true), status = ref(route.query.status || ''), channel = ref('ALL'), view = ref(null), err = ref(''), q = ref(route.query.q || ''), sel = ref([]), bulkTo = ref(''), busy = ref(false)
+const list = ref([]), loading = ref(true), loadErr = ref(''), status = ref(route.query.status || ''), channel = ref('ALL'), view = ref(null), err = ref(''), q = ref(route.query.q || ''), sel = ref([]), bulkTo = ref(''), busy = ref(false)
 const pg = usePaged(list, {
   size: 25,
   sorts: {
@@ -177,7 +181,7 @@ async function bulk() {
 }
 const NEXT = { PENDING: ['CONFIRMED', 'CANCELLED'], CONFIRMED: ['SHIPPING', 'CANCELLED'], SHIPPING: ['COMPLETED', 'CANCELLED'] }
 const LABEL = { CONFIRMED: 'Xác nhận', SHIPPING: 'Giao hàng', COMPLETED: 'Hoàn tất', CANCELLED: 'Huỷ' }
-async function load() { loading.value = true; try { list.value = (await api.get('/admin/orders', { params: { status: status.value || undefined, q: q.value || undefined, channel: channel.value === 'ALL' ? undefined : channel.value } })).data; sel.value = sel.value.filter(id => list.value.some(o => o.id === id)) } finally { loading.value = false } }
+async function load() { loading.value = true; loadErr.value = ''; try { list.value = (await api.get('/admin/orders', { params: { status: status.value || undefined, q: q.value || undefined, channel: channel.value === 'ALL' ? undefined : channel.value } })).data; sel.value = sel.value.filter(id => list.value.some(o => o.id === id)) } catch (e) { loadErr.value = errMsg(e, 'Không kết nối được máy chủ đơn hàng') } finally { loading.value = false } }
 async function markPaid(o) { try { await api.post(`/admin/orders/${o.id}/mark-paid`) } catch (e) { err.value = errMsg(e) } load() }
 async function setStatus(o, s) {
   err.value = ''

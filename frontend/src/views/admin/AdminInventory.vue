@@ -2,6 +2,10 @@
   <div>
     <h1>Kho hàng</h1>
     <AdminLoader v-if="loading && !products.length" label="Đang tải tồn kho & lịch sử xuất nhập…" />
+    <div v-else-if="loadErr && !products.length" class="card row between" style="border-left:4px solid var(--danger);gap:12px" role="alert">
+      <div><b>Không tải được dữ liệu kho hàng</b><div class="small muted">{{ loadErr }}</div></div>
+      <button class="btn btn-sm btn-primary" @click="load">Thử lại</button>
+    </div>
     <template v-else>
     <div class="grid two">
       <div class="card">
@@ -45,7 +49,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import api, { errMsg } from '../../api'
 import AdminLoader from '../../components/admin/AdminLoader.vue'
-const products = ref([]), allVars = ref([]), moves = ref([]), loading = ref(true), err = ref(''), ok = ref('')
+const products = ref([]), allVars = ref([]), moves = ref([]), loading = ref(true), loadErr = ref(''), err = ref(''), ok = ref('')
 const f = ref({ productId: null, variantId: null, delta: 10, reason: 'Nhập hàng' })
 const vars = computed(() => allVars.value.filter(v => v.productId === f.value.productId))
 const low = computed(() => products.value.filter(p => p.active !== false && p.stock <= 5).sort((a, b) => a.stock - b.stock))
@@ -54,10 +58,11 @@ const dt = s => s ? new Date(s).toLocaleString('vi-VN') : ''
 const pick = p => { f.value.productId = p.id; f.value.delta = 10; f.value.reason = 'Nhập hàng'; window.scrollTo({ top: 0, behavior: 'smooth' }) }
 const load = async () => {
   loading.value = true
+  loadErr.value = ''
   try {
     const [a, b, c] = await Promise.all([api.get('/admin/products', { params: { size: 500 } }), api.get('/admin/inventory/variants'), api.get('/admin/inventory/movements')])
     products.value = a.data.content || a.data; allVars.value = b.data; moves.value = c.data
-  } finally { loading.value = false }
+  } catch (e) { loadErr.value = errMsg(e, 'Không kết nối được máy chủ kho hàng') } finally { loading.value = false }
 }
 const save = async () => {
   err.value = ok.value = ''

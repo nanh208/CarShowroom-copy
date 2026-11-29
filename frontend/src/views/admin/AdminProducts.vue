@@ -49,6 +49,10 @@
     </div>
 
     <AdminLoader v-if="loading && !items.length" label="Đang tải danh sách sản phẩm & biến thể…" />
+    <div v-else-if="loadErr && !items.length" class="card row between" style="border-left:4px solid var(--danger);gap:12px" role="alert">
+      <div><b>Không tải được bảng sản phẩm</b><div class="small muted">{{ loadErr }}</div></div>
+      <button class="btn btn-sm btn-primary" @click="load">Thử lại</button>
+    </div>
     <div v-else class="card table-wrap">
 
       <table class="table">
@@ -452,7 +456,7 @@ async function doImport() {
 
 
 
-const items = ref([]), loading = ref(true), q = ref(route.query.q || ''), type = ref(''), form = ref(null), err = ref(''), vars = ref([]), imgUrl = ref(''), uploading = ref(false)
+const items = ref([]), loading = ref(true), loadErr = ref(''), q = ref(route.query.q || ''), type = ref(''), form = ref(null), err = ref(''), vars = ref([]), imgUrl = ref(''), uploading = ref(false)
 
 
 
@@ -520,8 +524,11 @@ function addPresetVar(name, color, customPrice) {
 
 async function load() {
   loading.value = true
+  loadErr.value = ''
   try {
     items.value = (await api.get('/admin/products', { params: { q: q.value || undefined, type: type.value || undefined, size: 300 } })).data.content
+  } catch (e) {
+    loadErr.value = errMsg(e, 'Không kết nối được máy chủ sản phẩm')
   } finally {
     loading.value = false
   }

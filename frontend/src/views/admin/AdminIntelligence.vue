@@ -9,6 +9,10 @@
     </div>
 
     <AdminLoader v-if="loading && !forecast.summary" variant="dashboard" label="Đang phân tích nhu cầu kho & chấm điểm rủi ro COD…" />
+    <div v-else-if="loadErr && !forecast.summary" class="card row between" style="border-left:4px solid var(--danger);gap:12px" role="alert">
+      <div><b>Không tải được dữ liệu dự báo &amp; rủi ro</b><div class="small muted">{{ loadErr }}</div></div>
+      <button class="btn btn-sm btn-primary" @click="load">Thử lại</button>
+    </div>
     <transition v-else name="adm-page" mode="out-in">
     <div v-if="tab === 'forecast'" key="forecast">
       <div class="intel-kpis" v-if="forecast.summary">
@@ -81,20 +85,21 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import api from '../../api'
+import api, { errMsg } from '../../api'
 import AdminLoader from '../../components/admin/AdminLoader.vue'
 import { toast } from '../../stores/prefs'
 import { vnd } from '../../format'
 
-const tab = ref('forecast'), loading = ref(true), busyId = ref(null), forecast = ref({ summary: null, items: [] }), fraud = ref({ summary: null, items: [] })
+const tab = ref('forecast'), loading = ref(true), loadErr = ref(''), busyId = ref(null), forecast = ref({ summary: null, items: [] }), fraud = ref({ summary: null, items: [] })
 
 async function load() {
   loading.value = true
+  loadErr.value = ''
   try {
     const [f1, f2] = await Promise.all([api.get('/admin/intelligence/forecast'), api.get('/admin/intelligence/fraud')])
     forecast.value = f1.data
     fraud.value = f2.data
-  } finally { loading.value = false }
+  } catch (e) { loadErr.value = errMsg(e, 'Không kết nối được máy chủ phân tích') } finally { loading.value = false }
 }
 async function decide(orderId, decision) {
   busyId.value = orderId

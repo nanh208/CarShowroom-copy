@@ -4,6 +4,10 @@
     <div class="row" style="margin-bottom:14px"><input v-model="q" class="input" style="max-width:320px" placeholder="Tìm theo tên, email, SĐT..." aria-label="Tìm khách" />
       <select v-model="tagF" class="input" style="width:auto" aria-label="Lọc theo nhãn"><option value="">Mọi nhãn</option><option v-for="t in allTagNames" :key="t">{{ t }}</option></select></div>
     <AdminLoader v-if="loading && !list.length" label="Đang tải danh sách khách hàng & hạng VIP…" />
+    <div v-else-if="loadErr && !list.length" class="card row between" style="border-left:4px solid var(--danger);gap:12px" role="alert">
+      <div><b>Không tải được bảng khách hàng</b><div class="small muted">{{ loadErr }}</div></div>
+      <button class="btn btn-sm btn-primary" @click="load">Thử lại</button>
+    </div>
     <div v-else class="card table-wrap">
       <table class="table">
         <thead><tr><th>ID</th><th>Họ tên</th><th>Email</th><th>SĐT</th><th>Đăng nhập</th><th>Vai trò</th><th>Hạng / Điểm</th><th>Số đơn</th><th>Tổng chi tiêu</th><th>Ngày tạo</th><th /></tr></thead>
@@ -127,7 +131,7 @@ import { useAuth } from '../../stores/auth'
 const auth = useAuth()
 import { useRoute } from 'vue-router'
 import { toast } from '../../stores/prefs'
-const list = ref([]), loading = ref(true), q = ref(useRoute().query.q || ''), err = ref(''), tags = ref({}), tagF = ref(''), crm = ref(null), newTag = ref('')
+const list = ref([]), loading = ref(true), loadErr = ref(''), q = ref(useRoute().query.q || ''), err = ref(''), tags = ref({}), tagF = ref(''), crm = ref(null), newTag = ref('')
 const SUGGEST = ['VIP', 'Sưu tầm 1:64', 'Chơi RC', 'Mua sỉ', 'Hay đổi trả', 'Cần gọi trước']
 const allTagNames = computed(() => [...new Set(Object.values(tags.value).flat())])
 const openCrm = async u => { const { data } = await api.get(`/admin/customers/${u.id}/crm`); crm.value = { user: u, note: data.note, tags: [...data.tags], timeline: null }; try { crm.value.timeline = (await api.get(`/admin/customers/${u.id}/timeline`)).data } catch { crm.value.timeline = [] } }
@@ -135,7 +139,7 @@ const addTag = () => { const t = newTag.value.trim(); if (t && !crm.value.tags.i
 async function saveCrm() { try { const { data } = await api.put(`/admin/customers/${crm.value.user.id}/crm`, { note: crm.value.note, tags: crm.value.tags }); tags.value = { ...tags.value, [crm.value.user.id]: data.tags }; crm.value = null; toast('Đã lưu ghi chú khách') } catch (e) { toast(errMsg(e), 'error') } }
 const filtered = computed(() => list.value.filter(c => !tagF.value || (tags.value[c.user.id] || []).includes(tagF.value)).filter(c => !q.value || [c.user.fullName, c.user.email, c.user.phone].join(' ').toLowerCase().includes(q.value.toLowerCase())))
 const pg = usePaged(filtered, { size: 25 })
-async function load() { loading.value = true; try { list.value = (await api.get('/admin/customers')).data; tags.value = (await api.get('/admin/customer-tags')).data } finally { loading.value = false } }
+async function load() { loading.value = true; loadErr.value = ''; try { list.value = (await api.get('/admin/customers')).data; tags.value = (await api.get('/admin/customer-tags')).data } catch (e) { loadErr.value = errMsg(e, 'Không kết nối được máy chủ khách hàng') } finally { loading.value = false } }
 async function patch(u, body) { err.value = ''; try { await api.patch(`/admin/customers/${u.id}`, body) } catch (e) { err.value = errMsg(e) } load() }
 async function setRole(u, role) { err.value = ''; try { await api.patch(`/admin/staff/${u.id}/role`, { role }) } catch (e) { err.value = errMsg(e) } load() }
 function points(u) {
