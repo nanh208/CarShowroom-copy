@@ -12,7 +12,8 @@
       </select>
     </div>
 
-    <div class="card" style="overflow-x:auto">
+    <AdminLoader v-if="loading && !items.length" label="Đang tải tin sàn giao lưu & ký gửi…" />
+    <div v-else class="card" style="overflow-x:auto">
       <table class="table">
         <thead>
           <tr><th>ID</th><th>Mẫu xe</th><th>Người đăng</th><th>Hình thức</th><th>Giá tham chiếu</th><th>Kiểm định</th><th>Trạng thái</th><th>Thao tác</th></tr>
@@ -70,14 +71,15 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import api from '../../api'
+import AdminLoader from '../../components/admin/AdminLoader.vue'
 import { toast } from '../../stores/prefs'
 import { vnd } from '../../format'
 
-const items = ref([]), filterStatus = ref('ALL'), editing = ref(null)
+const items = ref([]), loading = ref(true), filterStatus = ref('ALL'), editing = ref(null)
 const revForm = ref({ status: 'APPROVED', verifiedGrade: '', adminNote: '' })
 const filtered = computed(() => filterStatus.value === 'ALL' ? items.value : items.value.filter(x => x.status === filterStatus.value))
 
-async function load() { items.value = (await api.get('/admin/trade')).data }
+async function load() { loading.value = true; try { items.value = (await api.get('/admin/trade')).data } finally { loading.value = false } }
 function openReview(l) {
   editing.value = l
   revForm.value = { status: l.status, verifiedGrade: l.verifiedGrade || 'ARES Certified 9.5/10', adminNote: l.adminNote || '' }

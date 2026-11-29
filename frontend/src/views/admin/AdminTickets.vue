@@ -2,7 +2,8 @@
   <div>
     <div class="row between"><h1>Phiếu hỗ trợ</h1>
       <div class="row" style="gap:6px"><button v-for="(v, k) in { '': 'Tất cả', ...TICKET_STATUS }" :key="k" :class="['btn btn-sm', st === k ? '' : 'btn-outline']" @click="st = k; load()">{{ v }}</button></div></div>
-    <div class="split">
+    <AdminLoader v-if="loading && !list.length" label="Đang tải danh sách phiếu hỗ trợ…" />
+    <div v-else class="split">
       <div class="card list">
         <input v-model="tq" type="search" class="input" placeholder="Tìm mã, tiêu đề, khách…" aria-label="Tìm phiếu" style="margin-bottom:8px" />
         <button v-for="t in shownT" :key="t.id" :class="['it', { on: cur?.id === t.id }]" @click="cur = t">
@@ -30,12 +31,13 @@ const tq = _r('')
 const shownT = _c(() => list.value.filter(t => !tq.value || [t.code, t.subject, t.user?.fullName, t.user?.email, t.orderCode].join(' ').toLowerCase().includes(tq.value.toLowerCase())))
 import { ref, onMounted } from 'vue'
 import api from '../../api'
+import AdminLoader from '../../components/admin/AdminLoader.vue'
 import CannedReplies from '../../components/CannedReplies.vue'
 import MsgFiles from '../../components/MsgFiles.vue'
 import { d, TICKET_STATUS } from '../../format'
-const list = ref([]), cur = ref(null), st = ref('OPEN'), text = ref('')
+const list = ref([]), loading = ref(true), cur = ref(null), st = ref('OPEN'), text = ref('')
 const dt = s => s ? new Date(s).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : ''
-const load = async () => { list.value = (await api.get('/admin/tickets', { params: { status: st.value } })).data; if (cur.value) cur.value = list.value.find(t => t.id === cur.value.id) || cur.value }
+const load = async () => { loading.value = true; try { list.value = (await api.get('/admin/tickets', { params: { status: st.value } })).data; if (cur.value) cur.value = list.value.find(t => t.id === cur.value.id) || cur.value } finally { loading.value = false } }
 const reply = async body => { cur.value = (await api.post(`/admin/tickets/${cur.value.id}/reply`, body)).data; text.value = ''; load() }
 onMounted(load)
 </script>

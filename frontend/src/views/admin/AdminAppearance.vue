@@ -32,7 +32,7 @@
           <label class="fr"><span>Bật hiệu ứng đặc trưng toàn trang</span><input v-model="f.holidayEffect" type="checkbox" class="tg" /></label>
           <label class="fr"><span>Trang trí khung banner, thẻ ảnh sản phẩm &amp; góc trang</span><input v-model="f.holidayDecor" type="checkbox" class="tg" /></label>
           <label class="fr"><span>Hiệu ứng tia sáng theo con trỏ chuột</span><input v-model="f.holidayCursor" type="checkbox" class="tg" /></label>
-          <label class="fr"><span>Bật Trợ lý Quýt Nhỏ tương tác đi dạo trên web</span><input v-model="f.assistant3d" type="checkbox" class="tg" /></label>
+
           <div class="fr"><span>Cường độ hiệu ứng</span>
             <div class="seg">
               <button v-for="(l, k) in { low: 'Nhẹ', medium: 'Vừa', high: 'Rực rỡ' }" :key="k" type="button" :class="{ on: (f.holidayIntensity || 'medium') === k }" @click="f.holidayIntensity = k">{{ l }}</button>
@@ -107,7 +107,7 @@
               </div>
               <div class="row between" style="align-items:center">
                 <span :class="['pbtn', f.theme]">Mua ngay</span>
-                <span v-if="f.assistant3d" class="pbot-pill"><img :src="previewCostume.avatar" class="pbot-av" alt="" /> Quýt Nhỏ: {{ previewCostume.label }}</span>
+
               </div>
             </div>
           </div>
@@ -123,7 +123,7 @@ import api, { errMsg, uploadImage } from '../../api'
 import { toast } from '../../stores/prefs'
 import { FONT_STEPS, BG_DEFAULT, applyAppearance } from '../../stores/theme'
 import { HOLIDAYS, getHolidayMeta, getHolidayShowcase, resolveHoliday } from '../../holidays'
-import { getCostumeMeta, resolveCostumeKey } from '../../assistant/quytNhoSprites'
+
 import HolidayEffects from '../../components/HolidayEffects.vue'
 import HolidayDecorOverlay from '../../components/HolidayDecorOverlay.vue'
 import HolidayArtwork from '../../components/HolidayArtwork.vue'
@@ -153,7 +153,6 @@ const activeHolidayMeta = computed(() => getHolidayMeta(previewHoliday.value))
 const previewShowcase = computed(() => f.value?.theme === 'v1' && f.value.holidayDecor
   ? getHolidayShowcase(previewHoliday.value, f.value.mode)
   : '')
-const previewCostume = computed(() => getCostumeMeta(resolveCostumeKey(previewHoliday.value, f.value?.mode || 'light', 'auto')))
 const previewVars = computed(() => {
   const m = activeHolidayMeta.value
   const accent = previewHoliday.value === 'none' ? (f.value?.theme === 'v2' ? '#f05a1a' : '#7b1124') : m.colors[0]

@@ -12,7 +12,8 @@
       </select>
     </div>
 
-    <div class="card" style="overflow-x:auto">
+    <AdminLoader v-if="loading && !items.length" label="Đang tải danh sách phiếu dịch vụ RC…" />
+    <div v-else class="card" style="overflow-x:auto">
       <table class="table">
         <thead><tr><th>Mã phiếu</th><th>Khách hàng</th><th>Mẫu xe &amp; Dịch vụ</th><th>Lịch hẹn</th><th>Chi phí</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead>
         <tbody>
@@ -58,14 +59,15 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import api from '../../api'
+import AdminLoader from '../../components/admin/AdminLoader.vue'
 import { toast } from '../../stores/prefs'
 import { vnd } from '../../format'
 
-const items = ref([]), filterStatus = ref('ALL'), editing = ref(null)
+const items = ref([]), loading = ref(true), filterStatus = ref('ALL'), editing = ref(null)
 const uForm = ref({ status: 'BOOKED', finalCost: 0, technicianNote: '' })
 const filtered = computed(() => filterStatus.value === 'ALL' ? items.value : items.value.filter(x => x.status === filterStatus.value))
 
-async function load() { items.value = (await api.get('/admin/workshop')).data }
+async function load() { loading.value = true; try { items.value = (await api.get('/admin/workshop')).data } finally { loading.value = false } }
 function openUpdate(b) {
   editing.value = b
   uForm.value = { status: b.status, finalCost: b.finalCost || b.estimatedCost, technicianNote: b.technicianNote || '' }

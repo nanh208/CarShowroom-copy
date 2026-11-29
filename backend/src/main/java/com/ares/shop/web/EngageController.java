@@ -38,6 +38,7 @@ public class EngageController {
     private long spent(User u) { return orders.findByUserIdOrderByCreatedAtDesc(u.id).stream().filter(o -> (o.status == Enums.OrderStatus.COMPLETED || o.paymentStatus == Enums.PaymentStatus.PAID) && o.status != Enums.OrderStatus.CANCELLED && o.status != Enums.OrderStatus.RETURNED).mapToLong(o -> o.total).sum(); }
 
     @GetMapping("/api/account/rewards")
+    @Transactional(readOnly = true)
     public Map<String, Object> rewards() {
         User u = me(); LocalDate today = LocalDate.now(); long spent = spent(u);
         var my = orders.findByUserIdOrderByCreatedAtDesc(u.id); long revs = reviews.findAllByOrderByCreatedAtDesc().stream().filter(r -> r.user != null && r.user.id.equals(u.id)).count();
@@ -137,8 +138,8 @@ public class EngageController {
             m.put("products", b.productIds.stream().map(pm::get).filter(p -> p != null && p.active).toList()); }
         return m;
     }
-    @GetMapping("/api/public/collections") public List<Map<String, Object>> collections() { return books.findAllByOrderBySortOrderAscIdAsc().stream().filter(b -> Boolean.TRUE.equals(b.active)).map(b -> bookView(b, false)).toList(); }
-    @GetMapping("/api/public/collections/{slug}") public Map<String, Object> collection(@PathVariable String slug) {
+    @GetMapping("/api/public/collections") @Transactional(readOnly = true) public List<Map<String, Object>> collections() { return books.findAllByOrderBySortOrderAscIdAsc().stream().filter(b -> Boolean.TRUE.equals(b.active)).map(b -> bookView(b, false)).toList(); }
+    @GetMapping("/api/public/collections/{slug}") @Transactional(readOnly = true) public Map<String, Object> collection(@PathVariable String slug) {
         return bookView(books.findBySlug(slug).filter(b -> Boolean.TRUE.equals(b.active)).orElseThrow(() -> ApiException.notFound("Không tìm thấy bộ sưu tập")), true); }
     @GetMapping("/api/admin/collections") public List<Lookbook> adminBooks() { return books.findAllByOrderBySortOrderAscIdAsc(); }
     @PostMapping("/api/admin/collections") public Lookbook createBook(@RequestBody Lookbook b) { b.id = null; return books.save(checkBook(b)); }
@@ -154,6 +155,7 @@ public class EngageController {
 
     // ===== Đặt trước mẫu sắp ra mắt =====
     @GetMapping("/api/public/upcoming")
+    @Transactional(readOnly = true)
     public List<Product> upcoming() { return products.findAll().stream().filter(p -> p.active && Boolean.TRUE.equals(p.preorder)).sorted(Comparator.comparing(p -> Optional.ofNullable(p.releaseDate).orElse(LocalDate.MAX))).toList(); }
     public record PreReq(Long productId, String name, String email, String phone, Integer qty, String note) {}
     @PostMapping("/api/public/preorders") @Transactional

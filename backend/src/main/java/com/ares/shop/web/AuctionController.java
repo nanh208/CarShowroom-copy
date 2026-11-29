@@ -3,6 +3,7 @@ package com.ares.shop.web;
 import com.ares.shop.model.*;
 import com.ares.shop.repo.*;
 import com.ares.shop.service.AuctionService;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
@@ -17,6 +18,7 @@ public class AuctionController {
     }
 
     @GetMapping("/api/auctions")
+    @Transactional(readOnly = true)
     public List<Auction> list() {
         return auctions.findAllByOrderByEndTimeAsc().stream().filter(a -> !a.cancelled)
                 .sorted(Comparator.comparing((Auction a) -> a.getStatus().ordinal() == 1 ? 0 : a.getStatus().ordinal() == 0 ? 1 : 2))
@@ -24,6 +26,7 @@ public class AuctionController {
     }
 
     @GetMapping("/api/auctions/{id}")
+    @Transactional
     public Map<String, Object> detail(@PathVariable Long id) {
         Auction a = auctions.findById(id).orElseThrow(() -> ApiException.notFound("Không tìm thấy phiên đấu giá"));
         if (a.getStatus() == Enums.AuctionStatus.ENDED && !a.finalized) a = service.finalizeOne(a);

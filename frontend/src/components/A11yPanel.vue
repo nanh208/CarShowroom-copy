@@ -15,7 +15,6 @@
     </div>
     <label class="row-a sw"><span class="lb">Hiển thị gọn (compact)</span><input type="checkbox" role="switch" :checked="density === 'compact'" @change="density = $event.target.checked ? 'compact' : 'comfy'" /><i aria-hidden="true" /></label>
     <label class="row-a sw"><span class="lb">Tương phản cao</span><input v-model="contrast" type="checkbox" role="switch" /><i aria-hidden="true" /></label>
-    <label v-if="assistant3d" class="row-a sw"><span class="lb">Hiển thị model 3D</span><input type="checkbox" role="switch" :checked="!visitorAssistantHidden" @change="visitorAssistantHidden = !$event.target.checked" /><i aria-hidden="true" /></label>
     <div v-if="showTheme" class="row-a"><span class="lb">Giao diện</span><ThemeSwitch /></div>
     <div v-if="showTheme" class="hpick">
       <span class="lb">Giao diện ngày lễ</span>
@@ -35,7 +34,7 @@
   </div>
 </template>
 <script setup>
-import { theme, mode, fontScale, contrast, density, FONT_STEPS, holiday, holidayDecor, visitorEffectsPaused, effectiveHoliday, assistant3d, visitorAssistantHidden } from '../stores/theme'
+import { theme, mode, fontScale, contrast, density, FONT_STEPS, holiday, holidayDecor, visitorEffectsPaused, effectiveHoliday } from '../stores/theme'
 import { HOLIDAYS } from '../holidays'
 import ThemeSwitch from './ThemeSwitch.vue'
 defineProps({ showTheme: { type: Boolean, default: false } })

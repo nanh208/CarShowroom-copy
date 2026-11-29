@@ -27,7 +27,8 @@
       <button class="btn btn-sm btn-outline" @click="labels(sel, 'packing')">In phiếu đóng gói</button>
       <button class="btn btn-sm btn-outline" @click="sel = []">Bỏ chọn</button>
     </div>
-    <div class="card table-wrap">
+    <AdminLoader v-if="loading && !list.length" label="Đang tải danh sách đơn hàng…" />
+    <div v-else class="card table-wrap">
       <div v-if="!list.length" class="empty">Không có đơn hàng.</div>
       <table v-else class="table">
         <thead><tr><th class="ck"><input type="checkbox" :checked="sel.length && sel.length === list.length" :indeterminate.prop="sel.length > 0 && sel.length < list.length" aria-label="Chọn tất cả" @change="sel = $event.target.checked ? list.map(o => o.id) : []" /></th><th>Mã đơn</th><th>Khách hàng</th><th>Ngày</th><th>Tổng</th><th>Thanh toán</th><th>Trạng thái</th><th /></tr></thead>
@@ -129,13 +130,14 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import Pager from '../../components/Pager.vue'
+import AdminLoader from '../../components/admin/AdminLoader.vue'
 import { usePaged } from '../../composables/usePaged'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from '../../stores/prefs'
 import api, { errMsg } from '../../api'
 import { vnd, dt, d, ORDER_STATUS, PAY_METHOD, PAY_STATUS } from '../../format'
 const route = useRoute(), router = useRouter()
-const list = ref([]), status = ref(route.query.status || ''), channel = ref('ALL'), view = ref(null), err = ref(''), q = ref(route.query.q || ''), sel = ref([]), bulkTo = ref(''), busy = ref(false)
+const list = ref([]), loading = ref(true), status = ref(route.query.status || ''), channel = ref('ALL'), view = ref(null), err = ref(''), q = ref(route.query.q || ''), sel = ref([]), bulkTo = ref(''), busy = ref(false)
 const pg = usePaged(list, {
   size: 25,
   sorts: {
@@ -175,7 +177,7 @@ async function bulk() {
 }
 const NEXT = { PENDING: ['CONFIRMED', 'CANCELLED'], CONFIRMED: ['SHIPPING', 'CANCELLED'], SHIPPING: ['COMPLETED', 'CANCELLED'] }
 const LABEL = { CONFIRMED: 'Xác nhận', SHIPPING: 'Giao hàng', COMPLETED: 'Hoàn tất', CANCELLED: 'Huỷ' }
-async function load() { list.value = (await api.get('/admin/orders', { params: { status: status.value || undefined, q: q.value || undefined, channel: channel.value === 'ALL' ? undefined : channel.value } })).data; sel.value = sel.value.filter(id => list.value.some(o => o.id === id)) }
+async function load() { loading.value = true; try { list.value = (await api.get('/admin/orders', { params: { status: status.value || undefined, q: q.value || undefined, channel: channel.value === 'ALL' ? undefined : channel.value } })).data; sel.value = sel.value.filter(id => list.value.some(o => o.id === id)) } finally { loading.value = false } }
 async function markPaid(o) { try { await api.post(`/admin/orders/${o.id}/mark-paid`) } catch (e) { err.value = errMsg(e) } load() }
 async function setStatus(o, s) {
   err.value = ''

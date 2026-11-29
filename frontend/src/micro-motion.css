@@ -1,0 +1,87 @@
+/* ===================== Hệ thống chuyển động mượt toàn trang ARES (60fps GPU-friendly) ===================== */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Elevation & hover mượt cho thẻ xe, combo, bộ sưu tập */
+  .v1-card,
+  .pcard,
+  .jh-combo,
+  .jh-auctions > a,
+  .jh-reviews > div > a,
+  .cc,
+  .hm-tile {
+    transition: transform .24s cubic-bezier(.22, 1, .36, 1), box-shadow .24s ease, border-color .2s ease;
+    will-change: transform;
+  }
+
+  .v1-card:hover,
+  .pcard:hover,
+  .jh-reviews > div > a:hover,
+  .cc:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 30px -12px rgba(15, 23, 42, .16);
+  }
+
+  /* Ánh sheen lướt nhẹ qua nút chính & thẻ nổi bật */
+  .btn,
+  .v1-strip-btn,
+  .jh-hero-cta,
+  .hdr-admin-pill {
+    position: relative;
+    overflow: hidden;
+    transition: transform .16s cubic-bezier(.22, 1, .36, 1), background-color .16s ease, box-shadow .2s ease;
+  }
+
+  .btn:active,
+  .chip:active,
+  .mode-tab:active {
+    transform: scale(.96);
+  }
+
+  /* Micro-zoom ảnh khi hover */
+  .cc img,
+  .v1-card img,
+  .pcard img {
+    transition: transform .55s cubic-bezier(.22, 1, .36, 1);
+  }
+  .cc:hover img,
+  .v1-card:hover img,
+  .pcard:hover img {
+    transform: scale(1.045);
+  }
+
+  /* Popover / dropdown bật ra mượt */
+  .umenu.open,
+  .panel,
+  .npanel,
+  .v1-sugg,
+  .sugg {
+    animation: ares-pop-menu .2s cubic-bezier(.22, 1, .36, 1) both;
+  }
+
+  /* Bước thao tác của AI Agent trượt vào từng nhịp */
+  .agent-step,
+  .agent-co-card,
+  .agent-done-card {
+    animation: ares-slide-in .26s cubic-bezier(.22, 1, .36, 1) both;
+  }
+}
+
+@keyframes ares-pop-menu {
+  from { opacity: 0; transform: translateY(-6px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes ares-slide-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v1-card, .pcard, .jh-combo, .jh-auctions > a, .jh-reviews > div > a, .cc, .hm-tile,
+  .btn, .v1-strip-btn, .jh-hero-cta, .hdr-admin-pill,
+  .umenu.open, .agent-step, .agent-co-card, .agent-done-card {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}

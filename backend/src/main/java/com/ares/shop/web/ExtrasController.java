@@ -21,6 +21,7 @@ public class ExtrasController {
 
     // ===== Đánh giá =====
     @GetMapping("/products/{id}/reviews")
+    @Transactional(readOnly = true)
     public Map<String, Object> reviews(@PathVariable Long id) {
         var list = reviews.findByProductIdAndApprovedTrueOrderByCreatedAtDesc(id);
         double avg = list.stream().mapToInt(r -> r.rating).average().orElse(0);
@@ -33,6 +34,7 @@ public class ExtrasController {
 
     /** Đánh giá mới nhất (tên khách được che bớt) cho trang chủ. */
     @GetMapping("/products/reviews/latest")
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> latest(@RequestParam(defaultValue = "3") int limit) {
         return reviews.findAllByOrderByCreatedAtDesc().stream().filter(r -> r.approved && r.rating >= 4)
                 .collect(Collectors.toMap(r -> r.productId, r -> r, (a, b) -> a, LinkedHashMap::new)).values().stream()
@@ -41,6 +43,7 @@ public class ExtrasController {
     }
 
     @GetMapping("/products/ratings")
+    @Transactional(readOnly = true)
     public Map<Long, double[]> ratings() {
         return reviews.findByApprovedTrue().stream().collect(Collectors.groupingBy(r -> r.productId)).entrySet().stream()
                 .collect(Collectors.toMap(Map.Entry::getKey, e -> new double[]{
@@ -123,6 +126,7 @@ public class ExtrasController {
 
     // ===== Thông báo =====
     @GetMapping("/account/notifications")
+    @Transactional(readOnly = true)
     public Map<String, Object> notifications() {
         User u = Current.user();
         return Map.of("items", notes.findTop30ByUserIdOrderByCreatedAtDesc(u.id), "unread", notes.findByUserIdAndReadFalse(u.id).size());

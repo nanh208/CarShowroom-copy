@@ -1,7 +1,8 @@
 <template>
   <div>
     <div class="row between"><h1>Chương trình ưu đãi</h1><div class="row" style="gap:8px"><div class="seg" role="tablist"><button role="tab" :aria-selected="view === 'list'" :class="{ on: view === 'list' }" @click="view = 'list'">Danh sách</button><button role="tab" :aria-selected="view === 'stats'" :class="{ on: view === 'stats' }" @click="view = 'stats'; loadStats()">Hiệu quả mã</button></div><button class="btn" @click="edit()">+ Tạo ưu đãi</button></div></div>
-    <div v-if="view === 'stats'">
+    <AdminLoader v-if="loading && !list.length && view === 'list'" label="Đang tải chương trình ưu đãi & voucher…" />
+    <div v-else-if="view === 'stats'">
       <div class="kp">
         <div class="card"><small class="muted">Lượt dùng</small><b>{{ stats.reduce((a, x) => a + x.orders, 0) }}</b></div>
         <div class="card"><small class="muted">Doanh thu có mã</small><b>{{ vnd(stats.reduce((a, x) => a + x.revenue, 0)) }}</b></div>
@@ -59,12 +60,13 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import api, { errMsg } from '../../api'
+import AdminLoader from '../../components/admin/AdminLoader.vue'
 import { vnd, d, VOUCHER_KIND } from '../../format'
-const list = ref([]), form = ref(null), err = ref(''), view = ref('list'), stats = ref([])
+const list = ref([]), loading = ref(true), form = ref(null), err = ref(''), view = ref('list'), stats = ref([])
 const loadStats = async () => { stats.value = (await api.get('/admin/promotions/stats')).data }
 const maxRev = computed(() => Math.max(0, ...stats.value.map(x => x.revenue)))
 const roi = computed(() => { const g = stats.value.reduce((a, x) => a + x.discountGiven, 0); return g ? (stats.value.reduce((a, x) => a + x.revenue, 0) / g).toFixed(1) : '—' })
-async function load() { list.value = (await api.get('/admin/promotions')).data }
+async function load() { loading.value = true; try { list.value = (await api.get('/admin/promotions')).data } finally { loading.value = false } }
 const edit = p => { err.value = ''; form.value = p ? { ...p } : { code: '', title: '', kind: 'PERCENT', discountPercent: 10, amount: 0, usageLimit: 0, isPublic: true, maxDiscount: 0, minOrder: 0, active: true, bannerColor: '#a87a3c', startDate: new Date().toISOString().slice(0, 10), endDate: '' } }
 async function save() {
   const f = { ...form.value }; delete f.validNow

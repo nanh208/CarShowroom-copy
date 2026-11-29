@@ -16,11 +16,11 @@
       <div class="mn-sec">
         <template v-if="auth.loggedIn">
           <div class="mn-user"><span class="av">{{ (auth.user.fullName || '?').split(' ').pop()[0] }}</span><div><b>{{ auth.user.fullName }}</b><small>{{ auth.user.email }}</small></div></div>
+          <router-link v-if="auth.isStaff" to="/admin" class="mn-admin-cta">🛡 Vào trang Quản trị</router-link>
           <router-link to="/account">Tài khoản của tôi</router-link>
           <router-link to="/garage">Garage sưu tầm</router-link>
           <router-link to="/wishlist">Yêu thích ({{ prefs.wish.length }})</router-link>
           <router-link to="/compare">So sánh ({{ prefs.compare.length }})</router-link>
-          <router-link v-if="auth.isStaff" to="/admin">Trang quản trị</router-link>
           <button class="mn-out" @click="logout">Đăng xuất</button>
         </template>
         <router-link v-else to="/login" class="btn btn-block">Đăng nhập / Đăng ký</router-link>
@@ -65,6 +65,7 @@ watch(navOpen, async v => { document.documentElement.style.overflow = v ? 'hidde
 .mn-sec { padding: 16px 18px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 2px; }
 .mn-sec > a, .mn-out { min-height: 42px; display: flex; align-items: center; color: var(--text); background: none; border: none; font: 500 .95rem inherit; font-family: inherit; cursor: pointer; padding: 0; text-align: left; }
 .mn-sec > a.btn { color: #fff; justify-content: center; }
+.mn-admin-cta { background: var(--bronze-soft); color: var(--primary) !important; font-weight: 700 !important; padding: 0 10px !important; border-radius: 8px; border: 1px solid var(--primary); margin-bottom: 6px; justify-content: center; }
 .mn-h { font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
 .mn-user { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; } .mn-user small { display: block; color: var(--muted); font-size: .8rem; }
 .av { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; font-weight: 800; }

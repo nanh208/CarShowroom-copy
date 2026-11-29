@@ -41,10 +41,9 @@ export const holidayBanner = ref(ls('holidayBanner', ''))
 export const holidayAuto = ref(ls('holidayAuto', '0') === '1')
 export const holidayDecor = ref(ls('holidayDecor', '1') === '1')
 export const holidayCursor = ref(ls('holidayCursor', '1') === '1')
-export const assistant3d = ref(ls('assistant3d', '1') === '1')
-export const visitorAssistantHidden = ref(ls('ares_hide_assistant3d', '0') === '1')
-watch(visitorAssistantHidden, v => { try { localStorage.setItem('ares_hide_assistant3d', v ? '1' : '0') } catch {} })
-export const showAssistant3d = computed(() => assistant3d.value && !visitorAssistantHidden.value)
+export const assistant3d = ref(false)
+export const visitorAssistantHidden = ref(true)
+export const showAssistant3d = computed(() => false)
 export const visitorEffectsPaused = ref(ls('ares_pause_fx', '0') === '1')
 watch(visitorEffectsPaused, v => { try { localStorage.setItem('ares_pause_fx', v ? '1' : '0') } catch {} })
 
@@ -65,7 +64,6 @@ watch([holiday, holidayAuto, holidayDecor, holidayEffect, holidayIntensity, holi
     localStorage.setItem('holidayBanner', holidayBanner.value)
     localStorage.setItem('holidayDecor', holidayDecor.value ? '1' : '0')
     localStorage.setItem('holidayCursor', holidayCursor.value ? '1' : '0')
-    localStorage.setItem('assistant3d', assistant3d.value ? '1' : '0')
   } catch {}
   applyHoliday()
 })
@@ -89,7 +87,6 @@ export function applyAppearance(a) {
   if (a.holidayAuto !== undefined) holidayAuto.value = !!a.holidayAuto
   if (a.holidayDecor !== undefined) holidayDecor.value = !!a.holidayDecor
   if (a.holidayCursor !== undefined) holidayCursor.value = !!a.holidayCursor
-  if (a.assistant3d !== undefined) assistant3d.value = !!a.assistant3d
   Object.keys(BG_DEFAULT).forEach(k => { if (a[k] !== undefined) bg[k] = a[k] })
 }
 export const snapshot = () => ({

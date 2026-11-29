@@ -62,10 +62,9 @@ public class AdminController {
 
 
     @GetMapping("/stats")
-
+    @Transactional(readOnly = true)
     public Map<String, Object> stats() {
-
-        var all = orders.findAll();
+        var all = orders.findAllByOrderByCreatedAtDesc();
 
         long revenue = all.stream().filter(AdminController::counts).mapToLong(o -> o.paidAmount).sum();
 
@@ -79,11 +78,17 @@ public class AdminController {
 
                 .forEach(i -> { long[] a = agg.computeIfAbsent(i.productId, k -> new long[2]); a[0] += i.quantity; a[1] += i.unitPrice * i.quantity; });
 
-        var top = agg.entrySet().stream().sorted((a, b) -> Long.compare(b.getValue()[1], a.getValue()[1])).limit(5)
-
-                .map(e -> products.findById(e.getKey()).map(p -> Map.<String, Object>of("id", p.id, "name", p.name, "image", p.images.isEmpty() ? "" : p.images.get(0),
-
-                        "qty", e.getValue()[0], "revenue", e.getValue()[1])).orElse(null)).filter(Objects::nonNull).toList();
+        var topEntries = agg.entrySet().stream().sorted((a, b) -> Long.compare(b.getValue()[1], a.getValue()[1])).limit(5).toList();
+        var topProdMap = new HashMap<Long, Product>();
+        if (!topEntries.isEmpty()) {
+            products.findAllById(topEntries.stream().map(Map.Entry::getKey).toList()).forEach(p -> topProdMap.put(p.id, p));
+        }
+        var top = topEntries.stream()
+                .map(e -> {
+                    Product p = topProdMap.get(e.getKey());
+                    return p == null ? null : Map.<String, Object>of("id", p.id, "name", p.name, "image", p.images.isEmpty() ? "" : p.images.get(0),
+                            "qty", e.getValue()[0], "revenue", e.getValue()[1]);
+                }).filter(Objects::nonNull).toList();
 
         if (top.isEmpty()) top = products.findTop8ByActiveTrueOrderBySoldDesc().stream().limit(5)
 
@@ -94,6 +99,56 @@ public class AdminController {
         LocalDate todayDate = LocalDate.now();
 
         LocalDate yestDate = todayDate.minusDays(1);
+        LocalDate cur7Start = todayDate.minusDays(6);
+        LocalDate prev7Start = todayDate.minusDays(13);
+
+        Map<Long, long[]> momentum = new HashMap<>();
+        all.stream().filter(AdminController::counts).filter(o -> o.createdAt != null).forEach(o -> {
+            LocalDate od = o.createdAt.toLocalDate();
+            boolean inCur7 = !od.isBefore(cur7Start);
+            boolean inPrev7 = !od.isBefore(prev7Start) && od.isBefore(cur7Start);
+            if (!inCur7 && !inPrev7) return;
+            for (var it : o.items) {
+                if (it.productId == null) continue;
+                long[] w = momentum.computeIfAbsent(it.productId, k -> new long[2]);
+                if (inCur7) w[0] += it.quantity;
+                else w[1] += it.quantity;
+            }
+        });
+
+        var activeProds = products.findByActiveTrueOrderBySoldDesc();
+        var marketMap = activeProds.stream()
+                .map(p -> {
+                    long[] totAgg = agg.getOrDefault(p.id, new long[2]);
+                    long[] mom = momentum.getOrDefault(p.id, new long[2]);
+                    long qty = Math.max(totAgg[0], p.sold);
+                    long rev = totAgg[1] > 0 ? totAgg[1] : (p.sold * p.price);
+                    long cap = Math.max(1L, qty) * Math.max(1L, p.price);
+                    long cur7 = mom[0];
+                    long prev7 = mom[1];
+                    double chg;
+                    if (prev7 > 0) chg = Math.round(((cur7 - prev7) * 1000.0) / prev7) / 10.0;
+                    else if (cur7 > 0) chg = Math.min(99.0, Math.round(cur7 * 125.0) / 10.0);
+                    else chg = p.stock <= 0 ? -12.0 : (p.stock <= 3 ? -3.5 : 0.0);
+                    Map<String, Object> mm = new LinkedHashMap<>();
+                    mm.put("id", p.id);
+                    mm.put("sku", Optional.ofNullable(p.sku).orElse("ARES-" + p.id));
+                    mm.put("name", p.name);
+                    mm.put("type", Optional.ofNullable(p.type).orElse("MODEL"));
+                    mm.put("brand", p.brand != null ? p.brand.name : "ARES");
+                    mm.put("price", p.price);
+                    mm.put("stock", p.stock);
+                    mm.put("sold", qty);
+                    mm.put("revenue", rev);
+                    mm.put("marketCap", cap);
+                    mm.put("recent7Qty", cur7);
+                    mm.put("changePct", chg);
+                    mm.put("image", p.images.isEmpty() ? "" : p.images.get(0));
+                    return mm;
+                })
+                .sorted((a, b) -> Long.compare(((Number) b.get("marketCap")).longValue(), ((Number) a.get("marketCap")).longValue()))
+                .limit(28)
+                .toList();
 
         long todayRev = all.stream().filter(AdminController::counts).filter(o -> o.createdAt != null && o.createdAt.toLocalDate().equals(todayDate)).mapToLong(o -> o.total).sum();
 
@@ -129,15 +184,12 @@ public class AdminController {
 
         m.put("products", products.count()); m.put("lowStock", low.size()); m.put("lowStockItems", low.stream().limit(8).toList());
 
-        m.put("returnsPending", returns.findAll().stream().filter(r -> r.status == Enums.ReturnStatus.PENDING).count());
-
-        m.put("ticketsOpen", tickets.findAll().stream().filter(t -> t.status == Enums.TicketStatus.OPEN).count());
-
-        m.put("questionsOpen", questions.findAll().stream().filter(q -> q.answer == null).count());
-
+        m.put("returnsPending", returns.countByStatus(Enums.ReturnStatus.PENDING));
+        m.put("ticketsOpen", tickets.countByStatus(Enums.TicketStatus.OPEN));
+        m.put("questionsOpen", questions.countByAnswerIsNull());
         m.put("ordersByStatus", byStatus); m.put("topProducts", top);
-
-        m.put("recentOrders", orders.findAllByOrderByCreatedAtDesc().stream().limit(6).toList());
+        m.put("recentOrders", all.stream().limit(6).toList());
+        m.put("marketMap", marketMap);
 
         return m;
 

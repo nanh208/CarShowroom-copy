@@ -10,15 +10,40 @@
     />
     <div class="filters">
     <div class="fbar">
-      <div class="chips">
-        <button :class="['chip', { on: !f.type }]" @click="setType('')">Tất cả</button>
-        <button v-for="c in shownCats" :key="c.code" :class="['chip', { on: f.type === c.code }]" @click="setType(c.code)">{{ c.name }}</button>
+      <div class="chips" role="group" aria-label="Chọn nhiều danh mục">
+        <button type="button" :class="['chip', { on: !selectedTypes.length }]" @click="setType('')">Tất cả</button>
+        <button
+          v-for="c in shownCats"
+          :key="c.code"
+          type="button"
+          :aria-pressed="selectedTypes.includes(c.code)"
+          :class="['chip', { on: selectedTypes.includes(c.code) }]"
+          @click="toggleType(c.code)"
+        >
+          <span>{{ c.name }}</span>
+          <i v-if="selectedTypes.includes(c.code)" class="chip-x" aria-hidden="true">✓</i>
+        </button>
       </div>
       <button class="btn btn-sm btn-outline fbtn" type="button" :aria-expanded="sheet" aria-controls="fsheet" @click="sheet = true">Bộ lọc<b v-if="activeCount" class="fcount">{{ activeCount }}</b></button>
       <select v-model="f.sort" class="input sort" aria-label="Sắp xếp" @change="apply()">
         <option value="featured">Sắp xếp: Nổi bật</option><option value="newest">Mới nhất</option><option value="bestseller">Bán chạy</option>
         <option value="rating">Đánh giá cao</option><option value="price_asc">Giá tăng dần</option><option value="price_desc">Giá giảm dần</option><option value="name">Tên A–Z</option>
       </select>
+    </div>
+    <div v-if="quickScales.length" class="tagbar" role="group" aria-label="Chọn nhiều tỷ lệ">
+      <span class="tagbar-lbl">Tỷ lệ (chọn nhiều tag):</span>
+      <div class="chips scale-chips">
+        <button
+          v-for="s in quickScales"
+          :key="s"
+          type="button"
+          :aria-pressed="selectedScales.includes(s)"
+          :class="['chip chip-scale', { on: selectedScales.includes(s) }]"
+          @click="toggleScale(s)"
+        >
+          {{ s }}
+        </button>
+      </div>
     </div>
     <transition name="sh-fade"><div v-if="sheet" class="sh-scrim" @click="sheet = false" /></transition>
     <div id="fsheet" :class="['fbar2', { open: sheet }]" :role="sheet ? 'dialog' : null" :aria-modal="sheet ? 'true' : null" aria-label="Bộ lọc sản phẩm">
@@ -80,31 +105,41 @@ const sheet = ref(false)
 const activeCount = computed(() => [f.brandId, price.value, f.scale, f.age, f.minRating, f.inStock].filter(Boolean).length)
 watch(sheet, v => { document.documentElement.style.overflow = v ? 'hidden' : '' })
 const f = reactive({ q: '', brandId: '', type: '', grp: '', scale: '', age: '', minRating: '', inStock: false, sort: 'featured' })
+const selectedTypes = computed(() => (f.type ? f.type.split(',').map(s => s.trim()).filter(Boolean) : []))
+const selectedScales = computed(() => (f.scale ? f.scale.split(',').map(s => s.trim()).filter(Boolean) : []))
+const quickScales = computed(() => (catalog.options.scales?.length ? catalog.options.scales : ['1:64', '1:43', '1:24', '1:18', '1:10']))
 const viewMode = ref((typeof localStorage !== 'undefined' && localStorage.getItem('ares_catalog_view')) || 'grid')
 const setView = v => { viewMode.value = v; try { localStorage.setItem('ares_catalog_view', v) } catch {} }
 const activeFilterChips = computed(() => {
   const chips = []
+  selectedTypes.value.forEach(t => chips.push({ key: `type:${t}`, label: `Danh mục: ${TYPES[t] || t}` }))
+  selectedScales.value.forEach(s => chips.push({ key: `scale:${s}`, label: `Tỷ lệ: ${s}` }))
   if (f.q) chips.push({ key: 'q', label: `Từ khoá: ${f.q}` })
   if (f.brandId) {
     const b = catalog.brands.find(x => String(x.id) === String(f.brandId))
     chips.push({ key: 'brandId', label: `Hãng: ${b?.name || f.brandId}` })
   }
   if (price.value) chips.push({ key: 'price', label: `Giá: ${price.value}` })
-  if (f.scale) chips.push({ key: 'scale', label: `Tỷ lệ: ${f.scale}` })
   if (f.age) chips.push({ key: 'age', label: `Độ tuổi: ${f.age}+` })
   if (f.minRating) chips.push({ key: 'minRating', label: `Từ ${f.minRating}★` })
   if (f.inStock) chips.push({ key: 'inStock', label: 'Chỉ còn hàng' })
   return chips
 })
 const clearChip = k => {
-  if (k === 'price') price.value = ''
+  if (k.startsWith('type:')) {
+    const code = k.slice(5)
+    f.type = selectedTypes.value.filter(x => x !== code).join(',')
+  } else if (k.startsWith('scale:')) {
+    const sc = k.slice(6)
+    f.scale = selectedScales.value.filter(x => x !== sc).join(',')
+  } else if (k === 'price') price.value = ''
   else if (k === 'inStock') f.inStock = false
   else f[k] = ''
   apply()
 }
 const accMode = computed(() => f.grp === 'ACCESSORY' || catalog.categories.find(c => c.code === f.type)?.grp === 'ACCESSORY')
-const shownCats = computed(() => catalog.categories.filter(c => !f.grp || c.grp === f.grp || c.code === f.type))
-const title = computed(() => f.type ? TYPES[f.type] : f.grp === 'ACCESSORY' ? 'Phụ kiện' : f.grp === 'TOY' ? 'Danh mục xe' : 'Tất cả sản phẩm')
+const shownCats = computed(() => catalog.categories.filter(c => !f.grp || c.grp === f.grp || selectedTypes.value.includes(c.code)))
+const title = computed(() => selectedTypes.value.length ? selectedTypes.value.map(c => TYPES[c] || c).join(' + ') : f.grp === 'ACCESSORY' ? 'Phụ kiện' : f.grp === 'TOY' ? 'Danh mục xe' : 'Tất cả sản phẩm')
 const flashOf = id => flashes.value.find(x => x.flash.productId === id && x.live)?.flash
 
 function fromQuery() {
@@ -136,6 +171,20 @@ function apply(p = 0) {
 let deb
 const typed = () => { clearTimeout(deb); deb = setTimeout(() => apply(), 300) }
 const setType = c => { f.type = c; apply() }
+const toggleType = c => {
+  const next = new Set(selectedTypes.value)
+  if (next.has(c)) next.delete(c)
+  else next.add(c)
+  f.type = [...next].join(',')
+  apply()
+}
+const toggleScale = s => {
+  const next = new Set(selectedScales.value)
+  if (next.has(s)) next.delete(s)
+  else next.add(s)
+  f.scale = [...next].join(',')
+  apply()
+}
 const go = p => apply(p)
 const reset = () => router.push({ path: '/products', query: f.grp ? { grp: f.grp } : {} })
 watch(() => route.query, () => { if (route.path === '/products') { fromQuery(); load() } })
@@ -148,8 +197,13 @@ onMounted(() => { fromQuery(); load(); loadCatalog(); api.get('/flash-sales').th
 .dim { opacity: .55; transition: opacity .15s ease-out; pointer-events: none; }
 .fbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 12px; background: var(--bg-2); border-radius: 10px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { background: var(--surface); border: 1px solid var(--border); color: var(--text-2); border-radius: 999px; padding: 6px 14px; cursor: pointer; font-family: inherit; font-size: .85rem; transition: background-color .15s ease-out, border-color .15s ease-out; }
-.chip:hover { border-color: var(--bronze); } .chip.on { background: var(--bronze); color: #fff; border-color: var(--bronze); }
+.chip { background: var(--surface); border: 1px solid var(--border); color: var(--text-2); border-radius: 999px; padding: 6px 14px; cursor: pointer; font-family: inherit; font-size: .85rem; display: inline-flex; align-items: center; gap: 5px; transition: background-color .15s ease-out, border-color .15s ease-out, transform .12s ease; }
+.chip:hover { border-color: var(--bronze); transform: translateY(-1px); } .chip.on { background: var(--bronze); color: #fff; border-color: var(--bronze); }
+.chip-x { font-style: normal; font-size: .72rem; opacity: .9; }
+.tagbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0 2px; padding: 0 4px; }
+.tagbar-lbl { font-size: .76rem; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.scale-chips { gap: 5px; }
+.chip-scale { padding: 4px 11px; font-size: .78rem; font-weight: 600; }
 .sort { width: 200px; max-width: 100%; padding: 8px 12px; background: var(--surface); color: var(--text); border-color: var(--border); }
 .fbar2 { display: grid; grid-template-columns: 1.35fr repeat(5, minmax(0, 1fr)) auto auto; gap: 8px; align-items: center; margin: 12px 0 6px; }
 .fbar2 .input { min-width: 0; width: 100%; padding: 8px 10px; font-size: .85rem; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; } .check { display: flex; gap: 6px; align-items: center; font-size: .85rem; white-space: nowrap; color: var(--text); }

@@ -24,7 +24,7 @@
       </div>
     </div>
 
-    <div v-if="!s" class="spinner" />
+    <AdminLoader v-if="!s" variant="dashboard" label="Đang tổng hợp số liệu showroom…" />
     <template v-else>
       <!-- Quick Highlights: Today & Yesterday Revenue -->
       <div v-show="show.stats" class="daily-highlights-strip">
@@ -54,8 +54,9 @@
           </div>
           <div class="dh-content">
             <span class="dh-label">Kỷ lục ngày cao nhất</span>
-            <b class="dh-val">{{ peakDay ? vnd(peakDay.revenue) : '0đ' }}</b>
-            <small class="muted">{{ peakDay ? fmtD(peakDay.date) + ' (' + peakDay.orderCount + ' đơn)' : '—' }}</small>
+            <b v-if="!k" class="sk" style="height:22px;width:110px;display:block;margin:4px 0" />
+            <b v-else class="dh-val">{{ peakDay ? vnd(peakDay.revenue) : '0đ' }}</b>
+            <small class="muted">{{ !k ? 'Đang tính dữ liệu kỳ…' : (peakDay ? fmtD(peakDay.date) + ' (' + peakDay.orderCount + ' đơn)' : '—') }}</small>
           </div>
         </div>
         <div class="dh-card">
@@ -64,8 +65,9 @@
           </div>
           <div class="dh-content">
             <span class="dh-label">Bình quân / ngày</span>
-            <b class="dh-val">{{ vnd(avgDailyRevenue) }}</b>
-            <small class="muted">{{ dailyList.length }} ngày trong kỳ</small>
+            <b v-if="!k" class="sk" style="height:22px;width:105px;display:block;margin:4px 0" />
+            <b v-else class="dh-val">{{ vnd(avgDailyRevenue) }}</b>
+            <small class="muted">{{ !k ? 'Đang tải…' : `${dailyList.length} ngày trong kỳ` }}</small>
           </div>
         </div>
       </div>
@@ -83,17 +85,32 @@
         </div>
       </div>
 
+      <!-- Live Stock Ticker Tape -->
+      <div v-if="marketItems.length" class="mkt-ticker" aria-label="Bảng điện tử mã xe">
+        <span class="mkt-live-badge"><i /> SÀN ARES</span>
+        <div class="mkt-track">
+          <div class="mkt-strip">
+            <router-link v-for="(t, ti) in tickerLoop" :key="'tk-' + ti" to="/admin/products" class="mkt-chip">
+              <b>{{ shortTicker(t.sku) }}</b>
+              <span>{{ ty(t.price) }}</span>
+              <em :class="t.changePct > 0 ? 'up' : t.changePct < 0 ? 'down' : 'flat'">{{ t.changePct > 0 ? '▲+' + t.changePct : t.changePct < 0 ? '▼' + t.changePct : '• 0.0' }}%</em>
+            </router-link>
+          </div>
+        </div>
+      </div>
+
       <!-- Business Performance & Dual-Axis Combo Chart -->
       <div v-show="show.chart" class="card chart-box">
         <!-- Main Top Bar -->
         <div class="cb-header">
           <div>
             <div class="cb-title-row">
-              <h3>Hiệu quả kinh doanh & Doanh thu theo ngày</h3>
+              <h3>Hiệu quả kinh doanh &amp; Sàn chứng khoán</h3>
               <div class="cb-mode-switch">
-                <button :class="['mode-tab', { on: chartMode === 'bars' }]" @click="chartMode = 'bars'">
-                  Biểu đồ kết hợp
-                </button>
+                <button :class="['mode-tab', { on: chartMode === 'bars' }]" @click="chartMode = 'bars'">Biểu đồ kết hợp</button>
+                <button :class="['mode-tab', { on: chartMode === 'candles' }]" @click="chartMode = 'candles'">📈 Nến chứng khoán</button>
+                <button :class="['mode-tab', { on: chartMode === 'heatmap' }]" @click="chartMode = 'heatmap'">🟩 Bản đồ sàn</button>
+
                 <button :class="['mode-tab', { on: chartMode === 'table' }]" @click="chartMode = 'table'">
                   Bảng kê ({{ dailyList.length }})
                 </button>
@@ -114,7 +131,14 @@
         </div>
 
         <!-- KPI Strip -->
-        <div v-if="k" class="kpis">
+        <div v-if="!k" class="kpis">
+          <div v-for="i in 6" :key="'ksk' + i" class="kpi">
+            <div class="sk" style="height:11px;width:55%;margin-bottom:8px" />
+            <div class="sk" style="height:22px;width:78%;margin-bottom:6px" />
+            <div class="sk" style="height:10px;width:40%" />
+          </div>
+        </div>
+        <div v-else class="kpis">
           <div v-for="m in KPIS" :key="m.k" class="kpi">
             <small>{{ m.l }}</small>
             <b><CountUp :value="k.current[m.k]" :format="m.f" /></b>
@@ -307,7 +331,89 @@
           </div>
         </div>
 
-        <!-- Mode 2: Detailed Daily Revenue Breakdown Table -->
+        <!-- Mode 2: Financial Candlestick & MA5 Terminal Chart -->
+        <div v-else-if="chartMode === 'candles'" class="candle-stage">
+          <div class="ohlc-hud">
+            <span class="ohlc-sym">ARES:REV/VNĐ</span>
+            <template v-if="activeCandle">
+              <span>Ngày <b>{{ fmtD(activeCandle.date) }}</b></span>
+              <span>O: <b>{{ ty(activeCandle.open) }}</b></span>
+              <span>H: <b class="c-up">{{ ty(activeCandle.high) }}</b></span>
+              <span>L: <b class="c-down">{{ ty(activeCandle.low) }}</b></span>
+              <span>C: <b :class="activeCandle.bull ? 'c-up' : 'c-down'">{{ ty(activeCandle.close) }}</b></span>
+              <span :class="activeCandle.bull ? 'c-up' : 'c-down'">{{ activeCandle.pct >= 0 ? '+' : '' }}{{ activeCandle.pct.toFixed(1) }}%</span>
+              <span>KL: <b>{{ activeCandle.orderCount }} đơn</b></span>
+              <span class="c-ma">MA5: <b>{{ ty(activeCandle.ma5) }}</b></span>
+            </template>
+          </div>
+          <div class="svg-wrapper" @mouseleave="candleHover = null">
+            <svg class="master-svg candle-svg" viewBox="0 0 1000 360" preserveAspectRatio="none">
+              <g>
+                <template v-for="(tk, ti) in candleTicks" :key="'ctk-' + ti">
+                  <line :x1="padL" :y1="tk.y" :x2="1000 - padR" :y2="tk.y" stroke="rgba(148,163,184,.16)" stroke-dasharray="3 4" />
+                  <text :x="1000 - padR + 10" :y="tk.y + 4" text-anchor="start" class="c-axis-txt">{{ tk.label }}</text>
+                </template>
+                <line :x1="padL" y1="248" :x2="1000 - padR" y2="248" stroke="rgba(148,163,184,.28)" />
+                <text :x="padL - 8" y="266" text-anchor="end" class="c-axis-txt">KL</text>
+              </g>
+              <line v-if="activeCandle" :x1="padL" :y1="activeCandle.closeY" :x2="1000 - padR" :y2="activeCandle.closeY" stroke="rgba(248,250,252,.35)" stroke-dasharray="4 3" />
+              <line v-if="activeCandle" :x1="activeCandle.cx" y1="20" :x2="activeCandle.cx" y2="332" stroke="rgba(248,250,252,.35)" stroke-dasharray="4 3" />
+              <rect v-for="c in candlePoints" :key="'vol-' + c.date" :x="c.bx" :y="c.volY" :width="c.bw" :height="c.volH" :fill="c.bull ? 'rgba(16,185,129,.45)' : 'rgba(239,68,68,.45)'" rx="1" />
+              <g v-for="(c, i) in candlePoints" :key="'cd-' + c.date">
+                <line :x1="c.cx" :y1="c.highY" :x2="c.cx" :y2="c.lowY" :stroke="c.bull ? '#10b981' : '#ef4444'" stroke-width="1.8" />
+                <rect :x="c.bx" :y="c.bodyY" :width="c.bw" :height="c.bodyH" :fill="c.bull ? '#10b981' : '#ef4444'" :stroke="candleHover === i ? '#f8fafc' : 'none'" stroke-width="1.4" rx="1.5" />
+                <text v-if="shouldShowDate(i)" :x="c.cx" y="348" text-anchor="middle" class="c-axis-txt">{{ c.date.slice(8) }}/{{ c.date.slice(5, 7) }}</text>
+                <rect :x="c.colLeft" y="16" :width="colWidth" height="320" fill="transparent" style="cursor:crosshair" @mouseenter="candleHover = i" @click="openDayDetail(c.raw)" />
+              </g>
+              <path v-if="ma5Path" :d="ma5Path" fill="none" stroke="#f59e0b" stroke-width="2" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- Mode 3: Stock-Market Treemap / Heatmap -->
+        <div v-else-if="chartMode === 'heatmap'" class="heatmap-stage">
+          <div class="hm-toolbar">
+            <div class="seg seg-compact">
+              <button :class="{ on: marketGroup === 'type' }" @click="marketGroup = 'type'">Theo ngành hàng</button>
+              <button :class="{ on: marketGroup === 'brand' }" @click="marketGroup = 'brand'">Theo thương hiệu</button>
+              <button :class="{ on: marketGroup === 'all' }" @click="marketGroup = 'all'">Top toàn sàn</button>
+            </div>
+            <div class="hm-legend">
+              <span class="hm-dot up2">▲ ≥15%</span>
+              <span class="hm-dot up1">▲ +1..14%</span>
+              <span class="hm-dot flat">0%</span>
+              <span class="hm-dot dn">▼ Giảm / Sắp hết</span>
+            </div>
+          </div>
+          <div v-if="!marketSectors.length" class="muted small" style="padding:24px;text-align:center">Đang tổng hợp dữ liệu mã xe…</div>
+          <div v-else class="hm-board">
+            <div v-for="sec in marketSectors" :key="sec.name" class="hm-sector" :style="{ flexGrow: sec.weight }">
+              <div class="hm-sec-head">
+                <b>{{ sec.name }}</b>
+                <span :class="sec.avgChg > 0 ? 'c-up' : sec.avgChg < 0 ? 'c-down' : ''">{{ sec.avgChg > 0 ? '+' : '' }}{{ sec.avgChg }}%</span>
+              </div>
+              <div class="hm-tiles">
+                <router-link
+                  v-for="t in sec.items"
+                  :key="t.id"
+                  to="/admin/products"
+                  :class="['hm-tile', heatTone(t)]"
+                  :style="{ flexGrow: Math.max(10, Math.round(t.marketCap / 100000)) }"
+                  :title="`${t.name} | SKU: ${t.sku} | Giá: ${vnd(t.price)} | Tồn: ${t.stock} | Biến động 7d: ${t.changePct}%`"
+                >
+                  <div class="hm-top">
+                    <b>{{ shortTicker(t.sku) }}</b>
+                    <em>{{ t.changePct > 0 ? '+' : '' }}{{ t.changePct }}%</em>
+                  </div>
+                  <span class="hm-name">{{ t.name }}</span>
+                  <small class="hm-sub">{{ ty(t.price) }} · Đã bán {{ t.sold }}</small>
+                </router-link>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode 4: Detailed Daily Revenue Breakdown Table -->
         <div v-else class="daily-table-wrap">
           <table class="table daily-table">
             <thead>
@@ -350,6 +456,46 @@
               </tr>
             </tbody>
           </table>
+        </div>
+      </div>
+
+      <!-- Dedicated Stock-Market Heatmap Widget -->
+      <div v-if="marketSectors.length" v-show="show.market" class="card mkt-card" style="margin-top:24px">
+        <div class="row between" style="margin-bottom:12px;gap:10px">
+          <div>
+            <h3 style="margin:0">Bản Đồ Chứng Khoán Sản Phẩm (Market Map)</h3>
+            <small class="muted">Kích thước theo doanh số vốn hoá · Màu theo tăng trưởng bán 7 ngày &amp; cảnh báo tồn kho</small>
+          </div>
+          <div class="seg seg-compact">
+            <button :class="{ on: marketGroup === 'type' }" @click="marketGroup = 'type'">Ngành hàng</button>
+            <button :class="{ on: marketGroup === 'brand' }" @click="marketGroup = 'brand'">Thương hiệu</button>
+            <button :class="{ on: marketGroup === 'all' }" @click="marketGroup = 'all'">Top SKU</button>
+          </div>
+        </div>
+        <div class="hm-board">
+          <div v-for="sec in marketSectors" :key="'w-' + sec.name" class="hm-sector" :style="{ flexGrow: sec.weight }">
+            <div class="hm-sec-head">
+              <b>{{ sec.name }}</b>
+              <span :class="sec.avgChg > 0 ? 'c-up' : sec.avgChg < 0 ? 'c-down' : ''">{{ sec.avgChg > 0 ? '+' : '' }}{{ sec.avgChg }}%</span>
+            </div>
+            <div class="hm-tiles">
+              <router-link
+                v-for="t in sec.items"
+                :key="'wt-' + t.id"
+                to="/admin/products"
+                :class="['hm-tile', heatTone(t)]"
+                :style="{ flexGrow: Math.max(10, Math.round(t.marketCap / 100000)) }"
+                :title="`${t.name} | Giá: ${vnd(t.price)} | Tồn: ${t.stock} | 7d: ${t.changePct}%`"
+              >
+                <div class="hm-top">
+                  <b>{{ shortTicker(t.sku) }}</b>
+                  <em>{{ t.changePct > 0 ? '+' : '' }}{{ t.changePct }}%</em>
+                </div>
+                <span class="hm-name">{{ t.name }}</span>
+                <small class="hm-sub">{{ ty(t.price) }} · Tồn {{ t.stock }}</small>
+              </router-link>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -490,16 +636,19 @@
 import { ref, reactive, watch, computed, onMounted } from 'vue'
 import api from '../../api'
 import CountUp from '../../components/CountUp.vue'
+import AdminLoader from '../../components/admin/AdminLoader.vue'
 import { vnd, dt, ty, ORDER_STATUS } from '../../format'
 
-const WIDGETS = { stats: 'Chỉ số tổng', chart: 'Biểu đồ hiệu quả', top: 'Top bán chạy', low: 'Tồn kho thấp', status: 'Đơn theo trạng thái', recent: 'Đơn mới nhất' }
+const WIDGETS = { stats: 'Chỉ số tổng', chart: 'Biểu đồ hiệu quả', market: 'Bản đồ chứng khoán', top: 'Top bán chạy', low: 'Tồn kho thấp', status: 'Đơn theo trạng thái', recent: 'Đơn mới nhất' }
 const show = reactive(Object.fromEntries(Object.keys(WIDGETS).map(k => [k, true])))
 let wReady = false, wT
 api.get('/account/prefs').then(r => { if (r.data.dashWidgets) Object.assign(show, r.data.dashWidgets) }).finally(() => { wReady = true })
 watch(show, v => { if (!wReady) return; clearTimeout(wT); wT = setTimeout(() => api.put('/account/prefs/dashWidgets', { ...v }).catch(() => {}), 400) })
 
 const s = ref(null), k = ref(null)
-const chartMode = ref('bars') // 'bars' | 'table'
+const chartMode = ref('bars') // 'bars' | 'candles' | 'heatmap' | 'table'
+const candleHover = ref(null)
+const marketGroup = ref('type')
 const selectedDay = ref(null)
 
 const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
@@ -672,6 +821,134 @@ const steppedPathD = computed(() => {
 
 const activeLinePathD = computed(() => lineStyle.value === 'stepped' ? steppedPathD.value : sharpPathD.value)
 
+// ===== Financial Candlestick Chart & Stock-Market Map =====
+const marketItems = computed(() => (s.value?.marketMap || []))
+const tickerLoop = computed(() => [...marketItems.value, ...marketItems.value])
+const shortTicker = sku => String(sku || 'ARES').replace(/^AR-(?:V1-|PRE-)?/i, '').slice(0, 12)
+const heatTone = t => {
+  if (t.stock <= 0 || t.changePct <= -8) return 'dn2'
+  if (t.changePct < 0 || t.stock <= 3) return 'dn1'
+  if (t.changePct >= 15) return 'up2'
+  if (t.changePct > 0) return 'up1'
+  return 'flat'
+}
+const SECTOR_NAMES = {
+  RC: 'XE ĐIỀU KHIỂN RC',
+  MODEL: 'MÔ HÌNH TĨNH',
+  DISPLAY: 'TRƯNG BÀY CAO CẤP',
+  KIT: 'LẮP RÁP & KIT',
+  BATTERY: 'PIN & SẠC',
+  REMOTE: 'TAY KHIỂN RC',
+  WHEEL: 'MÂM & LỐP RC',
+  PART: 'LINH KIỆN RC',
+  APPAREL: 'THỜI TRANG ARES'
+}
+const marketSectors = computed(() => {
+  const list = marketItems.value
+  if (!list.length) return []
+  const groups = new Map()
+  for (const it of list) {
+    const key = marketGroup.value === 'brand'
+      ? (it.brand || 'ARES')
+      : marketGroup.value === 'all'
+        ? 'TOÀN SÀN ARES TOYS'
+        : (SECTOR_NAMES[it.type] || it.type || 'KHÁC')
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key).push(it)
+  }
+  return Array.from(groups.entries()).map(([name, items]) => {
+    const weight = Math.max(12, Math.round(items.reduce((acc, x) => acc + (x.marketCap || 0), 0) / 1000000))
+    const avgChg = Math.round((items.reduce((acc, x) => acc + Number(x.changePct || 0), 0) / items.length) * 10) / 10
+    return { name, items, weight, avgChg }
+  }).sort((a, b) => b.weight - a.weight)
+})
+
+const candleMaxHigh = computed(() => {
+  const list = chartData.value
+  if (!list.length) return 1000000
+  let hi = 0
+  for (const d of list) {
+    const gross = (d.orders || []).reduce((acc, o) => acc + (o.total || 0), 0)
+    hi = Math.max(hi, d.revenue || 0, gross, Math.round((d.revenue || 0) * 1.12))
+  }
+  return Math.max(1000000, Math.ceil(hi / 1000000) * 1000000)
+})
+
+const candleTicks = computed(() => {
+  const hi = candleMaxHigh.value
+  const out = []
+  for (let i = 0; i <= 4; i++) {
+    const r = i / 4
+    const y = 24 + (1 - r) * 212
+    const val = Math.round(hi * r)
+    out.push({ y, label: val === 0 ? '0đ' : ty(val) })
+  }
+  return out
+})
+
+const candlePoints = computed(() => {
+  const list = chartData.value
+  if (!list.length) return []
+  const cw = colWidth.value
+  const hiMax = candleMaxHigh.value
+  const maxVol = Math.max(1, ...list.map(d => d.orderCount || 0))
+  const toY = v => 24 + (1 - Math.min(1, Math.max(0, v / hiMax))) * 212
+  return list.map((d, i) => {
+    const open = i > 0 ? (list[i - 1].revenue || 0) : Math.round((d.revenue || 0) * 0.85)
+    const close = d.revenue || 0
+    const gross = (d.orders || []).reduce((acc, o) => acc + (o.total || 0), 0)
+    const high = Math.max(open, close, gross, Math.round(Math.max(open, close) * 1.08))
+    const low = Math.max(0, Math.min(open, close) - (d.cancelledCount > 0 ? Math.round(Math.max(open, close) * 0.14) : Math.round(Math.min(open, close) * 0.05)))
+    const bull = close >= open
+    const cx = padL + i * cw + cw / 2
+    const bw = Math.max(8, Math.min(22, cw * 0.54))
+    const openY = toY(open)
+    const closeY = toY(close)
+    const bodyTop = Math.min(openY, closeY)
+    const bodyH = Math.max(3, Math.abs(closeY - openY))
+    const volH = d.orderCount > 0 ? Math.max(4, (d.orderCount / maxVol) * 68) : 2
+    const slice5 = list.slice(Math.max(0, i - 4), i + 1)
+    const ma5 = Math.round(slice5.reduce((acc, x) => acc + (x.revenue || 0), 0) / slice5.length)
+    const pct = open > 0 ? ((close - open) * 100) / open : (close > 0 ? 100 : 0)
+    return {
+      date: d.date,
+      open,
+      high,
+      low,
+      close,
+      bull,
+      pct,
+      ma5,
+      ma5Y: toY(ma5),
+      orderCount: d.orderCount || 0,
+      colLeft: padL + i * cw,
+      cx,
+      bx: cx - bw / 2,
+      bw,
+      highY: toY(high),
+      lowY: toY(low),
+      closeY,
+      bodyY: bodyTop,
+      bodyH,
+      volY: 326 - volH,
+      volH,
+      raw: d
+    }
+  })
+})
+
+const ma5Path = computed(() => {
+  const pts = candlePoints.value
+  if (!pts.length) return ''
+  return pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.cx.toFixed(1)} ${p.ma5Y.toFixed(1)}`).join(' ')
+})
+
+const activeCandle = computed(() => {
+  const pts = candlePoints.value
+  if (!pts.length) return null
+  return candleHover.value !== null && pts[candleHover.value] ? pts[candleHover.value] : pts[pts.length - 1]
+})
+
 function shouldShowDate(idx) {
   const n = chartPoints.value.length
   if (n <= 16) return true
@@ -744,8 +1021,8 @@ const loadKpi = async () => {
 }
 
 onMounted(async () => {
-  s.value = (await api.get('/admin/stats')).data
-  loadKpi()
+  const kpiP = loadKpi(); s.value = (await api.get('/admin/stats')).data; await kpiP
+  // kpi & stats loaded in parallel above
 })
 </script>
 
@@ -792,9 +1069,9 @@ onMounted(async () => {
 .dh-label { font-size: .8rem; color: var(--muted); }
 .dh-val { font-size: 1.35rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.stats { grid-template-columns: repeat(5, 1fr); }
-@media (max-width: 1100px) { .stats { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); } }
-.val { font-size: 1.7rem; font-weight: 800; margin: 4px 0; }
+.stats { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 1180px) { .stats { grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); } }
+.val { font-size: clamp(1.15rem, 1.4vw, 1.55rem); font-weight: 800; margin: 4px 0; line-height: 1.2; overflow-wrap: anywhere; }
 .warn { color: #f5b800; }
 .bar-row { display: grid; grid-template-columns: 120px 1fr 30px; gap: 10px; align-items: center; margin-bottom: 10px; font-size: .9rem; }
 .bar { background: rgba(0,0,0,.06); border-radius: 6px; height: 10px; overflow: hidden; }
@@ -1069,4 +1346,47 @@ onMounted(async () => {
   .bar-row { grid-template-columns: 90px 1fr 26px; }
   .master-svg { height: 260px; }
 }
+/* ===== Stock-Market Ticker, Candlestick Terminal & Heatmap ===== */
+.mkt-ticker { display: flex; align-items: center; gap: 10px; background: #0f172a; color: #f8fafc; border-radius: 10px; padding: 7px 12px; margin-bottom: 18px; overflow: hidden; border: 1px solid #1e293b; }
+.mkt-live-badge { display: inline-flex; align-items: center; gap: 6px; font-size: .72rem; font-weight: 800; letter-spacing: .06em; color: #34d399; white-space: nowrap; flex-shrink: 0; padding-right: 10px; border-right: 1px solid #334155; }
+.mkt-live-badge i { width: 7px; height: 7px; border-radius: 50%; background: #10b981; animation: adm-led-pulse 2s infinite; }
+.mkt-track { flex: 1; min-width: 0; overflow: hidden; }
+.mkt-strip { display: flex; gap: 18px; width: max-content; animation: mkt-scroll 38s linear infinite; }
+.mkt-ticker:hover .mkt-strip { animation-play-state: paused; }
+.mkt-chip { display: inline-flex; align-items: center; gap: 6px; color: #e2e8f0; text-decoration: none; font-size: .78rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mkt-chip b { color: #f8fafc; font-weight: 700; }
+.mkt-chip em { font-style: normal; font-weight: 700; }
+.mkt-chip em.up, .c-up { color: #10b981; }
+.mkt-chip em.down, .c-down { color: #ef4444; }
+.mkt-chip em.flat { color: #94a3b8; }
+@keyframes mkt-scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+.candle-stage { background: #0b1120; border: 1px solid #1e293b; border-radius: 12px; padding: 14px 16px 18px; color: #e2e8f0; }
+.ohlc-hud { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: .78rem; padding-bottom: 10px; margin-bottom: 8px; border-bottom: 1px solid #1e293b; font-variant-numeric: tabular-nums; }
+.ohlc-sym { font-weight: 800; color: #38bdf8; letter-spacing: .04em; }
+.c-ma { color: #f59e0b; }
+.candle-svg { height: 340px; }
+.c-axis-txt { fill: #94a3b8; font-size: 10.5px; user-select: none; }
+
+.heatmap-stage { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 14px; color: #f8fafc; }
+.hm-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.hm-legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: .74rem; }
+.hm-dot { padding: 2px 8px; border-radius: 4px; font-weight: 700; color: #fff; }
+.hm-dot.up2 { background: #15803d; } .hm-dot.up1 { background: #0d9488; } .hm-dot.flat { background: #334155; } .hm-dot.dn { background: #b91c1c; }
+
+.hm-board { display: flex; flex-wrap: wrap; gap: 8px; }
+.hm-sector { flex: 1 1 260px; background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; min-width: 240px; }
+.hm-sec-head { display: flex; justify-content: space-between; align-items: center; font-size: .72rem; letter-spacing: .05em; color: #cbd5e1; padding: 0 2px; }
+.hm-tiles { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
+.hm-tile { flex: 1 1 115px; min-height: 76px; padding: 8px; border-radius: 6px; color: #fff; text-decoration: none; display: flex; flex-direction: column; justify-content: space-between; gap: 3px; transition: transform .16s ease, filter .16s ease; }
+.hm-tile:hover { transform: translateY(-2px); filter: brightness(1.12); z-index: 2; }
+.hm-tile.up2 { background: linear-gradient(145deg, #16a34a, #166534); }
+.hm-tile.up1 { background: linear-gradient(145deg, #0d9488, #115e59); }
+.hm-tile.flat { background: linear-gradient(145deg, #475569, #334155); }
+.hm-tile.dn1 { background: linear-gradient(145deg, #dc2626, #991b1b); }
+.hm-tile.dn2 { background: linear-gradient(145deg, #b91c1c, #7f1d1d); }
+.hm-top { display: flex; justify-content: space-between; align-items: center; font-size: .76rem; gap: 4px; }
+.hm-top em { font-style: normal; font-weight: 800; font-size: .72rem; background: rgba(0,0,0,.25); padding: 1px 5px; border-radius: 4px; }
+.hm-name { font-size: .72rem; line-height: 1.25; opacity: .94; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hm-sub { font-size: .66rem; opacity: .82; }
 </style>

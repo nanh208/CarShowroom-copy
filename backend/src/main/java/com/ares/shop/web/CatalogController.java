@@ -6,6 +6,7 @@ import com.ares.shop.service.OrderService;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.*;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
@@ -70,6 +71,7 @@ public class CatalogController {
     }
 
     @GetMapping("/products")
+    @Transactional(readOnly = true)
     public Page<Product> list(@RequestParam(required = false) String q, @RequestParam(required = false) Long brandId,
                               @RequestParam(required = false) String type, @RequestParam(required = false) String grp,
                               @RequestParam(required = false) Long minPrice, @RequestParam(required = false) Long maxPrice,
@@ -83,6 +85,7 @@ public class CatalogController {
 
     /** Gợi ý tìm kiếm (autocomplete). */
     @GetMapping("/products/suggest")
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> suggest(@RequestParam String q) {
         if (q == null || q.isBlank()) return List.of();
         return products.findAll(filter(new Filter(q, null, null, null, null, null, null, null, null, null), true), PageRequest.of(0, 6, sort("bestseller")))
@@ -91,6 +94,7 @@ public class CatalogController {
     }
 
     @GetMapping("/products/home")
+    @Transactional(readOnly = true)
     public Map<String, Object> home() {
         return Map.of("bestsellers", products.findTop8ByActiveTrueOrderBySoldDesc(),
                 "newArrivals", products.findTop8ByActiveTrueAndIsNewTrueOrderByCreatedAtDesc(),
@@ -99,6 +103,7 @@ public class CatalogController {
     }
 
     @GetMapping("/products/{id}")
+    @Transactional(readOnly = true)
     public Map<String, Object> detail(@PathVariable Long id) {
         Product p = products.findById(id).filter(x -> x.active).orElseThrow(() -> ApiException.notFound("Không tìm thấy sản phẩm"));
         List<Product> related = p.brand == null ? List.of() : products.findTop4ByBrandIdAndIdNotAndActiveTrue(p.brand.id, p.id);
@@ -109,12 +114,13 @@ public class CatalogController {
         return m;
     }
 
-    @GetMapping("/brands") public List<Brand> brands() { return brands.findAll(Sort.by("name")); }
-    @GetMapping("/categories") public List<Category> categories() { return categories.findAllByOrderBySortOrderAsc(); }
+    @GetMapping("/brands") @Transactional(readOnly = true) public List<Brand> brands() { return brands.findAll(Sort.by("name")); }
+    @GetMapping("/categories") @Transactional(readOnly = true) public List<Category> categories() { return categories.findAllByOrderBySortOrderAsc(); }
 
     @GetMapping("/options")
+    @Transactional(readOnly = true)
     public Map<String, Object> options() {
-        var scales = products.findAll().stream().map(p -> p.scale).filter(Objects::nonNull).distinct().sorted(Comparator.comparingInt(CatalogController::scaleN)).toList();
+        var scales = products.findDistinctActiveScales().stream().sorted(Comparator.comparingInt(CatalogController::scaleN)).toList();
         return Map.of("scales", scales, "ages", List.of(3, 6, 8, 14), "freeShipFrom", OrderService.FREE_SHIP_FROM,
                 "pointValue", OrderService.POINT_VALUE, "earnPer", OrderService.EARN_PER, "installmentMin", OrderService.INSTALLMENT_MIN,
                 "cities", cities());
@@ -136,6 +142,7 @@ public class CatalogController {
     }
 
     @GetMapping("/promotions")
+    @Transactional(readOnly = true)
     public List<Promotion> promotions() { return promos.findByActiveTrue().stream().filter(Promotion::isValidNow).filter(x -> x.isPublic).toList(); }
 
     public record PromoCheck(String code, long subtotal) {}
@@ -148,21 +155,33 @@ public class CatalogController {
 
     /** Flash sale đang chạy / sắp diễn ra, kèm thông tin sản phẩm. */
     @GetMapping("/flash-sales")
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> flashSales() {
         var now = LocalDateTime.now();
-        return flash.findAllByOrderByStartTimeDesc().stream().filter(f -> f.active && f.endTime.isAfter(now) && f.startTime.isBefore(now.plusDays(1)))
-                .map(f -> products.findById(f.productId).filter(x -> x.active).map(p -> {
-                    Map<String, Object> m = new LinkedHashMap<>();
-                    m.put("flash", f); m.put("product", p); m.put("live", f.isLive()); return m;
-                }).orElse(null)).filter(Objects::nonNull).toList();
+        var list = flash.findAllByOrderByStartTimeDesc().stream()
+                .filter(f -> f.active && f.endTime.isAfter(now) && f.startTime.isBefore(now.plusDays(1)))
+                .toList();
+        if (list.isEmpty()) return List.of();
+        Map<Long, Product> prodMap = new HashMap<>();
+        products.findAllById(list.stream().map(f -> f.productId).filter(Objects::nonNull).distinct().toList())
+                .forEach(p -> { if (p.active) prodMap.put(p.id, p); });
+        return list.stream().map(f -> {
+            Product p = prodMap.get(f.productId);
+            if (p == null) return null;
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("flash", f); m.put("product", p); m.put("live", f.isLive());
+            return m;
+        }).filter(Objects::nonNull).toList();
     }
 
     @GetMapping("/banners")
+    @Transactional(readOnly = true)
     public List<Banner> banners() { var n = LocalDateTime.now();
         return banners.findByActiveTrueOrderBySortOrderAsc().stream().filter(b -> (b.startAt == null || !n.isBefore(b.startAt)) && (b.endAt == null || n.isBefore(b.endAt))).toList(); }
 
     /** Tra cứu bảo hành theo mã đơn + số điện thoại. */
     @GetMapping("/warranty")
+    @Transactional(readOnly = true)
     public Map<String, Object> warranty(@RequestParam String code, @RequestParam String phone) {
         CustomerOrder o = orders.findByCode(code.trim().toUpperCase()).filter(x -> x.phone != null && x.phone.replaceAll("\\D", "").endsWith(phone.replaceAll("\\D", "").replaceFirst("^0", "")))
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy đơn hàng khớp mã và số điện thoại"));

@@ -2,6 +2,7 @@ package com.ares.shop.web;
 
 import com.ares.shop.model.*;
 import com.ares.shop.repo.*;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
@@ -26,12 +27,11 @@ public class IntelligenceController {
     }
 
     @GetMapping("/api/admin/intelligence/forecast")
+    @Transactional(readOnly = true)
     public Map<String, Object> demandForecast() {
         LocalDateTime cutoff = LocalDateTime.now().minusDays(30);
         Map<Long, Integer> sold30Map = new HashMap<>();
-        for (CustomerOrder o : orders.findAll()) {
-            if (o.status == Enums.OrderStatus.CANCELLED) continue;
-            if (o.createdAt != null && o.createdAt.isBefore(cutoff)) continue;
+        for (CustomerOrder o : orders.findRecentActiveOrders(Enums.OrderStatus.CANCELLED, cutoff)) {
             for (OrderItem it : o.items) {
                 if (it.productId != null) sold30Map.merge(it.productId, it.quantity, Integer::sum);
             }
@@ -90,21 +90,30 @@ public class IntelligenceController {
     @GetMapping("/api/admin/intelligence/fraud")
     @Transactional
     public Map<String, Object> fraudRiskQueue() {
-        List<CustomerOrder> allOrders = orders.findAllByOrderByCreatedAtDesc();
         Map<String, Long> cancelByPhone = new HashMap<>();
         Map<String, Long> recentByPhone = new HashMap<>();
         LocalDateTime dayAgo = LocalDateTime.now().minusHours(24);
-        for (CustomerOrder o : allOrders) {
-            if (o.phone == null || o.phone.isBlank()) continue;
-            String ph = o.phone.trim();
-            if (o.status == Enums.OrderStatus.CANCELLED) cancelByPhone.merge(ph, 1L, Long::sum);
-            if (o.createdAt != null && o.createdAt.isAfter(dayAgo)) recentByPhone.merge(ph, 1L, Long::sum);
+        for (Object[] row : orders.findPhoneOrderSignals()) {
+            String ph = row[0] == null ? "" : row[0].toString().trim();
+            if (ph.isEmpty()) continue;
+            Enums.OrderStatus st = (Enums.OrderStatus) row[1];
+            LocalDateTime created = (LocalDateTime) row[2];
+            if (st == Enums.OrderStatus.CANCELLED) cancelByPhone.merge(ph, 1L, Long::sum);
+            if (created != null && created.isAfter(dayAgo)) recentByPhone.merge(ph, 1L, Long::sum);
+        }
+
+        List<CustomerOrder> recentOrders = orders.findRecentOrders(PageRequest.of(0, 80));
+        List<Long> orderIds = recentOrders.stream().map(o -> o.id).toList();
+        Map<Long, OrderRiskReview> existingMap = new HashMap<>();
+        if (!orderIds.isEmpty()) {
+            riskReviews.findAllByOrderIdIn(orderIds).forEach(r -> existingMap.put(r.orderId, r));
         }
 
         List<Map<String, Object>> queue = new ArrayList<>();
+        List<OrderRiskReview> toSave = new ArrayList<>();
         int highCount = 0, medCount = 0, holdCount = 0;
 
-        for (CustomerOrder o : allOrders.stream().limit(80).toList()) {
+        for (CustomerOrder o : recentOrders) {
             int score = 0;
             List<String> reasons = new ArrayList<>();
             String ph = Objects.toString(o.phone, "").trim();
@@ -140,20 +149,29 @@ public class IntelligenceController {
             if (reasons.isEmpty()) reasons.add("Không phát hiện dấu hiệu bất thường");
             final int finalScore = Math.min(100, score);
             String level = finalScore >= 55 ? "HIGH" : (finalScore >= 25 ? "MEDIUM" : "LOW");
+            String joinedReasons = String.join("; ", reasons);
 
-            OrderRiskReview rev = riskReviews.findByOrderId(o.id).orElseGet(() -> {
-                OrderRiskReview nr = new OrderRiskReview();
-                nr.orderId = o.id;
-                nr.orderCode = o.code;
-                nr.decision = finalScore >= 55 ? "PENDING" : "APPROVED";
-                return nr;
-            });
-            rev.orderCode = o.code;
-            rev.riskScore = finalScore;
-            rev.riskLevel = level;
-            rev.reasons = String.join("; ", reasons);
-            rev.updatedAt = LocalDateTime.now();
-            rev = riskReviews.save(rev);
+            OrderRiskReview rev = existingMap.get(o.id);
+            boolean isNew = rev == null;
+            if (isNew) {
+                rev = new OrderRiskReview();
+                rev.orderId = o.id;
+                rev.orderCode = o.code;
+                rev.decision = finalScore >= 55 ? "PENDING" : "APPROVED";
+            }
+            boolean changed = isNew
+                    || !Objects.equals(rev.orderCode, o.code)
+                    || rev.riskScore != finalScore
+                    || !Objects.equals(rev.riskLevel, level)
+                    || !Objects.equals(rev.reasons, joinedReasons);
+            if (changed) {
+                rev.orderCode = o.code;
+                rev.riskScore = finalScore;
+                rev.riskLevel = level;
+                rev.reasons = joinedReasons;
+                rev.updatedAt = LocalDateTime.now();
+                toSave.add(rev);
+            }
 
             if ("HIGH".equals(level)) highCount++;
             if ("MEDIUM".equals(level)) medCount++;
@@ -178,6 +196,7 @@ public class IntelligenceController {
             queue.add(m);
         }
 
+        if (!toSave.isEmpty()) riskReviews.saveAll(toSave);
         queue.sort(Comparator.comparingInt((Map<String, Object> x) -> ((Number) x.get("riskScore")).intValue()).reversed());
         return Map.of(
                 "summary", Map.of("scanned", queue.size(), "highRisk", highCount, "mediumRisk", medCount, "onHold", holdCount),
