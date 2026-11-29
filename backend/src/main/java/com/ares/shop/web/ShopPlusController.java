@@ -21,6 +21,7 @@ public class ShopPlusController {
     private final ObjectMapper json = new ObjectMapper();
     @org.springframework.beans.factory.annotation.Autowired private VariantRepo variants;
     @org.springframework.beans.factory.annotation.Autowired(required = false) private CarrierShippingService carrierService;
+    @org.springframework.beans.factory.annotation.Autowired(required = false) private PublicCatalogCacheService cache;
 
     public ShopPlusController(OrderRepo orders, ProductRepo products, UserRepo users, OrderService orderService, GiftCardRepo giftCards, ReferralRepo referrals,
                               BundleRepo bundles, SavedCartRepo saved, AbandonedCartRepo abandoned, ReviewRepo reviews, ReviewVoteRepo votes,
@@ -224,24 +225,26 @@ public class ShopPlusController {
 
     // ===== Combo / Bundle =====
     @GetMapping("/api/public/bundles")
-    @Transactional(readOnly = true)
     public List<Map<String, Object>> bundleList(@RequestParam(required = false) Long productId) {
-        var list = bundles.findByActiveTrueOrderBySortOrderAsc().stream()
-                .filter(b -> productId == null || b.productIds.contains(productId))
-                .toList();
-        if (list.isEmpty()) return List.of();
-        Map<Long, Product> prodMap = new HashMap<>();
-        List<Long> allIds = list.stream().flatMap(b -> b.productIds.stream()).distinct().toList();
-        if (!allIds.isEmpty()) products.findAllById(allIds).forEach(p -> { if (p.active) prodMap.put(p.id, p); });
-        return list.stream().map(b -> {
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("bundle", b);
-            var ps = b.productIds.stream().distinct().map(prodMap::get).filter(Objects::nonNull)
-                    .map(p -> Map.of("id", p.id, "name", p.name, "price", p.price, "image", p.images.isEmpty() ? "" : p.images.get(0), "stock", p.stock, "hasVariants", p.hasVariants)).toList();
-            m.put("products", ps);
-            if ("FIXED".equals(b.kind)) { long sum = ps.stream().mapToLong(x -> (long) x.get("price")).sum(); m.put("sum", sum); m.put("save", Math.max(0, sum - b.bundlePrice)); }
-            return m;
-        }).toList();
+        java.util.function.Supplier<List<Map<String, Object>>> loader = () -> {
+            var list = bundles.findByActiveTrueOrderBySortOrderAsc().stream()
+                    .filter(b -> productId == null || b.productIds.contains(productId))
+                    .toList();
+            if (list.isEmpty()) return List.of();
+            Map<Long, Product> prodMap = new HashMap<>();
+            List<Long> allIds = list.stream().flatMap(b -> b.productIds.stream()).distinct().toList();
+            if (!allIds.isEmpty()) products.findAllById(allIds).forEach(p -> { if (p.active) prodMap.put(p.id, p); });
+            return list.stream().map(b -> {
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("bundle", b);
+                var ps = b.productIds.stream().distinct().map(prodMap::get).filter(Objects::nonNull)
+                        .map(p -> Map.of("id", p.id, "name", p.name, "price", p.price, "image", p.images.isEmpty() ? "" : p.images.get(0), "stock", p.stock, "hasVariants", p.hasVariants)).toList();
+                m.put("products", ps);
+                if ("FIXED".equals(b.kind)) { long sum = ps.stream().mapToLong(x -> (long) x.get("price")).sum(); m.put("sum", sum); m.put("save", Math.max(0, sum - b.bundlePrice)); }
+                return m;
+            }).toList();
+        };
+        return cache == null ? loader.get() : cache.getOrLoad("public:bundles:" + productId, java.time.Duration.ofSeconds(30), loader);
     }
     @PostMapping("/api/public/bundle-quote")
     @Transactional(readOnly = true)
@@ -279,13 +282,15 @@ public class ShopPlusController {
     // ===== Bố cục trang chủ (admin sắp xếp) =====
     public static final List<String> HOME_SECTIONS = List.of("hero", "flash", "bundles", "featured", "auctions", "recent", "reviews");
     @GetMapping("/api/public/home-layout")
-    @Transactional(readOnly = true)
     public List<Map<String, Object>> homeLayout() {
-        try {
-            var s = settings.findById("homeLayout");
-            if (s.isPresent()) return json.readValue(s.get().v, json.getTypeFactory().constructCollectionType(List.class, Map.class));
-        } catch (Exception ignored) {}
-        return HOME_SECTIONS.stream().map(k -> Map.<String, Object>of("key", k, "visible", true)).toList();
+        java.util.function.Supplier<List<Map<String, Object>>> loader = () -> {
+            try {
+                var s = settings.findById("homeLayout");
+                if (s.isPresent()) return json.readValue(s.get().v, json.getTypeFactory().constructCollectionType(List.class, Map.class));
+            } catch (Exception ignored) {}
+            return HOME_SECTIONS.stream().map(k -> Map.<String, Object>of("key", k, "visible", true)).toList();
+        };
+        return cache == null ? loader.get() : cache.getOrLoad("public:home-layout", java.time.Duration.ofSeconds(60), loader);
     }
 
     // ===== Thẻ quà tặng & tín dụng cửa hàng =====

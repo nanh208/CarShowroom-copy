@@ -21,6 +21,7 @@ public class AppearanceController {
         DEFAULTS = Collections.unmodifiableMap(d);
     }
     private final SettingRepo settings; private final ObjectMapper json = new ObjectMapper();
+    @org.springframework.beans.factory.annotation.Autowired(required = false) private com.ares.shop.service.PublicCatalogCacheService cache;
     public AppearanceController(SettingRepo settings) { this.settings = settings; }
 
     public static String resolveEffectiveHoliday(String holiday, boolean auto) {
@@ -42,17 +43,20 @@ public class AppearanceController {
 
     @GetMapping("/api/public/appearance")
     public Map<String, Object> get() {
-        Map<String, Object> m = new LinkedHashMap<>(DEFAULTS);
-        settings.findById("appearance").ifPresent(s -> { try { m.putAll(json.readValue(s.v, Map.class)); } catch (Exception ignored) {} });
-        m.keySet().retainAll(DEFAULTS.keySet());
-        m.put("effectiveHoliday", resolveEffectiveHoliday(String.valueOf(m.get("holiday")), Boolean.TRUE.equals(m.get("holidayAuto"))));
-        return m;
+        java.util.function.Supplier<Map<String, Object>> loader = () -> {
+            Map<String, Object> m = new LinkedHashMap<>(DEFAULTS);
+            settings.findById("appearance").ifPresent(s -> { try { m.putAll(json.readValue(s.v, Map.class)); } catch (Exception ignored) {} });
+            m.keySet().retainAll(DEFAULTS.keySet());
+            m.put("effectiveHoliday", resolveEffectiveHoliday(String.valueOf(m.get("holiday")), Boolean.TRUE.equals(m.get("holidayAuto"))));
+            return m;
+        };
+        return cache == null ? loader.get() : cache.getOrLoad("public:appearance", java.time.Duration.ofSeconds(60), loader);
     }
 
     @PutMapping("/api/admin/appearance")
     public Map<String, Object> save(@RequestBody Map<String, Object> b) throws Exception {
         if (Current.user().role != Enums.Role.ADMIN) throw new ApiException(org.springframework.http.HttpStatus.FORBIDDEN, "Chỉ quản trị viên được đổi giao diện");
-        Map<String, Object> m = get();
+        Map<String, Object> m = new LinkedHashMap<>(get());
         m.remove("effectiveHoliday");
         pick(b, m, "theme", Set.of("v2", "v1")); pick(b, m, "mode", Set.of("light", "dark")); pick(b, m, "density", Set.of("comfy", "compact"));
         pick(b, m, "bgFit", Set.of("cover", "contain", "repeat")); pick(b, m, "bgAttach", Set.of("fixed", "scroll")); pick(b, m, "bgPages", Set.of("all", "home"));
@@ -78,6 +82,7 @@ public class AppearanceController {
             m.put("bgImage", u);
         }
         AppSetting s = new AppSetting(); s.k = "appearance"; s.v = json.writeValueAsString(m); settings.save(s);
+        if (cache != null) cache.evictPrefix("public:appearance");
         Map<String, Object> out = new LinkedHashMap<>(m);
         out.put("effectiveHoliday", resolveEffectiveHoliday(String.valueOf(out.get("holiday")), Boolean.TRUE.equals(out.get("holidayAuto"))));
         return out;
@@ -85,7 +90,9 @@ public class AppearanceController {
     @DeleteMapping("/api/admin/appearance")
     public Map<String, Object> reset() {
         if (Current.user().role != Enums.Role.ADMIN) throw new ApiException(org.springframework.http.HttpStatus.FORBIDDEN, "Chỉ quản trị viên được đổi giao diện");
-        settings.deleteById("appearance"); return get();
+        settings.deleteById("appearance");
+        if (cache != null) cache.evictPrefix("public:appearance");
+        return get();
     }
     private static void pick(Map<String, Object> b, Map<String, Object> m, String k, Set<String> ok) {
         if (!b.containsKey(k)) return; Object v = b.get(k); if (v == null || !ok.contains(v.toString())) throw ApiException.bad("Giá trị không hợp lệ: " + k); m.put(k, v.toString());

@@ -196,9 +196,9 @@ onMounted(async () => {
 })
 </script>
 <style scoped>
-.inv-wrap { background: #eee; min-height: 100vh; padding: 30px 12px; }
-.inv { background: #fff; max-width: 820px; margin: 0 auto; padding: 36px 44px; border-radius: 6px; font-size: .9rem; position: relative; }
-.inv-err-box { max-width: 500px; margin: 60px auto; background: #fff; padding: 32px; border-radius: 8px; text-align: center; border: 1px solid #fee2e2; }
+.inv-wrap { background: var(--bg-2, #eee); min-height: 100vh; padding: 30px 12px; }
+.inv { background: #fff; color: #111827; max-width: 820px; margin: 0 auto; padding: 36px 44px; border-radius: 6px; font-size: .9rem; position: relative; box-shadow: 0 12px 32px rgba(0,0,0,.12); }
+.inv-err-box { max-width: 500px; margin: 60px auto; background: #fff; color: #111827; padding: 32px; border-radius: 8px; text-align: center; border: 1px solid #fee2e2; }
 .inv-err-box h2 { margin: 12px 0 6px; font-size: 1.2rem; color: #991b1b; }
 .inv-err-box p { color: #6b7280; margin-bottom: 18px; font-size: .9rem; }
 .bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }

@@ -69,4 +69,31 @@ class MailDeliveryTest {
         assertEquals("OUTBOX", mail.send("buyer@example.test", "Hóa đơn", "INVOICE", "").deliveryStatus);
         verifyNoInteractions(sender);
     }
+
+    @Test
+    void sendsOrderConfirmationPaymentAndProgressEmails() {
+        var o = new com.ares.shop.model.CustomerOrder();
+        o.code = "TS2611290001";
+        o.buyerName = "Nguyen Van A";
+        o.email = "buyer@example.test";
+        o.subtotal = 360_000;
+        o.total = 342_000;
+        o.paidAmount = 342_000;
+        o.paymentMethod = com.ares.shop.model.Enums.PaymentMethod.ZALOPAY;
+        o.paymentStatus = com.ares.shop.model.Enums.PaymentStatus.PAID;
+        o.shippingAddress = "Hai Phong";
+
+        var inv = mail.invoice(o);
+        assertEquals("SENT", inv.deliveryStatus);
+        assertEquals("INVOICE", inv.kind);
+
+        var pay = mail.paymentConfirmed(o, "ZALOPAY", "ZP-999");
+        assertEquals("SENT", pay.deliveryStatus);
+        assertEquals("PAYMENT_CONFIRMED", pay.kind);
+
+        var prog = mail.orderProgress(o, "SHIPPING");
+        assertEquals("SENT", prog.deliveryStatus);
+        assertEquals("ORDER_STATUS", prog.kind);
+        verify(sender, times(3)).send(any(SimpleMailMessage.class));
+    }
 }

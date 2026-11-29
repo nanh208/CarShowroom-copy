@@ -37,6 +37,10 @@ import java.util.stream.Collectors;
 public class AdminController {
 
     @org.springframework.beans.factory.annotation.Autowired org.springframework.context.ApplicationEventPublisher events;
+    @org.springframework.beans.factory.annotation.Autowired(required = false) private com.ares.shop.service.MailService mail;
+    @org.springframework.beans.factory.annotation.Autowired(required = false) private com.ares.shop.service.PublicCatalogCacheService catalogCache;
+
+    private void evictCatalog() { if (catalogCache != null) catalogCache.evictAll(); }
 
     private final ProductRepo products; private final BrandRepo brands; private final OrderRepo orders; private final UserRepo users;
 
@@ -310,7 +314,9 @@ public class AdminController {
 
         }
 
-        return products.save(saved);
+        Product out = products.save(saved);
+        evictCatalog();
+        return out;
 
     }
 
@@ -333,7 +339,7 @@ public class AdminController {
             products.delete(p);
 
         }
-
+        evictCatalog();
         return java.util.Map.of("success", true, "deletedCount", testList.size(), "message", "Đã xoá sạch toàn bộ " + testList.size() + " sản phẩm test!");
 
     }
@@ -342,13 +348,13 @@ public class AdminController {
 
     @DeleteMapping("/products/{id}")
 
-    public void deleteProduct(@PathVariable Long id) { products.findById(id).ifPresent(p -> { p.active = false; products.save(p); }); }
+    public void deleteProduct(@PathVariable Long id) { products.findById(id).ifPresent(p -> { p.active = false; products.save(p); evictCatalog(); }); }
 
 
 
     @PostMapping("/products/{id}/restore")
 
-    public Product restore(@PathVariable Long id) { Product p = products.findById(id).orElseThrow(); p.active = true; return products.save(p); }
+    public Product restore(@PathVariable Long id) { Product p = products.findById(id).orElseThrow(); p.active = true; Product out = products.save(p); evictCatalog(); return out; }
 
 
 
@@ -408,9 +414,9 @@ public class AdminController {
 
     // ===== Danh mục & thương hiệu =====
 
-    @PostMapping("/categories") public Category createCat(@RequestBody Category c) { c.id = null; c.code = c.code.trim().toUpperCase(); return categories.save(c); }
+    @PostMapping("/categories") public Category createCat(@RequestBody Category c) { c.id = null; c.code = c.code.trim().toUpperCase(); Category out = categories.save(c); evictCatalog(); return out; }
 
-    @PutMapping("/categories/{id}") public Category updateCat(@PathVariable Long id, @RequestBody Category c) { c.id = id; return categories.save(c); }
+    @PutMapping("/categories/{id}") public Category updateCat(@PathVariable Long id, @RequestBody Category c) { c.id = id; Category out = categories.save(c); evictCatalog(); return out; }
 
     @DeleteMapping("/categories/{id}") public void deleteCat(@PathVariable Long id) {
 
@@ -421,14 +427,15 @@ public class AdminController {
             throw ApiException.bad("Danh mục đang có sản phẩm, không thể xoá");
 
         categories.delete(c);
+        evictCatalog();
 
     }
 
 
 
-    @PostMapping("/brands") public Brand createBrand(@RequestBody Brand b) { b.id = null; return brands.save(b); }
+    @PostMapping("/brands") public Brand createBrand(@RequestBody Brand b) { b.id = null; Brand out = brands.save(b); evictCatalog(); return out; }
 
-    @PutMapping("/brands/{id}") public Brand updateBrand(@PathVariable Long id, @RequestBody Brand b) { b.id = id; return brands.save(b); }
+    @PutMapping("/brands/{id}") public Brand updateBrand(@PathVariable Long id, @RequestBody Brand b) { b.id = id; Brand out = brands.save(b); evictCatalog(); return out; }
 
     @DeleteMapping("/brands/{id}") public void deleteBrand(@PathVariable Long id) {
 
@@ -437,6 +444,7 @@ public class AdminController {
             throw ApiException.bad("Thương hiệu đang có sản phẩm, không thể xoá");
 
         brands.deleteById(id);
+        evictCatalog();
 
     }
 
@@ -560,8 +568,15 @@ public class AdminController {
 
 
     @PostMapping("/orders/{id}/mark-paid")
-
-    public CustomerOrder markPaid(@PathVariable Long id) { return orderService.pay(orders.findById(id).orElseThrow()); }
+    public CustomerOrder markPaid(@PathVariable Long id) {
+        CustomerOrder paid = orderService.pay(orders.findById(id).orElseThrow());
+        if (paid.paymentStatus == Enums.PaymentStatus.PAID) {
+            String prov = paid.paymentMethod == null ? "ADMIN" : paid.paymentMethod.name();
+            if (mail != null) mail.paymentConfirmed(paid, prov, paid.transactionRef);
+            events.publishEvent(new com.ares.shop.service.OrderEvents.PaymentConfirmed(paid, prov, paid.transactionRef));
+        }
+        return paid;
+    }
 
 
 
@@ -739,11 +754,11 @@ public class AdminController {
 
     @GetMapping("/promotions") public List<Promotion> promos() { return promos.findAll(Sort.by("id").descending()); }
 
-    @PostMapping("/promotions") public Promotion createPromo(@RequestBody Promotion p) { p.id = null; return promos.save(checkPromo(p)); }
+    @PostMapping("/promotions") public Promotion createPromo(@RequestBody Promotion p) { p.id = null; Promotion out = promos.save(checkPromo(p)); evictCatalog(); return out; }
 
-    @PutMapping("/promotions/{id}") public Promotion updatePromo(@PathVariable Long id, @RequestBody Promotion p) { p.id = id; return promos.save(checkPromo(p)); }
+    @PutMapping("/promotions/{id}") public Promotion updatePromo(@PathVariable Long id, @RequestBody Promotion p) { p.id = id; Promotion out = promos.save(checkPromo(p)); evictCatalog(); return out; }
 
-    @DeleteMapping("/promotions/{id}") public void deletePromo(@PathVariable Long id) { promos.deleteById(id); }
+    @DeleteMapping("/promotions/{id}") public void deletePromo(@PathVariable Long id) { promos.deleteById(id); evictCatalog(); }
 
 
 
@@ -769,11 +784,11 @@ public class AdminController {
 
     @GetMapping("/flash-sales") public List<FlashSale> flashSales() { return flash.findAllByOrderByStartTimeDesc(); }
 
-    @PostMapping("/flash-sales") public FlashSale createFlash(@RequestBody FlashSale f) { f.id = null; return flash.save(checkFlash(f)); }
+    @PostMapping("/flash-sales") public FlashSale createFlash(@RequestBody FlashSale f) { f.id = null; FlashSale out = flash.save(checkFlash(f)); evictCatalog(); return out; }
 
-    @PutMapping("/flash-sales/{id}") public FlashSale updateFlash(@PathVariable Long id, @RequestBody FlashSale f) { f.id = id; return flash.save(checkFlash(f)); }
+    @PutMapping("/flash-sales/{id}") public FlashSale updateFlash(@PathVariable Long id, @RequestBody FlashSale f) { f.id = id; FlashSale out = flash.save(checkFlash(f)); evictCatalog(); return out; }
 
-    @DeleteMapping("/flash-sales/{id}") public void deleteFlash(@PathVariable Long id) { flash.deleteById(id); }
+    @DeleteMapping("/flash-sales/{id}") public void deleteFlash(@PathVariable Long id) { flash.deleteById(id); evictCatalog(); }
 
 
 
@@ -797,11 +812,11 @@ public class AdminController {
 
     @GetMapping("/banners") public List<Banner> banners() { return banners.findAllByOrderByPositionAscSortOrderAsc(); }
 
-    @PostMapping("/banners") public Banner createBanner(@RequestBody Banner b) { b.id = null; return banners.save(b); }
+    @PostMapping("/banners") public Banner createBanner(@RequestBody Banner b) { b.id = null; Banner out = banners.save(b); evictCatalog(); return out; }
 
-    @PutMapping("/banners/{id}") public Banner updateBanner(@PathVariable Long id, @RequestBody Banner b) { b.id = id; return banners.save(b); }
+    @PutMapping("/banners/{id}") public Banner updateBanner(@PathVariable Long id, @RequestBody Banner b) { b.id = id; Banner out = banners.save(b); evictCatalog(); return out; }
 
-    @DeleteMapping("/banners/{id}") public void deleteBanner(@PathVariable Long id) { banners.deleteById(id); }
+    @DeleteMapping("/banners/{id}") public void deleteBanner(@PathVariable Long id) { banners.deleteById(id); evictCatalog(); }
 
 
 

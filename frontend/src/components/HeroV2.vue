@@ -118,8 +118,8 @@ const badges = [
 </script>
 <style scoped>
 /* v12: thống kê, vệt tốc độ, bộ sưu tập, sắp ra mắt */
-.stats { display: flex; gap: clamp(16px, 3vw, 36px); margin: 30px 0 0; padding-top: 18px; border-top: 2px solid #111; flex-wrap: wrap; }
-.stats div { margin: 0; } .stats dt { font: italic 700 clamp(1.7rem, 3vw, 2.3rem)/1 'Oswald', 'Be Vietnam Pro', sans-serif; color: #111; } .stats dd { margin: 4px 0 0; font: 600 .7rem 'Oswald', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #555; }
+.stats { display: flex; gap: clamp(16px, 3vw, 36px); margin: 30px 0 0; padding-top: 18px; border-top: 2px solid var(--border, #111); flex-wrap: wrap; }
+.stats div { margin: 0; } .stats dt { font: italic 700 clamp(1.7rem, 3vw, 2.3rem)/1 'Oswald', 'Be Vietnam Pro', sans-serif; color: var(--text, #111); } .stats dd { margin: 4px 0 0; font: 600 .7rem 'Oswald', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--muted, #555); }
 .speed { position: absolute; z-index: 1; left: 0; right: 30%; bottom: 140px; height: 120px; pointer-events: none; }
 .speed b { position: absolute; left: 0; height: 3px; background: linear-gradient(90deg, transparent, #111); opacity: 0; }
 .speed b:nth-child(1) { top: 10px; width: 46%; } .speed b:nth-child(2) { top: 44px; width: 70%; background: linear-gradient(90deg, transparent, var(--v2-orange)); } .speed b:nth-child(3) { top: 78px; width: 38%; } .speed b:nth-child(4) { top: 108px; width: 58%; }
@@ -177,17 +177,17 @@ h1 { font-size: clamp(3.4rem, 6vw, 5.4rem); } h2 { font-size: clamp(2.6rem, 3.8v
 .copy { position: relative; z-index: 3; padding: 48px 0 56px; }
 .cta { display: flex; gap: 14px; flex-wrap: wrap; } .cta .btn { height: 48px; padding: 0 22px; } .cta .btn b { margin-left: 10px; font-size: 1.1rem; }
 .stage { position: relative; height: 540px; }
-.tag-top { position: absolute; left: 0; top: 40px; z-index: 1; font: 600 .62rem/1.6 'Oswald', sans-serif; letter-spacing: .24em; text-transform: uppercase; color: #333; }
-.big { position: absolute; left: 21%; top: 6px; z-index: 0; font: italic 700 clamp(8.5rem, 12.5vw, 13.5rem)/1 'Oswald', 'Be Vietnam Pro', sans-serif; color: transparent; -webkit-text-stroke: 2px rgba(17,17,17,.85); letter-spacing: -.01em; white-space: nowrap; pointer-events: none; }
+.tag-top { position: absolute; left: 0; top: 40px; z-index: 1; font: 600 .62rem/1.6 'Oswald', sans-serif; letter-spacing: .24em; text-transform: uppercase; color: var(--muted, #333); }
+.big { position: absolute; left: 21%; top: 6px; z-index: 0; font: italic 700 clamp(8.5rem, 12.5vw, 13.5rem)/1 'Oswald', 'Be Vietnam Pro', sans-serif; color: transparent; -webkit-text-stroke: 2px var(--v2-ink, rgba(17,17,17,.85)); opacity: .28; letter-spacing: -.01em; white-space: nowrap; pointer-events: none; }
 .car { position: absolute; z-index: 2; left: 12%; right: -2%; bottom: 92px; }
 .car img { display: block; width: 100%; height: auto; filter: drop-shadow(0 18px 14px rgba(0,0,0,.30)) drop-shadow(0 4px 4px rgba(0,0,0,.25)); }
 .car::after { content: ''; position: absolute; z-index: -1; left: 8%; right: 6%; bottom: -14px; height: 40px; background: radial-gradient(closest-side, rgba(0,0,0,.42), transparent); }
-.note { position: absolute; z-index: 3; left: 0; bottom: 24px; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px 8px 14px; background: #fff; border-left: 4px solid var(--v2-orange); color: #111; max-width: 250px; box-shadow: 0 6px 18px rgba(0,0,0,.08); }
+.note { position: absolute; z-index: 3; left: 0; bottom: 24px; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px 8px 14px; background: var(--surface, #fff); border-left: 4px solid var(--v2-orange); color: var(--text, #111); max-width: 250px; box-shadow: 0 6px 18px rgba(0,0,0,.08); }
 .note b { font: 600 .82rem/1.3 'Oswald', sans-serif; text-transform: uppercase; letter-spacing: .04em; }
-.note span { font-size: .72rem; color: #555; letter-spacing: .06em; text-transform: uppercase; } .note .pr { font: italic 700 1.2rem/1.1 'Oswald', 'Be Vietnam Pro', sans-serif; color: var(--v2-orange); letter-spacing: 0; text-transform: none; }
-.note:hover { color: #111; } .note:hover b { color: var(--v2-orange); }
+.note span { font-size: .72rem; color: var(--muted, #555); letter-spacing: .06em; text-transform: uppercase; } .note .pr { font: italic 700 1.2rem/1.1 'Oswald', 'Be Vietnam Pro', sans-serif; color: var(--v2-orange); letter-spacing: 0; text-transform: none; }
+.note:hover { color: var(--text, #111); } .note:hover b { color: var(--v2-orange); }
 .script { position: absolute; z-index: 3; right: 0; bottom: 30px; font: italic 600 1.15rem/1 Georgia, 'Times New Roman', serif; color: #fff; white-space: nowrap; }
-.checker { display: block; width: 52px; height: 18px; background: conic-gradient(#111 25%, transparent 0 50%, #111 0 75%, transparent 0) 0 0/9px 9px; transform: skewX(-20deg); }
+.checker { display: block; width: 52px; height: 18px; background: conic-gradient(var(--text, #111) 25%, transparent 0 50%, var(--text, #111) 0 75%, transparent 0) 0 0/9px 9px; transform: skewX(-20deg); }
 
 /* TICKER */
 .ticker { background: #111; color: #eee; }
@@ -240,4 +240,15 @@ h1 { font-size: clamp(3.4rem, 6vw, 5.4rem); } h2 { font-size: clamp(2.6rem, 3.8v
   .cards { grid-template-columns: 1fr; } .ccard { min-height: 220px; } .deal { min-height: 140px; }
 }
 
+</style>
+
+<style>
+html[data-mode="dark"] .v2home .stats { border-top-color: rgba(255, 255, 255, 0.22); }
+html[data-mode="dark"] .v2home .stats dt { color: #f5f5f7; }
+html[data-mode="dark"] .v2home .stats dd { color: #a1a1aa; }
+html[data-mode="dark"] .v2home .tag-top { color: #cbd5e1; }
+html[data-mode="dark"] .v2home .big { -webkit-text-stroke: 2px rgba(255, 255, 255, 0.25); }
+html[data-mode="dark"] .v2home .checker { background: conic-gradient(#f5f5f7 25%, transparent 0 50%, #f5f5f7 0 75%, transparent 0) 0 0/9px 9px; }
+html[data-mode="dark"] .v2home .note { background: #1e1e24; color: #f5f5f7; }
+html[data-mode="dark"] .v2home .note span { color: #a1a1aa; }
 </style>

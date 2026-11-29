@@ -339,9 +339,9 @@ const free = computed(() => catalog.options.freeShipFrom || 500000)
 
 
 .cart-alert-box {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  border-left: 4px solid #ef4444;
+  background: color-mix(in srgb, var(--danger, #dc2626) 12%, var(--surface, #fff));
+  border: 1px solid color-mix(in srgb, var(--danger, #dc2626) 35%, var(--border, #fecaca));
+  border-left: 4px solid var(--danger, #ef4444);
   border-radius: 8px;
   padding: 12px 16px;
   margin-bottom: 16px;
@@ -350,14 +350,14 @@ const free = computed(() => catalog.options.freeShipFrom || 500000)
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #b91c1c;
+  color: var(--danger, #b91c1c);
   font-size: 0.92rem;
   margin-bottom: 6px;
 }
 .cab-list {
   margin: 0;
   padding-left: 20px;
-  color: #dc2626;
+  color: var(--text, #dc2626);
   font-size: 0.85rem;
 }
 .btn-cart-blocked {

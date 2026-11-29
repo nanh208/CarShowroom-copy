@@ -403,6 +403,23 @@
           <button class="btn btn-sm btn-outline" @click="delAlert(a)">Tắt</button>
         </div>
       </div>
+      <div class="card">
+        <h3>Liên kết Bot Zalo · Telegram · Discord</h3>
+        <p class="muted small">Nhận tiến độ đơn hàng tự động và tra đơn nhanh bằng tài khoản ARES (hoặc mở khoá lệnh Admin nếu bạn là Quản trị viên).</p>
+        <div v-if="botCode" class="refcode">
+          <code>{{ botCode.command }}</code>
+          <button type="button" class="btn btn-sm btn-outline" @click="copyBotCmd">Sao chép lệnh</button>
+          <small class="muted">Hết hạn sau {{ Math.round(botCode.expiresInSeconds / 60) }} phút — gửi lệnh này vào chat với bot Zalo / Telegram / Discord.</small>
+        </div>
+        <button type="button" class="btn btn-sm" @click="createBotCode">{{ botCode ? 'Tạo mã /link mới' : 'Tạo mã liên kết /link' }}</button>
+        <div v-if="botLinks.length" style="margin-top:12px">
+          <div v-for="l in botLinks" :key="l.id" class="row between alrow">
+            <span><span class="badge">{{ l.platform }}</span> <b style="margin-left:6px">{{ l.externalName || l.chatId }}</b></span>
+            <button type="button" class="btn btn-sm btn-outline" @click="unlinkBot(l.id)">Gỡ</button>
+          </div>
+        </div>
+        <p v-else class="muted small" style="margin-top:10px">Chưa liên kết bot nào.</p>
+      </div>
     </div>
 
     <div v-if="addr" class="modal-bg" @click.self="addr = null">
@@ -578,9 +595,14 @@ const bids = ref([])
 const msg = reactive({}), addresses = ref([]), orders = ref([]), pts = ref({}), returnsList = ref([]), ticketsList = ref([]), addr = ref(null)
 
 const payPref = ref(auth.user.preferredPayment || ''), myAlerts = ref([])
+const botLinks = ref([]), botCode = ref(null)
 const savePay = async () => { try { await api.put('/account/payment-preference', { method: payPref.value }); auth.user.preferredPayment = payPref.value || null; toast('Đã lưu phương thức ưa thích') } catch (e) { toast(errMsg(e), 'error') } }
 const delAlert = async a => { await api.delete(`/alerts/${a.id}`); myAlerts.value = myAlerts.value.filter(x => x !== a) }
 const loadAlerts = async () => { const list = (await api.get('/alerts')).data; await Promise.all(list.map(async a => { try { a.name = (await api.get(`/products/${a.productId}`)).data.product.name } catch {} })); myAlerts.value = list }
+const loadBotLinks = async () => { try { botLinks.value = (await api.get('/account/bot-links')).data.links || [] } catch {} }
+const createBotCode = async () => { try { botCode.value = (await api.post('/account/bot-links/code')).data; toast('Đã tạo mã /link!') } catch (e) { toast(errMsg(e), 'error') } }
+const copyBotCmd = () => { if (!botCode.value) return; navigator.clipboard?.writeText(botCode.value.command); toast('Đã sao chép ' + botCode.value.command) }
+const unlinkBot = async id => { await api.delete(`/account/bot-links/${id}`); botLinks.value = botLinks.value.filter(x => x.id !== id); toast('Đã gỡ liên kết bot') }
 const setTab = k => router.replace({ query: { tab: k } })
 const w = ref({}), gcCode = ref(''), tf = ref(null), tfQr = ref(''), otp = ref('')
 async function redeem() { try { const { data } = await api.post('/account/giftcards/redeem', { code: gcCode.value }); gcCode.value = ''; toast(`Đã nạp ${vnd(data.added)} vào ví`); load() } catch (e) { toast(errMsg(e), 'error') } }
@@ -595,7 +617,7 @@ async function makeDefault(a) { await api.put(`/account/addresses/${a.id}`, { ..
 watch(() => route.query.tab, t => { tab.value = tabs[t] ? t : 'profile'; load() })
 
 async function load() {
-  if (tab.value === 'settings') loadAlerts()
+  if (tab.value === 'settings') { loadAlerts(); loadBotLinks() }
   if (tab.value === 'wallet') w.value = (await api.get('/account/wallet')).data
   if (tab.value === 'addresses') { loadCatalog() }
   if (tab.value === 'addresses') addresses.value = (await api.get('/account/addresses')).data

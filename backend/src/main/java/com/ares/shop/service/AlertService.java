@@ -21,6 +21,7 @@ public class AlertService {
 
     @org.springframework.beans.factory.annotation.Autowired private com.ares.shop.service.MailService mail;
     @org.springframework.beans.factory.annotation.Autowired private com.ares.shop.repo.StockNotifyRepo stockNotify;
+    @org.springframework.beans.factory.annotation.Autowired(required = false) private com.ares.shop.service.bot.OmnichannelDispatcher botDispatcher;
 
     @Scheduled(fixedDelay = 30_000, initialDelay = 20_000)
     public void scan() {
@@ -45,6 +46,7 @@ public class AlertService {
         if (!primed) { low.forEach(p -> lowNotified.add(p.id)); primed = true; return; } // lần đầu: chỉ ghi nhận, chỉ báo khi chuyển sang tồn thấp
         for (Product p : low) {
             if (!lowNotified.add(p.id)) continue;
+            if (botDispatcher != null) botDispatcher.notifyLowStock(p);
             staff.forEach(s -> notify.send(s, "SYSTEM", "Tồn kho thấp: " + p.name, "Chỉ còn " + p.stock + " sản phẩm (SKU " + p.sku + ").", "/admin/inventory"));
             staff.stream().filter(s -> s.role == Enums.Role.ADMIN).forEach(s -> mail.send(s.email, "[Tồn kho thấp] " + p.name, "LOW_STOCK",
                     "Sản phẩm " + p.name + " (SKU " + p.sku + ") chỉ còn " + p.stock + " sản phẩm.\nVào /admin/purchase-orders để tạo đơn nhập hàng theo gợi ý."));

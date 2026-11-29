@@ -22,6 +22,7 @@ public class AdminPlusController {
     private final StaffDebtRepository staffDebts;
     @org.springframework.beans.factory.annotation.Autowired private com.ares.shop.repo.StaffCommissionTxRepo commissionTxRepo;
     @org.springframework.beans.factory.annotation.Autowired private OrderAssignmentService assignmentService;
+    @org.springframework.beans.factory.annotation.Autowired(required = false) private PublicCatalogCacheService catalogCache;
     private final PasswordEncoder enc;
     private final ObjectMapper json = new ObjectMapper();
 
@@ -97,6 +98,7 @@ public class AdminPlusController {
         List<Map<String, Object>> clean = l.stream().map(x -> Map.<String, Object>of("key", String.valueOf(x.get("key")), "visible", !Boolean.FALSE.equals(x.get("visible")))).collect(Collectors.toList());
         for (String k : ShopPlusController.HOME_SECTIONS) if (!keys.contains(k)) clean.add(Map.of("key", k, "visible", true));
         AppSetting s = new AppSetting(); s.k = "homeLayout"; s.v = json.writeValueAsString(clean); settings.save(s);
+        if (catalogCache != null) catalogCache.evictPrefix("public:");
         return clean;
     }
 
@@ -202,17 +204,24 @@ public class AdminPlusController {
             m.put("share", sum == 0 ? 0 : Math.round(e.getValue()[0] * 1000.0 / sum) / 10.0); return m; }).toList();
     }
 
-    // ===== Hộp thư đi (email mô phỏng) =====
+    // ===== Hộp thư đi (email) =====
     @GetMapping("/emails/config")
     public Map<String, Boolean> mailConfig() { return Map.of("smtpConfigured", mail.configured()); }
 
     @GetMapping("/emails") public List<EmailLog> outbox() { return emails.findTop200ByOrderByCreatedAtDesc(); }
 
+    @PostMapping("/emails/test")
+    public Map<String, Object> testEmail(@RequestBody(required = false) Map<String, String> body) {
+        String to = body == null ? null : body.get("email");
+        if ((to == null || to.isBlank()) && Current.userOrNull() != null) to = Current.userOrNull().email;
+        return mail.sendTest(to);
+    }
+
     // ===== Combo / Bundle =====
     @GetMapping("/bundles") public List<Bundle> bundleList() { return bundles.findAll(); }
-    @PostMapping("/bundles") public Bundle createBundle(@RequestBody Bundle b) { b.id = null; return bundles.save(checkBundle(b)); }
-    @PutMapping("/bundles/{id}") public Bundle updateBundle(@PathVariable Long id, @RequestBody Bundle b) { b.id = id; return bundles.save(checkBundle(b)); }
-    @DeleteMapping("/bundles/{id}") public void delBundle(@PathVariable Long id) { bundles.deleteById(id); }
+    @PostMapping("/bundles") public Bundle createBundle(@RequestBody Bundle b) { b.id = null; Bundle out = bundles.save(checkBundle(b)); if (catalogCache != null) catalogCache.evictPrefix("public:"); return out; }
+    @PutMapping("/bundles/{id}") public Bundle updateBundle(@PathVariable Long id, @RequestBody Bundle b) { b.id = id; Bundle out = bundles.save(checkBundle(b)); if (catalogCache != null) catalogCache.evictPrefix("public:"); return out; }
+    @DeleteMapping("/bundles/{id}") public void delBundle(@PathVariable Long id) { bundles.deleteById(id); if (catalogCache != null) catalogCache.evictPrefix("public:"); }
     private Bundle checkBundle(Bundle b) {
         if (b.title == null || b.title.isBlank()) throw ApiException.bad("Nhập tên combo");
         if (b.productIds == null || b.productIds.isEmpty()) throw ApiException.bad("Chọn ít nhất 1 sản phẩm");

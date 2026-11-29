@@ -1,9 +1,14 @@
 <template>
   <div>
     <div class="mail-heading">
-      <div><h1>Hộp thư đi</h1><p class="muted">Theo dõi email hóa đơn, đơn hàng và thông báo cho khách.</p></div>
-      <button class="btn btn-outline" :disabled="loading" @click="load">Làm mới</button>
+      <div><h1>Hộp thư đi</h1><p class="muted">Theo dõi email hóa đơn, thanh toán, tiến độ đơn hàng gửi tới Gmail khách.</p></div>
+      <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
+        <input v-model.trim="testEmail" class="input" type="email" placeholder="Nhập Gmail nhận thử…" style="width:220px" />
+        <button class="btn btn-sm" :disabled="sendingTest || loading" @click="sendTest">{{ sendingTest ? 'Đang gửi…' : 'Gửi email test' }}</button>
+        <button class="btn btn-outline" :disabled="loading" @click="load">Làm mới</button>
+      </div>
     </div>
+    <p v-if="testMsg" :class="['alert', testOk ? 'alert-success' : 'alert-info']" role="status">{{ testMsg }}</p>
     <p v-if="error" class="alert alert-error" role="alert">{{ error }}</p>
     <p v-else-if="loading" class="muted" role="status">Đang tải hộp thư…</p>
     <p v-else class="alert alert-info" role="status">{{ smtp ? 'Đã có cấu hình SMTP. Xem trạng thái gửi ở từng email.' : 'Chưa kết nối SMTP. Email mới được lưu trong hộp thư đi.' }}</p>
@@ -25,16 +30,47 @@
 import { ref, computed, onMounted } from 'vue'
 import api, { errMsg } from '../../api'
 import { dt, ago } from '../../format'
-const KIND = { INVOICE: 'Hoá đơn', CART_REMINDER: 'Nhắc giỏ hàng', LOW_STOCK: 'Tồn kho thấp', BACK_IN_STOCK: 'Có hàng lại', GIFT_CARD: 'Thẻ quà', REFUND: 'Hoàn tiền' }
+const KIND = {
+  INVOICE: 'Xác nhận đơn',
+  PAYMENT_CONFIRMED: 'Đã thanh toán',
+  ORDER_STATUS: 'Tiến độ đơn',
+  SYSTEM_TEST: 'Kiểm tra SMTP',
+  CART_REMINDER: 'Nhắc giỏ hàng',
+  LOW_STOCK: 'Tồn kho thấp',
+  BACK_IN_STOCK: 'Có hàng lại',
+  GIFT_CARD: 'Thẻ quà',
+  REFUND: 'Hoàn tiền',
+  PASSWORD_RESET: 'Đặt lại MK',
+  EMAIL_VERIFY: 'Xác minh email',
+  PREORDER: 'Đặt trước'
+}
 const list = ref([]), kind = ref(''), cur = ref(null)
 const kinds = computed(() => ['', ...new Set(list.value.map(m => m.kind))])
 const shown = computed(() => list.value.filter(m => !kind.value || m.kind === kind.value))
 const smtp = ref(false), loading = ref(true), error = ref('')
+const testEmail = ref(''), sendingTest = ref(false), testMsg = ref(''), testOk = ref(false)
 const statuses = { SENT: 'SMTP đã nhận', FAILED: 'Gửi thất bại', PENDING: 'Chờ gửi', OUTBOX: 'Lưu hộp thư đi' }
 const statusText = message => statuses[message.deliveryStatus] || 'Chưa ghi nhận trạng thái'
 function selectKind(value) {
   kind.value = value
   if (!shown.value.some(message => message.id === cur.value?.id)) cur.value = shown.value[0] || null
+}
+async function sendTest() {
+  sendingTest.value = true; testMsg.value = ''; testOk.value = false
+  try {
+    const { data } = await api.post('/admin/emails/test', { email: testEmail.value })
+    testOk.value = data.deliveryStatus === 'SENT'
+    testMsg.value = data.deliveryStatus === 'SENT'
+      ? `Đã gửi email kiểm tra tới ${data.to} thành công!`
+      : data.smtpConfigured
+        ? `Gửi email tới ${data.to} bị lỗi (${data.deliveryStatus}). Kiểm tra lại App Password Gmail.`
+        : `Chưa cấu hình Gmail SMTP trong .env.integrations nên email được lưu vào hộp thư đi (${data.to}).`
+    await load()
+  } catch (e) {
+    testMsg.value = errMsg(e)
+  } finally {
+    sendingTest.value = false
+  }
 }
 async function load() {
   loading.value = true

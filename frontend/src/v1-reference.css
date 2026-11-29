@@ -19,10 +19,10 @@ html[data-theme="v1"] .v1-hdr-wrap { max-width:1600px; padding-inline:clamp(12px
 html[data-theme="v1"] .v1-wordmark { font-size:clamp(20px,1.7vw,25px); gap:3px; letter-spacing:-.04em; }
 html[data-theme="v1"] .v1-wm-light { letter-spacing:-.025em; }
 html[data-theme="v1"] .v1-wm-slash { color:var(--muted); font-weight:300; }
-html[data-theme="v1"] .v1-nav { gap:clamp(8px,1.15vw,22px); margin-left:auto; margin-right:auto; flex:1 1 auto; justify-content:center; min-width:0; }
-html[data-theme="v1"] .v1-nav a { font-size:clamp(11.5px,.88vw,13px); white-space:nowrap; padding-block:12px; }
-html[data-theme="v1"] .v1-tools { gap:clamp(6px,.8vw,14px); flex-shrink:0; }
-html[data-theme="v1"] .v1-search { height:32px; width:auto; flex:0 1 clamp(92px,10vw,190px); min-width:84px; background:var(--bg-2); }
+html[data-theme="v1"] .v1-nav { gap:clamp(6px,.75vw,15px); margin-left:auto; margin-right:auto; flex:1 1 auto; justify-content:center; min-width:0; }
+html[data-theme="v1"] .v1-nav a { font-size:clamp(11.5px,.82vw,12.8px); white-space:nowrap; padding-block:12px; }
+html[data-theme="v1"] .v1-tools { gap:clamp(5px,.6vw,10px); flex-shrink:0; }
+html[data-theme="v1"] .v1-search { height:32px; width:auto; flex:0 1 clamp(92px,8.5vw,148px); min-width:84px; background:var(--bg-2); }
 html[data-theme="v1"] .v1-search input { font-size:11px; }
 html[data-theme="v1"] .v1-ib { width:22px; min-width:22px; }
 html[data-theme="v1"] .v1-cart { gap:6px; font-size:12px; }
@@ -146,15 +146,15 @@ html[data-theme="v1"] .pdp-journal .pricecol { margin:17px 0 0; padding:0 0 16px
 html[data-theme="v1"] .pdp-journal .pricecol .price-lg { font-size:31px; line-height:1.2; font-weight:700; }
 html[data-theme="v1"] .pdp-journal .pricecol small { display:none; }
 html[data-theme="v1"] .pdp-journal .variants { margin:12px 0; }
-html[data-theme="v1"] .pdp-journal .vl { font-size:12px; color:#303034; display:block; margin-bottom:7px; }
+html[data-theme="v1"] .pdp-journal .vl { font-size:12px; color:var(--text-2); display:block; margin-bottom:7px; }
 html[data-theme="v1"] .pdp-journal .vlist { gap:10px; margin-top:0; }
 html[data-theme="v1"] .pdp-journal .vbtn { flex:1; padding:9px 13px; min-height:52px; border-radius:4px; }
-html[data-theme="v1"] .pdp-journal .vbtn.on { box-shadow:none; background:linear-gradient(120deg,#faf2f4,#fff); }
+html[data-theme="v1"] .pdp-journal .vbtn.on { box-shadow:none; background:var(--bronze-soft); }
 html[data-theme="v1"] .pdp-journal .vbtn small { font-size:11px; }
 html[data-theme="v1"] .pdp-journal .pdp-purchase { margin:7px 0 13px; }
 html[data-theme="v1"] .pdp-journal .pdp-quantity { margin:0 0 18px; }
 html[data-theme="v1"] .pdp-journal .pdp-actions>.btn { min-height:45px; font-size:14px; font-weight:600; }
-html[data-theme="v1"] .pdp-journal .pdp-actions>.btn.bn.idle { background:#fff; color:var(--primary); border:1px solid var(--primary); }
+html[data-theme="v1"] .pdp-journal .pdp-actions>.btn.bn.idle { background:var(--surface); color:var(--primary); border:1px solid var(--primary); }
 html[data-theme="v1"] .journal-product-assurances { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; padding:14px 0; border-block:1px solid var(--border); }
 html[data-theme="v1"] .journal-product-assurances>span { display:flex; align-items:center; gap:7px; font-size:10px; line-height:1.35; }
 html[data-theme="v1"] .journal-product-assurances svg { flex:none; width:23px; height:23px; }
@@ -169,9 +169,9 @@ html[data-theme="v1"] .pdp-journal .pd-gallery .thumbs button { aspect-ratio:1.4
 html[data-theme="v1"] .pdp-journal .pd-gallery .thumbs button.on { border-color:var(--primary); box-shadow:0 0 0 1px var(--primary); }
 html[data-theme="v1"] .journal-gallery-tools { display:flex; align-items:center; gap:9px; margin-top:16px; }
 html[data-theme="v1"] .journal-gallery-tools button { display:inline-flex; align-items:center; justify-content:center; gap:7px; border:0; border-radius:3px; background:none; padding:7px 8px; cursor:pointer; font:inherit; font-size:12px; color:var(--text); white-space:nowrap; }
-html[data-theme="v1"] .journal-gallery-tools button:nth-child(-n+2) { border:1px solid var(--border); background:#fafafa; padding:7px 13px; }
+html[data-theme="v1"] .journal-gallery-tools button:nth-child(-n+2) { border:1px solid var(--border); background:var(--bg-2); color:var(--text); padding:7px 13px; }
 html[data-theme="v1"] .journal-gallery-tools button:nth-child(3) { margin-left:auto; border-left:1px solid var(--border); padding-left:17px; }
-html[data-theme="v1"] .journal-gallery-tools button[aria-pressed="true"] { color:var(--primary); background:#f7ecef; }
+html[data-theme="v1"] .journal-gallery-tools button[aria-pressed="true"] { color:var(--primary); background:var(--bronze-soft); }
 html[data-theme="v1"] .journal-expand { position:absolute; right:13px; top:13px; z-index:3; border:0; border-radius:3px; color:#fff; padding:7px; background:#171717b0; cursor:pointer; }
 html[data-theme="v1"] .journal-accessories { margin:24px 0; padding:21px 24px; }
 html[data-theme="v1"] .journal-accessories header h2 { font-size:20px; font-weight:700; }
@@ -584,7 +584,7 @@ html[data-theme="v1"] .reference-footer-product .journal-footer-main a{font-size
 html[data-theme="v1"] .reference-footer-product .journal-footer-brand>a{font-size:25px}
 html[data-theme="v1"] .reference-footer-account .news{display:none}
 html[data-theme="v1"] .reference-footer-account .journal-footer-main{padding-block:30px}
-@media(min-width:1440px){html[data-theme="v1"] .v1-nav a{font-size:15px}html[data-theme="v1"] .v1-search input{font-size:12px}html[data-theme="v1"] .v1-wordmark{font-size:28px}html[data-theme="v1"] .v1-cart{font-size:14px}html[data-theme="v1"] .journal-masthead{font-size:11px}}
+@media(min-width:1440px){html[data-theme="v1"] .v1-nav{gap:clamp(6px,.75vw,14px)}html[data-theme="v1"] .v1-nav a{font-size:12.5px}html[data-theme="v1"] .v1-search input{font-size:11.5px}html[data-theme="v1"] .v1-wordmark{font-size:21px}html[data-theme="v1"] .v1-cart{font-size:13px}html[data-theme="v1"] .journal-masthead{font-size:11px}}
 @media(max-width:1000px){html[data-theme="v1"] .journal-rewards .hl{width:100%}html[data-theme="v1"] .journal-rewards .journal-membership-photo{opacity:.3}html[data-theme="v1"] .journal-rewards .hl>.pts{font-size:33px}html[data-theme="v1"] .journal-reward-progress{grid-template-columns:1fr}html[data-theme="v1"] .journal-reward-advancement{padding:0;border:0}html[data-theme="v1"] .journal-support-channels b{font-size:15px}html[data-theme="v1"] .reference-footer-row{flex-wrap:wrap}html[data-theme="v1"] .reference-footer-product .journal-footer-main{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){html[data-theme="v1"] .journal-account>.tabs>button{font-size:13px;gap:7px;padding:10px}html[data-theme="v1"] .journal-account>.tabs>button svg{width:17px;height:17px}html[data-theme="v1"] .journal-support-hero h1{font-size:30px}html[data-theme="v1"] .journal-support-hero small{font-size:11px}html[data-theme="v1"] .journal-warranty-form{grid-template-columns:1fr}html[data-theme="v1"] .journal-ticket-form>label{grid-template-columns:1fr;gap:6px}html[data-theme="v1"] .journal-guide-grid>a{padding:17px}html[data-theme="v1"] .journal-checkout .block{padding:16px 0}html[data-theme="v1"] .journal-rewards .hl{display:block}html[data-theme="v1"] .journal-rewards .hl>.pts{border:0;padding:0;font-size:30px;margin-top:15px}html[data-theme="v1"] .journal-rewards .hl>.pts span{font-size:25px}html[data-theme="v1"] .journal-rewards .hl>h1{font-size:37px}html[data-theme="v1"] .journal-rewards .hero{padding:22px 18px 45px}html[data-theme="v1"] .journal-reward-links{padding:0}html[data-theme="v1"] .journal-reward-progress{margin-top:-28px;padding:18px;gap:20px}html[data-theme="v1"] .journal-reward-tiers button{min-width:0;font-size:12px}html[data-theme="v1"] .journal-rewards>.g2>.card{padding:18px 15px}html[data-theme="v1"] .journal-rewards .card h3{font-size:21px}html[data-theme="v1"] .journal-rewards .days{gap:4px}html[data-theme="v1"] .journal-rewards .days small{font-size:10px}html[data-theme="v1"] .journal-rewards .days li{min-height:100px}html[data-theme="v1"] .journal-rewards .days b{font-size:11px}html[data-theme="v1"] .journal-rewards .spin{grid-template-columns:1fr}html[data-theme="v1"] .journal-rewards .spin>.wheelwrap{grid-column:1;grid-row:auto;width:min(100%,280px);justify-self:center}html[data-theme="v1"] .reference-footer-row nav{gap:15px}html[data-theme="v1"] .reference-footer-row form{flex-basis:100%}}
 
@@ -758,7 +758,38 @@ html[data-theme="v1"] .checkout-saved-address {
  gap:0 12px;
 }
 html[data-theme="v1"] .checkout-saved-address > :last-child { grid-column:1 / -1; }
-html[data-theme="v1"] .checkout-saved-address input { background:#f7f6f6; }
+html[data-theme="v1"] .checkout-saved-address input { background:var(--bg-2); color:var(--text); }
 @media (max-width:720px) {
  html[data-theme="v1"] .checkout-saved-address { grid-template-columns:1fr; }
 }
+
+html[data-theme="v1"][data-mode="dark"] {
+  --primary:#e11d48; --primary-hover:#f43f5e; --accent:#fb7185;
+  --text:#f3f3f5; --text-2:#d2d2d8; --muted:#b0b0b8; --border:#38383f;
+}
+html[data-theme="v1"][data-mode="dark"] .journal-checkout .summary { border-color:var(--border); }
+html[data-theme="v1"][data-mode="dark"] .journal-checkout .summary h3 { border-bottom-color:var(--border); }
+html[data-theme="v1"][data-mode="dark"] .journal-checkout .pay .small { color:var(--muted); }
+html[data-theme="v1"][data-mode="dark"] .journal-checkout .pico {
+  background:var(--tile) !important; color:var(--text) !important;
+  border:1px solid var(--border) !important; border-radius:6px !important;
+  filter:none !important;
+}
+html[data-theme="v1"][data-mode="dark"] .journal-checkout .pico svg { stroke:var(--text) !important; color:var(--text) !important; }
+html[data-theme="v1"][data-mode="dark"] .checkout-vnpay-mark { color:#7dd3fc !important; }
+html[data-theme="v1"][data-mode="dark"] .journal-rewards .hero { background:var(--bg-2); color:var(--text); }
+html[data-theme="v1"][data-mode="dark"] .journal-rewards .hl>small,
+html[data-theme="v1"][data-mode="dark"] .journal-rewards .hl>.pts,
+html[data-theme="v1"][data-mode="dark"] .journal-rewards .hl>.pts span { color:#fb7185; }
+html[data-theme="v1"][data-mode="dark"] .journal-rewards .hl>h1,
+html[data-theme="v1"][data-mode="dark"] .journal-rewards .hl>.pts:before,
+html[data-theme="v1"][data-mode="dark"] .journal-reward-intro,
+html[data-theme="v1"][data-mode="dark"] .journal-reward-links a { color:var(--text); }
+html[data-theme="v1"][data-mode="dark"] .journal-reward-progress { background:var(--surface); border-color:var(--border); color:var(--text); }
+html[data-theme="v1"][data-mode="dark"] .journal-rewards .days li { background:var(--bg-2); border-color:var(--border); color:var(--text); }
+html[data-theme="v1"][data-mode="dark"] .journal-rewards .days small,
+html[data-theme="v1"][data-mode="dark"] .journal-rewards .days b { color:var(--text); }
+html[data-theme="v1"][data-mode="dark"] .journal-rewards .days li.done { background:var(--tile); border-color:var(--border); color:var(--muted); }
+html[data-theme="v1"][data-mode="dark"] .journal-rewards .days li.today { background:var(--bronze-soft); border-color:#fb7185; }
+html[data-theme="v1"][data-mode="dark"] .journal-rewards .bd-icon { color:#fb7185; border-color:#fb7185; }
+html[data-theme="v1"][data-mode="dark"] .journal-sale-cards .pcard .foot .price { color:#fb7185; }

@@ -5,8 +5,8 @@
         <header class="head">
           <span class="av" aria-hidden="true">AI<i :class="{ on: mode === 'bot' || staffOnline }" /></span>
           <div>
-            <b>{{ mode === 'human' ? 'Chat với nhân viên' : 'ARES AI Agent · Mua hàng tự động' }}</b>
-            <small>{{ mode === 'human' ? 'Thường phản hồi trong vài phút' : (currentProductId ? 'Đang bám theo mẫu xe bạn xem · Đặt đơn trực tiếp' : 'Tư vấn · Lọc xe · Săn mã · Đặt đơn trực tiếp') }}</small>
+            <b>{{ mode === 'human' ? 'Chat với nhân viên' : 'ARES AI Agent · Trợ lý mua sắm' }}</b>
+            <small>{{ mode === 'human' ? 'Thường phản hồi trong vài phút' : (currentProductId ? 'Tư vấn theo mẫu xe bạn xem · Hỗ trợ chuẩn bị đơn' : 'Tư vấn · Lọc xe · Săn mã · Hỗ trợ điền đơn') }}</small>
           </div>
           <button type="button" class="hb" :title="wide ? 'Thu gọn khung chat' : 'Mở rộng khung chat'" @click="wide = !wide">{{ wide ? '⤡' : '⤢' }}</button>
           <button v-if="mode === 'human'" class="hb" @click="mode = 'bot'">AI Agent</button>
@@ -20,18 +20,26 @@
                 <div v-if="m.aiPowered && !m.me" class="ai-badge">
                   <span>✨ {{ m.modelUsed || 'ARES AI Agent' }}</span>
                 </div>
-                <div class="msg-txt" v-html="renderMd(m.text)" />
+                <div v-if="m.selecting" class="ai-select-sweep">
+                  <span class="ai-sweep-hl">{{ m.selectPreview || 'Đang bôi đen & soạn phản hồi…' }}</span>
+                  <svg class="ai-mini-cursor" viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
+                    <path d="M2 2L9 17L11.5 11.5L17 9L2 2Z" fill="#2563eb" stroke="#fff" stroke-width="1.5" />
+                  </svg>
+                </div>
+                <div v-else class="msg-txt">
+                  <span v-html="renderTypingMd(m.typingChars ? m.typedText : m.text, m.typingChars)" /><span v-if="m.typingChars" class="ai-caret" aria-hidden="true">|</span>
+                </div>
 
                 <!-- Tiến trình các bước Agent đã tự động thực hiện -->
-                <div v-if="m.executed?.length" class="agent-steps">
-                  <div v-for="(ex, ei) in m.executed" :key="ei" class="agent-step">
+                <div v-if="!m.selecting && !m.typingChars && m.executed?.length && m.visibleSteps > 0" class="agent-steps">
+                  <div v-for="(ex, ei) in m.executed.slice(0, m.visibleSteps)" :key="ei" class="agent-step co-seq-in">
                     <span class="step-chk">✓</span>
                     <span>{{ ex }}</span>
                   </div>
                 </div>
 
                 <!-- Bảng so sánh cấu trúc -->
-                <div v-if="m.comparison" class="cmp-card">
+                <div v-if="!m.selecting && !m.typingChars && m.showExtras && m.comparison" class="cmp-card co-seq-in">
                   <b>{{ m.comparison.title }}</b>
                   <div class="cmp-wrap">
                     <table>
@@ -48,7 +56,7 @@
                 </div>
 
                 <!-- Highlights: Flash Sale / Đấu giá / Combo / Đơn -->
-                <div v-if="m.highlights?.length" class="hlist">
+                <div v-if="!m.selecting && !m.typingChars && m.showExtras && m.highlights?.length" class="hlist co-seq-in">
                   <router-link v-for="(h, hi) in m.highlights" :key="hi" :to="h.to || '/products'" class="hlcard" @click="open = false">
                     <span class="hltag">{{ h.tag }}</span>
                     <div><b>{{ h.title }}</b><small>{{ h.sub }}</small></div>
@@ -57,8 +65,8 @@
                 </div>
 
                 <!-- Thẻ sản phẩm + Xem nhanh / Thêm giỏ / Đặt ngay qua Agent -->
-                <div v-if="m.products?.length" class="plist">
-                  <div v-for="p in m.products" :key="p.id" class="pc-wrap">
+                <div v-if="!m.selecting && !m.typingChars && m.products?.length && m.visibleProducts > 0" class="plist">
+                  <div v-for="p in m.products.slice(0, m.visibleProducts)" :key="p.id" class="pc-wrap co-seq-in">
                     <router-link :to="`/products/${p.id}`" class="pc" @click="open = false">
                       <img :src="p.image || '/images/logo-mark.png'" alt="" loading="lazy" />
                       <span>
@@ -69,20 +77,44 @@
                     <div class="pc-acts">
                       <button type="button" title="Xem nhanh" @click="quickViewId = p.id">👁</button>
                       <button type="button" :disabled="!p.stock" title="Thêm vào giỏ" @click="addProduct(p)">+ Giỏ</button>
-                      <button type="button" class="btn-buy-now" :disabled="!p.stock" title="Agent đặt đơn trực tiếp" @click="quickOrderProduct(p)">⚡ Đặt</button>
+                      <button type="button" class="btn-buy-now" :disabled="!p.stock" title="Hỏi & hỗ trợ chuẩn bị đặt hàng" @click="quickOrderProduct(p)">⚡ Đặt</button>
                     </div>
                   </div>
                 </div>
 
-                <!-- Thẻ Đặt Hàng Tự Động ngay trong Chat (Inline Express Checkout) -->
-                <div v-if="m.checkoutDraft" class="agent-co-card">
+                <!-- Hỏi xác nhận trước khi AI hỗ trợ điền sẵn / chuẩn bị đơn -->
+                <div
+                  v-if="!m.selecting && !m.typingChars && m.orderConfirm && !m.orderConfirm.decided"
+                  class="agent-confirm-card co-seq-in"
+                >
+                  <div class="cfm-title">🤝 Bạn có muốn AI hỗ trợ điền sẵn thông tin?</div>
+                  <p class="cfm-note">Bước <strong>Đặt hàng &amp; Thanh toán</strong> cuối cùng bạn sẽ tự kiểm tra và bấm xác nhận.</p>
+                  <div class="cfm-acts">
+                    <button type="button" class="btn btn-sm co-submit" @click="confirmOrderAssist(m, 'assist')">✓ Có, điền sẵn giúp mình</button>
+                    <button type="button" class="btn btn-sm btn-outline" @click="confirmOrderAssist(m, 'cart')">+ Chỉ thêm vào giỏ</button>
+                    <button type="button" class="cfm-skip" @click="confirmOrderAssist(m, 'cancel')">Để mình tự xem</button>
+                  </div>
+                </div>
+
+                <!-- Thẻ Chuẩn Bị Đơn qua AI Agent (Chỉ mở khi người dùng đồng ý) -->
+                <div
+                  v-if="!m.selecting && !m.typingChars && (!m.orderConfirm || m.orderConfirm.decided === 'assist') && m.checkoutDraft && (m.checkoutDraft.animStage || 0) >= 1"
+                  class="agent-co-card co-seq-in"
+                  @focusin="skipDraftAnim(m.checkoutDraft)"
+                >
                   <div class="co-head">
-                    <b>⚡ Đặt hàng trực tiếp qua AI Agent</b>
-                    <span class="co-badge">{{ m.checkoutDraft.submitting ? 'Đang tạo đơn…' : 'Sẵn sàng chốt đơn' }}</span>
+                    <b>⚡ Đặt hàng qua AI Agent</b>
+                    <span class="co-badge">
+                      {{ m.checkoutDraft.submitting ? 'Đang tạo đơn…' : ((m.checkoutDraft.animStage || 8) < 8 ? '🖱 Đang điền…' : 'Sẵn sàng chốt đơn') }}
+                    </span>
                   </div>
 
                   <div class="co-items">
-                    <div v-for="(it, ii) in m.checkoutDraft.items" :key="ii" class="co-item">
+                    <div
+                      v-for="(it, ii) in m.checkoutDraft.items.slice(0, m.checkoutDraft.visibleItems ?? m.checkoutDraft.items.length)"
+                      :key="ii"
+                      :class="['co-item', 'co-seq-in', { 'agent-focus-row': m.checkoutDraft.activeField === 'item-' + ii }]"
+                    >
                       <img :src="it.image || '/images/logo-mark.png'" alt="" />
                       <div class="co-item-info">
                         <b>{{ it.name }}</b>
@@ -96,47 +128,80 @@
                     </div>
                   </div>
 
-                  <div class="co-form">
-                    <input v-model="m.checkoutDraft.buyerName" class="co-inp" placeholder="Họ tên người nhận *" />
-                    <div class="co-row2">
-                      <input v-model="m.checkoutDraft.phone" class="co-inp" placeholder="Số điện thoại *" />
-                      <select v-model="m.checkoutDraft.city" class="co-inp" @change="refreshDraftQuote(m.checkoutDraft)">
-                        <option v-for="c in cityOptions" :key="c" :value="c">{{ c }}</option>
+                  <div v-if="(m.checkoutDraft.animStage || 8) >= 2" class="co-form">
+                    <input
+                      v-model="m.checkoutDraft.buyerName"
+                      :class="['co-inp', 'co-seq-in', { 'agent-sel': m.checkoutDraft.selField === 'buyerName', 'agent-typing-inp': m.checkoutDraft.activeField === 'buyerName' }]"
+                      placeholder="Họ tên người nhận *"
+                    />
+                    <div v-if="(m.checkoutDraft.animStage || 8) >= 3" class="co-row2 co-seq-in">
+                      <input
+                        v-model="m.checkoutDraft.phone"
+                        :class="['co-inp', { 'agent-sel': m.checkoutDraft.selField === 'phone', 'agent-typing-inp': m.checkoutDraft.activeField === 'phone' }]"
+                        placeholder="Số điện thoại *"
+                      />
+                      <select
+                        v-model="m.checkoutDraft.city"
+                        :class="['co-inp', { 'agent-sel': m.checkoutDraft.selField === 'city', 'agent-typing-inp': m.checkoutDraft.activeField === 'city' }]"
+                        @change="refreshDraftQuote(m.checkoutDraft)"
+                      >
+                        <option v-for="c in citiesForDraft(m.checkoutDraft)" :key="c" :value="c">{{ c }}</option>
                       </select>
                     </div>
-                    <input v-model="m.checkoutDraft.shippingAddress" class="co-inp" placeholder="Địa chỉ nhận hàng chi tiết (Số nhà, đường, quận) *" />
-                    <div class="co-row2">
-                      <input v-model="m.checkoutDraft.promoCode" class="co-inp" placeholder="Mã ưu đãi (nếu có)" />
-                      <select v-model="m.checkoutDraft.paymentMethod" class="co-inp">
+                    <input
+                      v-if="(m.checkoutDraft.animStage || 8) >= 4"
+                      v-model="m.checkoutDraft.shippingAddress"
+                      :class="['co-inp', 'co-seq-in', { 'agent-sel': m.checkoutDraft.selField === 'shippingAddress', 'agent-typing-inp': m.checkoutDraft.activeField === 'shippingAddress' }]"
+                      placeholder="Địa chỉ nhận hàng chi tiết (Số nhà, đường, quận) *"
+                    />
+                    <div v-if="(m.checkoutDraft.animStage || 8) >= 5" class="co-row2 co-seq-in">
+                      <input
+                        v-model="m.checkoutDraft.promoCode"
+                        :class="['co-inp', { 'agent-sel': m.checkoutDraft.selField === 'promoCode', 'agent-typing-inp': m.checkoutDraft.activeField === 'promoCode' }]"
+                        placeholder="Mã ưu đãi (nếu có)"
+                      />
+                      <select
+                        v-model="m.checkoutDraft.paymentMethod"
+                        :class="['co-inp', { 'agent-sel': m.checkoutDraft.selField === 'paymentMethod', 'agent-typing-inp': m.checkoutDraft.activeField === 'paymentMethod' }]"
+                      >
                         <option value="COD">COD (Nhận hàng trả tiền)</option>
                         <option v-if="auth.loggedIn" value="BANK_QR">Chuyển khoản VietQR</option>
                       </select>
                     </div>
                   </div>
 
-                  <div class="co-summary">
-                    <div><span>Tạm tính:</span><b>{{ vnd(draftSubtotal(m.checkoutDraft)) }}</b></div>
-                    <div v-if="m.checkoutDraft.bestDiscount > 0"><span>Ưu đãi tự áp:</span><b style="color:var(--success)">-{{ vnd(m.checkoutDraft.bestDiscount) }}</b></div>
-                    <div><span>Phí giao hàng:</span><b>{{ m.checkoutDraft.shippingFee === 0 ? 'Miễn phí' : vnd(m.checkoutDraft.shippingFee) }}</b></div>
-                    <div class="co-total"><span>Tổng thanh toán:</span><b>{{ vnd(draftTotal(m.checkoutDraft)) }}</b></div>
+                  <div v-if="(m.checkoutDraft.animStage || 8) >= 6" class="co-summary">
+                    <div v-if="(m.checkoutDraft.summaryStage || 4) >= 1" class="co-seq-in"><span>Tạm tính:</span><b>{{ vnd(draftSubtotal(m.checkoutDraft)) }}</b></div>
+                    <div v-if="(m.checkoutDraft.summaryStage || 4) >= 2 && m.checkoutDraft.bestDiscount > 0" class="co-seq-in"><span>Ưu đãi tự áp:</span><b style="color:var(--success)">-{{ vnd(m.checkoutDraft.bestDiscount) }}</b></div>
+                    <div v-if="(m.checkoutDraft.summaryStage || 4) >= 3" class="co-seq-in"><span>Phí giao hàng:</span><b>{{ m.checkoutDraft.shippingFee === 0 ? 'Miễn phí' : vnd(m.checkoutDraft.shippingFee) }}</b></div>
+                    <div v-if="(m.checkoutDraft.summaryStage || 4) >= 4" class="co-total co-seq-in"><span>Tổng thanh toán:</span><b>{{ vnd(draftTotal(m.checkoutDraft)) }}</b></div>
                   </div>
 
                   <div v-if="m.checkoutDraft.err" class="co-err">{{ m.checkoutDraft.err }}</div>
 
-                  <div class="co-foot">
+                  <div v-if="(m.checkoutDraft.animStage || 8) >= 7" class="co-foot">
                     <button
+                      v-if="(m.checkoutDraft.footStage || 2) >= 1"
                       type="button"
-                      class="btn btn-sm co-submit"
-                      :disabled="m.checkoutDraft.submitting || !m.checkoutDraft.items.length"
-                      @click="submitAgentOrder(m)"
+                      class="btn btn-sm co-submit co-seq-in"
+                      :disabled="!m.checkoutDraft.items.length"
+                      @click="proceedToUserCheckout(m.checkoutDraft)"
                     >
-                      {{ m.checkoutDraft.submitting ? 'Đang gửi đơn về hệ thống…' : `⚡ Chốt đặt đơn ngay · ${vnd(draftTotal(m.checkoutDraft))}` }}
+                      {{ `Mở trang Thanh toán tự bấm Đặt hàng → (${vnd(draftTotal(m.checkoutDraft))})` }}
+                    </button>
+                    <button
+                      v-if="(m.checkoutDraft.footStage || 2) >= 2"
+                      type="button"
+                      class="co-watch-btn co-seq-in"
+                      @click="watchOrder({ draft: m.checkoutDraft })"
+                    >
+                      🖱 Xem Agent điền giúp thông tin sang trang Thanh toán
                     </button>
                   </div>
                 </div>
 
                 <!-- Đơn vừa được AI Agent tạo thành công -->
-                <div v-if="m.agentOrder" class="agent-done-card">
+                <div v-if="!m.selecting && !m.typingChars && m.showExtras && m.agentOrder" class="agent-done-card co-seq-in">
                   <div class="done-head">
                     <b>✅ Đã tạo đơn {{ m.agentOrder.code }}</b>
                     <span class="badge badge-COMPLETED">{{ ORDER_STATUS[m.agentOrder.status] || m.agentOrder.status }}</span>
@@ -156,8 +221,8 @@
                 </div>
 
                 <!-- Mã giảm giá -->
-                <div v-if="m.coupons?.length" class="clist">
-                  <button v-for="c in m.coupons" :key="c.code" class="cp" @click="copy(c.code)">
+                <div v-if="!m.selecting && !m.typingChars && m.coupons?.length && (m.visibleCoupons || 0) > 0" class="clist">
+                  <button v-for="c in m.coupons.slice(0, m.visibleCoupons)" :key="c.code" class="cp co-seq-in" @click="copy(c.code)">
                     <b>{{ c.code }}</b>
                     <small>{{ c.value }}{{ c.minOrder ? ' · đơn từ ' + vnd(c.minOrder) : '' }}{{ c.endDate ? ' · HSD ' + d(c.endDate) : '' }}</small>
                     <em>{{ copied === c.code ? 'Đã chép' : 'Chép' }}</em>
@@ -165,23 +230,23 @@
                 </div>
 
                 <!-- Tra cứu đơn -->
-                <div v-if="m.order" class="ocard">
+                <div v-if="!m.selecting && !m.typingChars && m.showExtras && m.order" class="ocard co-seq-in">
                   <div class="row between"><b>{{ m.order.code }}</b><span :class="['badge', 'badge-' + m.order.status]">{{ ORDER_STATUS[m.order.status] }}</span></div>
                   <small v-if="m.order.etaFrom">Dự kiến giao {{ d(m.order.etaFrom) }} – {{ d(m.order.etaTo) }}</small>
                   <small v-if="m.order.total">Tổng {{ vnd(m.order.total) }} · {{ PAY_STATUS[m.order.paymentStatus] }}</small>
                   <ul v-if="m.order.items"><li v-for="it in m.order.items" :key="it">{{ it }}</li></ul>
                   <router-link :to="auth.loggedIn ? `/orders/${m.order.code}` : `/track/${m.order.code}`" class="small" @click="open = false">Xem chi tiết →</router-link>
                 </div>
-                <div v-if="m.orders?.length" class="olist">
+                <div v-if="!m.selecting && !m.typingChars && m.showExtras && m.orders?.length" class="olist co-seq-in">
                   <button v-for="o in m.orders" :key="o.code" class="ochip" @click="ask(o.code)"><b>{{ o.code }}</b><small>{{ ORDER_STATUS[o.status] }} · {{ vnd(o.total) }}</small></button>
                 </div>
 
-                <div v-if="m.actions?.length" class="actrow">
+                <div v-if="!m.selecting && !m.typingChars && m.showExtras && m.actions?.length" class="actrow co-seq-in">
                   <router-link v-for="(ac, ai) in m.actions" :key="ai" :to="ac.to" class="actbtn" @click="open = false">{{ ac.label }} ↗</router-link>
                 </div>
 
                 <!-- Hành động & Feedback thật -->
-                <div v-if="!m.me && m.k !== 'g'" class="msg-actions">
+                <div v-if="!m.me && m.k !== 'g' && !m.selecting && !m.typingChars && m.showExtras" class="msg-actions co-seq-in">
                   <button type="button" class="btn-copy" @click="copy(m.text)">
                     {{ copied === m.text ? '✓ Đã chép' : 'Sao chép' }}
                   </button>
@@ -237,9 +302,9 @@ import { useAuth } from '../stores/auth'
 import { useCart } from '../stores/cart'
 import { quickViewId } from '../stores/ui'
 import { toast, usePrefs } from '../stores/prefs'
-import { assistantState, setBotMood } from '../stores/assistant'
+import { assistantState, setBotMood, runAgentOrderWalkthrough } from '../stores/assistant'
 import { executeCommands } from '../assistant/assistantAgent'
-import { HOTLINE, ORDER_STATUS, PAY_STATUS, catalog, loadCatalog, vnd, d } from '../format'
+import { HOTLINE, ORDER_STATUS, PAY_STATUS, catalog, loadCatalog, toShipCity, vnd, d } from '../format'
 
 const auth = useAuth(), cart = useCart(), prefs = usePrefs(), router = useRouter(), route = useRoute()
 const open = ref(false), wide = ref(false), text = ref(''), name = ref(''), msgs = ref([]), unread = ref(false), list = ref(), mode = ref('bot'), busy = ref(false), typing = ref(false), copied = ref('')
@@ -252,22 +317,65 @@ const currentProductId = computed(() => {
   return m ? Number(m[1]) : null
 })
 const cityOptions = computed(() => catalog.options.cities?.length ? catalog.options.cities : ['TP. Hồ Chí Minh', 'Hà Nội', 'Đà Nẵng', 'Cần Thơ', 'Bình Dương', 'Đồng Nai', 'Tỉnh khác'])
+const citiesForDraft = dr => {
+  const opts = [...cityOptions.value]
+  if (dr?.city && !opts.includes(dr.city)) opts.unshift(dr.city)
+  return opts
+}
 
 const SpeechRec = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition)
 const hasVoice = !!SpeechRec
 let rec = null
 
-const GREET = { k: 'g', text: 'Xin chào! Mình là **ARES AI Agent**. Bạn có thể hỏi chọn xe, nhờ mình **lọc danh mục**, **áp mã giảm giá**, hoặc **nói tên xe + SĐT + địa chỉ** để mình **tự thao tác đặt đơn trực tiếp** ngay tại đây!' }
-const START = ['⚡ Đặt nhanh xe dưới 1tr', '🛒 Thanh toán giỏ hàng', 'So sánh tỷ lệ 1:64 và 1:18', 'Flash sale hôm nay', '🎁 Gợi ý quà tặng', 'Gặp nhân viên']
+const GREET = { k: 'g', text: 'Xin chào! Mình là **ARES AI Agent**. Mình có thể tư vấn chọn xe, lọc danh mục, săn mã giảm giá, hoặc hỏi & hỗ trợ bạn **chuẩn bị thông tin** sang trang Thanh toán *(bước thanh toán cuối cùng bạn sẽ tự kiểm tra và bấm)*!' }
+const START = ['⚡ Gợi ý xe hot dưới 1tr', '🛒 Giỏ hàng của tôi', 'So sánh tỷ lệ 1:64 và 1:18', 'Flash sale hôm nay', 'Gặp nhân viên']
 const bot = ref([]), quick = ref(START)
 const newSid = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
 let sid = localStorage.getItem('chatSession') || newSid(); localStorage.setItem('chatSession', sid)
 let timer, seq = 0
 const KEY = 'botHistory'
-const save = () => localStorage.setItem(KEY, JSON.stringify({ sid, bot: bot.value.slice(-40), quick: quick.value }))
-try { const h = JSON.parse(localStorage.getItem(KEY) || 'null'); if (h?.sid === sid && h.bot?.length) { bot.value = h.bot; quick.value = h.quick || START; seq = h.bot.length } } catch {}
+const hydrateSavedMsg = m => {
+  const dr = m.checkoutDraft
+    ? {
+        ...m.checkoutDraft,
+        visibleItems: m.checkoutDraft.items?.length || 0,
+        animStage: 8,
+        summaryStage: 4,
+        footStage: 2,
+        selField: '',
+        activeField: '',
+        buyerName: m.checkoutDraft.buyerName || m.checkoutDraft._target?.buyerName || '',
+        phone: m.checkoutDraft.phone || m.checkoutDraft._target?.phone || '',
+        shippingAddress: m.checkoutDraft.shippingAddress || m.checkoutDraft._target?.shippingAddress || '',
+        promoCode: m.checkoutDraft.promoCode || m.checkoutDraft._target?.promoCode || ''
+      }
+    : null
+  return {
+    ...m,
+    selecting: false,
+    typingChars: false,
+    visibleSteps: m.executed?.length || 0,
+    visibleProducts: m.products?.length || 0,
+    visibleCoupons: m.coupons?.length || 0,
+    showExtras: true,
+    checkoutDraft: dr
+  }
+}
+const save = () => localStorage.setItem(KEY, JSON.stringify({
+  sid,
+  bot: bot.value.slice(-40).map(hydrateSavedMsg),
+  quick: quick.value
+}))
+try {
+  const h = JSON.parse(localStorage.getItem(KEY) || 'null')
+  if (h?.sid === sid && h.bot?.length) {
+    bot.value = h.bot.map(hydrateSavedMsg)
+    quick.value = h.quick || START
+    seq = h.bot.length
+  }
+} catch {}
 if (!bot.value.length) bot.value = [GREET]
-if (bot.value.length <= 1) api.get(`/public/bot/${sid}`).then(r => { if (r.data.length) bot.value = [GREET, ...r.data.flatMap(l => [{ k: 'q' + l.id, me: true, text: l.question }, { k: 'a' + l.id, logId: l.id, text: l.answer, feedback: l.feedback, modelUsed: l.modelUsed, aiPowered: l.intent === 'ai-consultant' }])]; seq = bot.value.length }).catch(() => {})
+if (bot.value.length <= 1) api.get(`/public/bot/${sid}`).then(r => { if (r.data.length) bot.value = [GREET, ...r.data.flatMap(l => [{ k: 'q' + l.id, me: true, text: l.question }, { k: 'a' + l.id, logId: l.id, text: l.answer, feedback: l.feedback, modelUsed: l.modelUsed, aiPowered: l.intent === 'ai-consultant', showExtras: true }])]; seq = bot.value.length }).catch(() => {})
 watch(bot, save, { deep: true })
 
 function renderMd(raw) {
@@ -278,9 +386,209 @@ function renderMd(raw) {
     .replace(/\n/g, '<br>')
 }
 
+function renderTypingMd(t, isTyping) {
+  if (!t) return ''
+  let src = String(t)
+  if (isTyping) {
+    if (src.endsWith('*') && !src.endsWith('**')) src = src.slice(0, -1)
+    const boldCount = (src.match(/\*\*/g) || []).length
+    if (boldCount % 2 === 1) src += '**'
+  }
+  return renderMd(src)
+}
+
 const scroll = () => nextTick(() => { if (list.value) list.value.scrollTo({ top: list.value.scrollHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) })
 const push = m => { bot.value.push({ k: ++seq + '-' + Date.now(), ...m }); scroll() }
 const wait = ms => new Promise(r => setTimeout(r, ms))
+
+function skipDraftAnim(dr) {
+  if (!dr || !dr._target || dr._skipped) return
+  dr._skipped = true
+  const t = dr._target
+  dr.buyerName = t.buyerName
+  dr.phone = t.phone
+  dr.shippingAddress = t.shippingAddress
+  dr.promoCode = t.promoCode
+  if (t.city) dr.city = t.city
+  if (t.paymentMethod) dr.paymentMethod = t.paymentMethod
+  dr.selField = ''
+  dr.activeField = ''
+  dr.visibleItems = (dr.items || []).length
+  dr.animStage = 8
+  dr.summaryStage = 4
+  dr.footStage = 2
+}
+
+async function typeDraftField(dr, key, value) {
+  if (dr._skipped) return
+  const str = String(value || '')
+  dr[key] = str
+  if (str) {
+    dr.selField = key
+    scroll()
+    await wait(160)
+    if (dr._skipped) return
+    dr.selField = ''
+    dr.activeField = key
+    dr[key] = ''
+    const step = Math.max(1, Math.ceil(str.length / 18))
+    for (let i = step; i <= str.length; i += step) {
+      if (dr._skipped) return
+      dr[key] = str.slice(0, i)
+      scroll()
+      await wait(18)
+    }
+    dr[key] = str
+    dr.activeField = ''
+  }
+}
+
+async function animateCheckoutDraft(dr) {
+  if (!dr || !dr._target || dr._skipped) return
+  const t = dr._target
+  dr.animStage = 1
+  dr.visibleItems = 0
+  scroll()
+  for (let i = 1; i <= (dr.items || []).length; i++) {
+    if (dr._skipped) return
+    dr.visibleItems = i
+    dr.activeField = 'item-' + (i - 1)
+    scroll()
+    await wait(130)
+  }
+  dr.activeField = ''
+  if (dr._skipped) return
+
+  dr.animStage = 2
+  await wait(80)
+  await typeDraftField(dr, 'buyerName', t.buyerName)
+  if (dr._skipped) return
+
+  dr.animStage = 3
+  await wait(80)
+  await typeDraftField(dr, 'phone', t.phone)
+  if (dr._skipped) return
+  dr.selField = 'city'
+  scroll()
+  await wait(140)
+  dr.city = t.city
+  dr.selField = ''
+  if (dr._skipped) return
+
+  dr.animStage = 4
+  await wait(80)
+  await typeDraftField(dr, 'shippingAddress', t.shippingAddress)
+  if (dr._skipped) return
+
+  dr.animStage = 5
+  await wait(80)
+  await typeDraftField(dr, 'promoCode', t.promoCode)
+  if (dr._skipped) return
+  dr.selField = 'paymentMethod'
+  scroll()
+  await wait(130)
+  dr.paymentMethod = t.paymentMethod
+  dr.selField = ''
+  if (dr._skipped) return
+
+  dr.animStage = 6
+  for (let s = 1; s <= 4; s++) {
+    if (dr._skipped) return
+    dr.summaryStage = s
+    scroll()
+    await wait(95)
+  }
+
+  dr.animStage = 7
+  dr.footStage = 1
+  scroll()
+  await wait(110)
+  if (dr._skipped) return
+  dr.footStage = 2
+  scroll()
+  await wait(90)
+  if (dr._skipped) return
+  dr.animStage = 8
+}
+
+async function pushAgentReply(m) {
+  const full = String(m.text || '')
+  const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  if (!full || reduced) {
+    if (m.checkoutDraft) skipDraftAnim(m.checkoutDraft)
+    push({
+      ...m,
+      selecting: false,
+      typingChars: false,
+      visibleSteps: m.executed?.length || 0,
+      visibleProducts: m.products?.length || 0,
+      visibleCoupons: m.coupons?.length || 0,
+      showExtras: true
+    })
+    return bot.value[bot.value.length - 1]
+  }
+  const cleanPreview = full.replace(/\*\*/g, '').replace(/\*/g, '').replace(/\n+/g, ' ').slice(0, 68)
+  const entry = {
+    k: ++seq + '-' + Date.now(),
+    ...m,
+    selecting: true,
+    selectPreview: cleanPreview + (full.length > 68 ? '…' : ''),
+    typingChars: false,
+    typedText: '',
+    visibleSteps: 0,
+    visibleProducts: 0,
+    visibleCoupons: 0,
+    showExtras: false
+  }
+  bot.value.push(entry)
+  const target = bot.value[bot.value.length - 1]
+  scroll()
+  await wait(480)
+  target.selecting = false
+  target.typingChars = true
+  const step = Math.max(1, Math.ceil(full.length / 55))
+  for (let i = step; i < full.length; i += step) {
+    target.typedText = full.slice(0, i)
+    scroll()
+    await wait(14)
+  }
+  target.typedText = full
+  target.typingChars = false
+  scroll()
+
+  if (target.executed?.length) {
+    for (let i = 1; i <= target.executed.length; i++) {
+      target.visibleSteps = i
+      scroll()
+      await wait(85)
+    }
+  }
+  if (target.products?.length) {
+    for (let i = 1; i <= target.products.length; i++) {
+      target.visibleProducts = i
+      scroll()
+      await wait(95)
+    }
+  }
+  if (target.coupons?.length) {
+    for (let i = 1; i <= target.coupons.length; i++) {
+      target.visibleCoupons = i
+      scroll()
+      await wait(85)
+    }
+  }
+  if (target.checkoutDraft && (!target.orderConfirm || target.orderConfirm.decided === 'assist')) {
+    await animateCheckoutDraft(target.checkoutDraft)
+  }
+  target.showExtras = true
+  scroll()
+  return target
+}
+
+function watchOrder(opts = {}) {
+  if (opts?.draft) skipDraftAnim(opts.draft)
+  runAgentOrderWalkthrough({ router, cart, auth, toast, ...opts })
+}
 
 const draftSubtotal = dr => (dr.items || []).reduce((s, it) => s + Number(it.unitPrice || 0) * Number(it.quantity || 1), 0)
 const draftTotal = dr => Math.max(0, draftSubtotal(dr) - Number(dr.bestDiscount || 0) + Number(dr.shippingFee || 0))
@@ -340,66 +648,108 @@ async function buildCheckoutDraft(cmd = {}) {
     pre = (await api.get(`/public/bot/${sid}/agent-prefill`, { params: { subtotal: sub } })).data || {}
   } catch {}
   const parsed = cmd.parsed || {}
+  const rawCity = parsed.city || pre.city || ''
+  const matchedCity = toShipCity(rawCity, cityOptions.value) || rawCity || cityOptions.value[0] || 'TP. Hồ Chí Minh'
+  const initName = parsed.buyerName || pre.buyerName || ''
+  const initPhone = parsed.phone || pre.phone || ''
+  const initAddr = parsed.shippingAddress || pre.shippingAddress || ''
+  const initPromo = pre.bestPromoCode || ''
+  const initPay = auth.loggedIn ? (parsed.paymentMethod || 'COD') : 'COD'
   const draft = {
     items,
-    buyerName: parsed.buyerName || pre.buyerName || '',
-    phone: parsed.phone || pre.phone || '',
+    visibleItems: 0,
+    buyerName: '',
+    phone: '',
     email: parsed.email || pre.email || '',
-    shippingAddress: parsed.shippingAddress || pre.shippingAddress || '',
-    city: parsed.city || pre.city || 'TP. Hồ Chí Minh',
-    promoCode: pre.bestPromoCode || '',
+    shippingAddress: '',
+    city: matchedCity,
+    promoCode: '',
     bestDiscount: Number(pre.bestDiscount || 0),
-    paymentMethod: auth.loggedIn ? (parsed.paymentMethod || 'COD') : 'COD',
+    paymentMethod: initPay,
     shippingFee: sub >= (pre.freeShipFrom || 500000) ? 0 : 25000,
     submitting: false,
     err: '',
-    autoSubmit: !!parsed.autoSubmit
+    autoSubmit: !!parsed.autoSubmit,
+    animStage: 0,
+    summaryStage: 0,
+    footStage: 0,
+    selField: '',
+    activeField: '',
+    _skipped: false,
+    _target: {
+      buyerName: initName,
+      phone: initPhone,
+      shippingAddress: initAddr,
+      promoCode: initPromo,
+      city: matchedCity,
+      paymentMethod: initPay
+    }
   }
   await refreshDraftQuote(draft)
   return draft
 }
 
-async function submitAgentOrder(msg) {
-  const dr = msg.checkoutDraft
-  if (!dr || dr.submitting || !dr.items.length) return
-  dr.err = ''
-  dr.submitting = true
-  try {
-    const payload = {
-      buyerName: dr.buyerName,
-      phone: dr.phone,
-      email: dr.email,
-      shippingAddress: dr.shippingAddress,
-      city: dr.city,
-      promoCode: dr.promoCode || null,
-      paymentMethod: dr.paymentMethod || 'COD',
-      items: dr.items.map(it => ({ productId: it.productId, variantId: it.variantId || null, quantity: it.quantity }))
-    }
-    const { data } = await api.post(`/public/bot/${sid}/agent-order`, payload)
-    dr.items.forEach(it => cart.remove(`${it.productId}|${it.variantId || ''}`))
-    delete msg.checkoutDraft
-    toast(`AI Agent đã tạo đơn ${data.code} thành công!`)
-    push({
-      text: `Tuyệt vời! Mình đã tự động hoàn tất đơn hàng **${data.code}** cho bạn rồi nhé.`,
-      agentOrder: data,
+async function confirmOrderAssist(msg, choice) {
+  if (!msg.orderConfirm) return
+  msg.orderConfirm.decided = choice
+  if (choice === 'cart') {
+    const p = msg.orderConfirm.product
+    if (p) addProduct(p)
+    await pushAgentReply({
+      text: p ? `Đã thêm **${p.name}** vào giỏ hàng để bạn tự kiểm tra và đặt đơn khi sẵn sàng nhé.` : 'Giỏ hàng của bạn đã sẵn sàng, bạn có thể vào Giỏ hàng để tự thanh toán bất cứ lúc nào.',
+      actions: [{ label: 'Mở giỏ hàng', to: '/cart' }],
       aiPowered: true,
       modelUsed: 'ARES Shopping Agent'
     })
-  } catch (e) {
-    dr.err = errMsg(e)
-  } finally {
-    dr.submitting = false
-    scroll()
+    return
   }
+  if (choice === 'cancel') {
+    await pushAgentReply({
+      text: 'Okie nhé! Bạn cứ xem thêm thông tin, khi nào cần hỗ trợ chuẩn bị đơn cứ nhắn mình.',
+      aiPowered: true,
+      modelUsed: 'ARES Shopping Agent'
+    })
+    return
+  }
+  if (choice === 'assist') {
+    if (!msg.checkoutDraft) {
+      msg.checkoutDraft = await buildCheckoutDraft(msg.orderConfirm.product ? { product: msg.orderConfirm.product, quantity: 1 } : {})
+    }
+    if (msg.checkoutDraft) {
+      await animateCheckoutDraft(msg.checkoutDraft)
+      scroll()
+    }
+  }
+}
+
+function proceedToUserCheckout(dr) {
+  if (!dr) return
+  skipDraftAnim(dr)
+  ;(dr.items || []).forEach(it => {
+    const k = `${it.productId}|${it.variantId || ''}`
+    if (!cart.items.some(ci => ci.key === k)) {
+      cart.add({
+        productId: it.productId,
+        variantId: it.variantId || null,
+        variantName: it.variantName || '',
+        name: it.name,
+        image: it.image,
+        unitPrice: it.unitPrice,
+        quantity: it.quantity || 1,
+        stock: it.stock || 99
+      })
+    }
+  })
+  open.value = false
+  router.push('/checkout')
+  toast('Đã chuẩn bị sản phẩm sang trang Thanh toán. Mời bạn tự kiểm tra và bấm Đặt hàng!')
 }
 
 async function quickOrderProduct(p) {
   if (!p?.stock) return
-  addProduct(p)
-  const draft = await buildCheckoutDraft({ product: p, quantity: 1 })
-  push({
-    text: `Mình đã đưa **${p.name}** vào bảng đặt nhanh bên dưới và tự điền thông tin giúp bạn:`,
-    checkoutDraft: draft,
+  await pushAgentReply({
+    text: `Mình tìm thấy **${p.name}** (${vnd(p.price)}). Bạn có muốn mình **hỗ trợ điền sẵn thông tin giao hàng** không? *(AI không thể tự đặt/thanh toán — bước cuối bạn cần tự bấm nhé)*`,
+    orderConfirm: { product: p, decided: null },
     aiPowered: true,
     modelUsed: 'ARES Shopping Agent'
   })
@@ -423,7 +773,7 @@ async function ask(q) {
   let pendingDraft = null
   try {
     const { data } = await api.post(`/public/bot/${sid}`, { text: q, productId: currentProductId.value, page: route.path })
-    await wait(Math.max(0, Math.min(600, 220 + (data.text?.length || 0) * 2) - (Date.now() - t0)))
+    await wait(Math.max(0, Math.min(480, 180 + (data.text?.length || 0) * 1.5) - (Date.now() - t0)))
     let executed = []
     if (data.commands?.length) {
       executed = await executeCommands(data.commands, {
@@ -436,9 +786,14 @@ async function ask(q) {
     } else {
       setBotMood('happy', 1800)
     }
+    const confirmPrompt = pendingDraft && pendingDraft.items.length
+      ? { product: pendingDraft.items[0] ? { id: pendingDraft.items[0].productId, name: pendingDraft.items[0].name, price: pendingDraft.items[0].unitPrice, image: pendingDraft.items[0].image, stock: pendingDraft.items[0].stock } : null, decided: null }
+      : null
     const m = {
       logId: data.id,
-      text: data.text,
+      text: confirmPrompt
+        ? `${data.text || 'Mình đã chuẩn bị sẵn danh sách cho bạn.'}\nBạn có muốn mình **hỗ trợ điền sẵn thông tin** trước khi bạn tự bấm Thanh toán không?`
+        : data.text,
       products: data.products,
       coupons: data.coupons,
       order: data.order,
@@ -447,18 +802,18 @@ async function ask(q) {
       highlights: data.highlights,
       actions: data.actions,
       executed,
+      orderConfirm: confirmPrompt,
       checkoutDraft: pendingDraft && pendingDraft.items.length ? pendingDraft : null,
       aiPowered: !!data.aiPowered,
       modelUsed: data.modelUsed,
       feedback: null
     }
     if (data.askOrder && auth.loggedIn) { try { m.orders = (await api.get('/account/orders')).data.slice(0, 4) } catch {} }
-    push(m); quick.value = data.quick?.length ? data.quick : START
-    if (pendingDraft?.autoSubmit && pendingDraft.items.length) {
-      const lastMsg = bot.value[bot.value.length - 1]
-      await submitAgentOrder(lastMsg)
-    }
-  } catch (e) { setBotMood('idle'); push({ text: 'Có lỗi kết nối (' + errMsg(e) + '). Thử lại hoặc gọi hotline nhé.', handoff: true }) }
+    typing.value = false
+    await pushAgentReply(m)
+    const serverQuick = data.quick?.length ? data.quick : START
+    quick.value = serverQuick.filter(x => !String(x).includes('Theo dõi'))
+  } catch (e) { setBotMood('idle'); typing.value = false; await pushAgentReply({ text: 'Có lỗi kết nối (' + errMsg(e) + '). Thử lại hoặc gọi hotline nhé.', handoff: true }) }
   finally { typing.value = false; scroll() }
 }
 
@@ -494,11 +849,17 @@ function toggleVoice() {
 const LINKS = { 'Thẻ quà tặng': '/gift-cards', 'Bộ sưu tập': '/collections', 'Sắp ra mắt': '/upcoming', 'Thiết kế Kệ Ảo': '/shelf-studio' }
 async function chip(c) {
   if (c === 'Gặp nhân viên') { push({ me: true, text: c }); return handoff() }
-  if (c === '⚡ Đặt nhanh xe dưới 1tr') return ask('Đặt giúp mẫu xe hot dưới 1 triệu')
-  if (c === '🛒 Thanh toán giỏ hàng') {
-    if (!cart.checkoutItems.length) return ask('Gợi ý giúp mình 1 mẫu xe bán chạy để đặt ngay')
+  if (c === '⚡ Gợi ý xe hot dưới 1tr' || c === '⚡ Đặt nhanh xe dưới 1tr') return ask('Gợi ý giúp mình mẫu xe hot dưới 1 triệu')
+  if (c === '🛒 Giỏ hàng của tôi' || c === '🛒 Thanh toán giỏ hàng') {
+    if (!cart.checkoutItems.length) return ask('Gợi ý giúp mình 1 mẫu xe bán chạy')
     const draft = await buildCheckoutDraft({})
-    return push({ text: 'Mình đã tổng hợp giỏ hàng hiện tại của bạn để chốt đơn ngay trong chat:', checkoutDraft: draft, aiPowered: true, modelUsed: 'ARES Shopping Agent' })
+    return pushAgentReply({
+      text: `Bạn đang có **${cart.checkoutItems.length} mẫu xe** trong giỏ. Bạn có muốn mình hỗ trợ **điền sẵn thông tin** trước khi bạn tự sang trang Thanh toán bấm Đặt hàng không?`,
+      orderConfirm: { decided: null },
+      checkoutDraft: draft,
+      aiPowered: true,
+      modelUsed: 'ARES Shopping Agent'
+    })
   }
   if (LINKS[c]) { open.value = false; return router.push(LINKS[c]) }
   ask(c)
@@ -508,9 +869,9 @@ async function handoff() {
   busy.value = true
   try {
     const { data } = await api.post(`/public/bot/${sid}/handoff`, { name: name.value || auth.user?.fullName })
-    if (data.mode === 'ticket') push({ text: `Đã tạo phiếu hỗ trợ ${data.ticket} kèm nội dung trò chuyện. Nhân viên sẽ phản hồi trong giờ làm việc (8:00–22:00).`, ticket: data.ticket })
+    if (data.mode === 'ticket') await pushAgentReply({ text: `Đã tạo phiếu hỗ trợ ${data.ticket} kèm nội dung trò chuyện. Nhân viên sẽ phản hồi trong giờ làm việc (8:00–22:00).`, ticket: data.ticket })
     else { mode.value = 'human'; await poll(true) }
-  } catch (e) { push({ text: errMsg(e) }) } finally { busy.value = false; scroll() }
+  } catch (e) { await pushAgentReply({ text: errMsg(e) }) } finally { busy.value = false; scroll() }
 }
 function reset() { bot.value = [GREET]; quick.value = START; sid = newSid(); localStorage.setItem('chatSession', sid); msgs.value = []; save() }
 
@@ -544,7 +905,8 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.chat { position: fixed; right: 20px; bottom: 20px; z-index: 110; }
+.chat { position: fixed; right: 20px; bottom: 20px; z-index: 110; transition: bottom .2s ease; }
+:global(body:has(.buybar)) .chat { bottom: 88px; }
 .fab { width: 62px; height: 62px; border-radius: 50%; border: 2px solid rgba(255,255,255,.3); background: linear-gradient(135deg, var(--primary) 0%, #991b1b 100%); color: #fff; font-size: 1.3rem; cursor: pointer; box-shadow: 0 12px 30px rgba(110,28,36,.4); position: relative; display: grid; place-items: center; transition: transform .2s cubic-bezier(.22,1,.36,1), background .2s ease-out; }
 .fab:hover { transform: translateY(-2px) scale(1.04); }
 .fab:active { transform: scale(.9); } .fab.opened { background: #111; }
@@ -558,13 +920,22 @@ onUnmounted(() => {
 .av i { position: absolute; right: -2px; bottom: -2px; width: 10px; height: 10px; border-radius: 50%; background: #777; border: 2px solid #111; } .av i.on { background: #2ecc71; }
 .head > div { flex: 1; min-width: 0; } .head b { display: block; font-family: 'Oswald', sans-serif; letter-spacing: .03em; } .head small { color: #bbb; font-size: .72rem; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hb { background: none; border: 1px solid #555; color: #fff; padding: 4px 8px; font: 600 .74rem inherit; font-family: inherit; cursor: pointer; border-radius: 4px; }
+.hb-follow { border-color: rgba(251,191,36,.6); color: #fde68a; background: rgba(251,191,36,.12); }
+.hb-follow:hover { background: rgba(251,191,36,.24); color: #fff; }
 .x { background: none; border: none; color: #fff; font-size: 1.1rem; cursor: pointer; width: 32px; height: 32px; }
 .msgs { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 9px; overscroll-behavior: contain; }
 .msgs > span { display: contents; }
 .hint { text-align: center; margin-top: 30px; }
 .msg { max-width: 92%; padding: 9px 12px; font-size: .88rem; line-height: 1.5; display: flex; flex-direction: column; gap: 7px; border-radius: 10px; }
-.me { align-self: flex-end; background: var(--primary); color: #fff; } .them { align-self: flex-start; background: var(--bg-2); }
+.me { align-self: flex-end; background: var(--primary); color: #fff; } .them { align-self: flex-start; background: var(--bg-2); color: var(--text); }
 .msg-txt { white-space: normal; word-break: break-word; }
+.ai-select-sweep { position: relative; display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 6px; overflow: hidden; border: 1px dashed rgba(37,99,235,.55); background: rgba(37,99,235,.08); }
+.ai-sweep-hl { flex: 1; position: relative; font-size: .82rem; font-weight: 600; color: var(--text); background: linear-gradient(90deg, rgba(37,99,235,.42), rgba(37,99,235,.28)); background-size: 0% 100%; background-repeat: no-repeat; animation: cw-sweep .54s cubic-bezier(.22,1,.36,1) forwards; padding: 2px 5px; border-radius: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ai-mini-cursor { position: relative; animation: cw-cursor-sweep .54s cubic-bezier(.22,1,.36,1) forwards; flex-shrink: 0; }
+.ai-caret { display: inline-block; margin-left: 1px; font-weight: 700; color: var(--primary); animation: cw-caret .6s infinite; }
+@keyframes cw-sweep { from { background-size: 0% 100%; } to { background-size: 100% 100%; } }
+@keyframes cw-cursor-sweep { from { transform: translateX(-140px); opacity: .75; } to { transform: translateX(0); opacity: 1; } }
+@keyframes cw-caret { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
 .ai-badge { font-size: .68rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: .04em; }
 .agent-steps { display: flex; flex-direction: column; gap: 4px; background: color-mix(in srgb, var(--primary) 6%, var(--surface)); border-left: 3px solid var(--primary); padding: 6px 9px; border-radius: 6px; }
 .agent-step { display: flex; align-items: center; gap: 6px; font-size: .74rem; font-weight: 600; color: var(--text); }
@@ -581,20 +952,27 @@ onUnmounted(() => {
 .hltag { background: var(--primary); color: #fff; font-size: .64rem; font-weight: 800; padding: 2px 6px; border-radius: 4px; flex-shrink: 0; }
 .hlcard > div { flex: 1; min-width: 0; } .hlcard b { display: block; font-size: .78rem; } .hlcard small { color: var(--muted); font-size: .72rem; }
 .plist, .clist, .olist { display: flex; flex-direction: column; gap: 6px; }
-.pc-wrap { display: flex; align-items: center; gap: 6px; background: var(--surface); padding: 6px; border: 1px solid var(--border); border-radius: 8px; }
-.pc { flex: 1; min-width: 0; display: flex; gap: 8px; align-items: center; color: var(--text); text-decoration: none; }
-.pc img { width: 48px; height: 36px; object-fit: cover; flex-shrink: 0; border-radius: 4px; } .pc span { min-width: 0; display: flex; flex-direction: column; } .pc b { font-size: .78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pc small, .cp small, .ochip small, .ocard small { color: var(--muted); font-size: .7rem; }
-.pc-acts { display: flex; gap: 4px; flex-shrink: 0; }
+.pc-wrap { display: flex; flex-direction: column; align-items: stretch; gap: 6px; background: var(--surface); padding: 7px 8px; border: 1px solid var(--border); border-radius: 8px; }
+.pc { width: 100%; min-width: 0; display: flex; gap: 8px; align-items: center; color: var(--text); text-decoration: none; }
+.pc img { width: 48px; height: 36px; object-fit: cover; flex-shrink: 0; border-radius: 4px; } .pc span { flex: 1; min-width: 0; display: flex; flex-direction: column; } .pc b { font-size: .78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pc small, .cp small, .ochip small, .ocard small { color: var(--muted); font-size: .7rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
 .pc-acts button { border: 1px solid var(--border); background: var(--bg); color: var(--text); padding: 4px 6px; border-radius: 6px; font-size: .7rem; font-weight: 700; cursor: pointer; }
 .pc-acts button:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
 .pc-acts button.btn-buy-now { background: var(--primary); border-color: var(--primary); color: #fff; }
 .pc-acts button.btn-buy-now:hover:not(:disabled) { filter: brightness(1.08); color: #fff; }
+.pc-acts button.btn-follow-mini { border-color: color-mix(in srgb, var(--primary) 55%, var(--border)); background: var(--bronze-soft); color: var(--primary); }
 .pc-acts button:disabled { opacity: .45; cursor: not-allowed; }
 .agent-co-card, .agent-done-card { background: var(--surface); border: 1.5px solid var(--primary); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
 .co-head, .done-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: .8rem; }
-.co-badge { font-size: .66rem; font-weight: 700; padding: 2px 7px; border-radius: 99px; background: var(--bronze-soft); color: var(--primary); }
+.co-head b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.co-badge { font-size: .66rem; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: var(--bronze-soft); color: var(--primary); white-space: nowrap; flex-shrink: 0; }
 .co-items { display: flex; flex-direction: column; gap: 6px; }
-.co-item { display: flex; align-items: center; gap: 8px; background: var(--bg-2); padding: 5px 7px; border-radius: 6px; }
+.co-item { display: flex; align-items: center; gap: 8px; background: var(--bg-2); padding: 5px 7px; border-radius: 6px; transition: box-shadow .18s ease, border-color .18s ease; }
+.co-item.agent-focus-row { box-shadow: 0 0 0 2px var(--primary); }
+.co-seq-in { animation: co-seq-enter .24s cubic-bezier(.22,1,.36,1) both; }
+@keyframes co-seq-enter { from { opacity: 0; transform: translateY(6px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.co-inp.agent-sel { background: color-mix(in srgb, #2563eb 24%, var(--input, var(--surface))) !important; border-color: #2563eb !important; box-shadow: 0 0 0 2px rgba(37,99,235,.22); }
+.co-inp.agent-typing-inp { border-color: var(--primary) !important; box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 24%, transparent); }
 .co-item img { width: 38px; height: 28px; object-fit: cover; border-radius: 4px; }
 .co-item-info { flex: 1; min-width: 0; }
 .co-item-info b { display: block; font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -603,12 +981,25 @@ onUnmounted(() => {
 .co-qty button { width: 20px; height: 20px; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 4px; cursor: pointer; }
 .co-form { display: flex; flex-direction: column; gap: 5px; }
 .co-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
-.co-inp { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font: 500 .76rem inherit; }
+.co-inp { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--input, var(--bg)); color: var(--input-text, var(--text)); font: 500 .76rem inherit; }
+.co-inp option { background: var(--surface); color: var(--text); }
 .co-summary { border-top: 1px dashed var(--border); padding-top: 6px; font-size: .75rem; display: flex; flex-direction: column; gap: 3px; }
 .co-summary > div { display: flex; justify-content: space-between; }
 .co-total { font-size: .84rem; color: var(--primary); padding-top: 3px; border-top: 1px solid var(--border); }
-.co-err { background: #fdecea; color: #b3261e; font-size: .74rem; padding: 5px 8px; border-radius: 6px; }
+.co-err { background: color-mix(in srgb, #ef4444 14%, var(--surface)); color: #ef4444; border: 1px solid color-mix(in srgb, #ef4444 35%, transparent); font-size: .74rem; padding: 5px 8px; border-radius: 6px; }
+.co-foot { display: flex; flex-direction: column; gap: 6px; }
+.agent-confirm-card { background: var(--surface); border: 1.5px solid var(--primary); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 7px; }
+.cfm-title { font-size: .82rem; font-weight: 700; color: var(--text); }
+.cfm-note { margin: 0; font-size: .74rem; line-height: 1.45; color: var(--text-2); }
+.cfm-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.cfm-acts .co-submit { flex: 1 1 100%; }
+.cfm-acts .btn-outline { flex: 1 1 auto; font-size: .73rem; padding: 6px 8px; }
+.cfm-skip { background: none; border: 1px solid var(--border); color: var(--muted); border-radius: 6px; padding: 5px 9px; font: 600 .72rem inherit; cursor: pointer; }
+.cfm-skip:hover { color: var(--text); border-color: var(--text); }
 .co-submit { width: 100%; font-weight: 700; border-radius: 7px; }
+.co-watch-btn { width: 100%; padding: 7px 10px; border-radius: 7px; border: 1px solid var(--primary); background: var(--bronze-soft); color: var(--primary); font: 700 .74rem inherit; cursor: pointer; transition: background .16s ease, color .16s ease; }
+.co-watch-btn:hover:not(:disabled) { background: var(--primary); color: #fff; }
+.co-watch-btn:disabled { opacity: .5; cursor: not-allowed; }
 .agent-done-card ul { margin: 0; padding-left: 16px; font-size: .78rem; }
 .done-meta { display: flex; justify-content: space-between; font-size: .76rem; color: var(--text-2); }
 .done-qr { display: flex; align-items: center; gap: 8px; background: var(--bg-2); padding: 6px; border-radius: 6px; }

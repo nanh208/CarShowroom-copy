@@ -4,12 +4,12 @@
 
     <header class="journal-checkout-heading"><h1>Thanh toán</h1><ol><li class="done"><i>✓</i>Giỏ hàng</li><li class="current"><i>2</i>Thanh toán</li><li><i>3</i>Hoàn tất</li></ol></header>
 
-    <div v-if="cartValidationErrors.length" class="alert alert-error" style="margin-bottom:16px;border-left:4px solid #ef4444;background:#fef2f2;padding:12px 16px;border-radius:8px">
-      <div style="font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:6px;color:#b91c1c">
+    <div v-if="cartValidationErrors.length" class="alert alert-error" style="margin-bottom:16px;border-left:4px solid var(--danger, #ef4444);padding:12px 16px;border-radius:8px">
+      <div style="font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:6px">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
         <span>PHÁT HIỆN SẢN PHẨM TẠM ẨN HOẶC HẾT HÀNG TRONG GIỎ:</span>
       </div>
-      <ul style="margin:0;padding-left:20px;font-size:0.86rem;color:#dc2626">
+      <ul style="margin:0;padding-left:20px;font-size:0.86rem">
         <li v-for="(err, eidx) in cartValidationErrors" :key="eidx">{{ err.message }}</li>
       </ul>
       <div style="margin-top:8px">
@@ -266,6 +266,20 @@
 
           <PaymentChannelPicker v-if="f.paymentMethod === 'VNPAY'" v-model="vnpayChannel" :disabled="busy" />
 
+          <fieldset v-if="f.paymentMethod === 'MOMO'" class="gateway-methods" :disabled="busy">
+            <legend>Chọn kênh thanh toán trên MoMo Sandbox</legend>
+            <div class="gateway-options">
+              <label v-for="opt in momoChannels" :key="opt.value" :class="{ selected: momoChannel === opt.value }">
+                <input v-model="momoChannel" type="radio" name="momo-channel" :value="opt.value" />
+                <span><b>{{ opt.label }}</b><small>{{ opt.description }}</small></span>
+              </label>
+            </div>
+            <p>Bạn sẽ được chuyển thẳng sang trang thanh toán bảo mật của MoMo Sandbox để hoàn tất.</p>
+            <p v-if="payCfg?.momoSandbox" class="sandbox-hint">
+              <b>Thẻ test MoMo Sandbox (ATM nội địa):</b> Chọn ngân hàng trên trang MoMo Sandbox → nhập thông tin thẻ test / <code>NGUYEN VAN A</code> và OTP <code>123456</code> (hoặc <code>000000</code>). Sau khi xác nhận, MoMo tự quay về và chốt đơn <b>Đã thanh toán</b>.
+            </p>
+          </fieldset>
+
           <fieldset v-if="f.paymentMethod === 'ZALOPAY'" class="gateway-methods" :disabled="busy">
             <legend>Chọn kênh thanh toán trên ZaloPay Sandbox</legend>
             <div class="gateway-options">
@@ -275,6 +289,9 @@
               </label>
             </div>
             <p>Bạn sẽ được chuyển thẳng sang trang thanh toán bảo mật của ZaloPay Sandbox để hoàn tất.</p>
+            <p v-if="payCfg?.zaloPaySandbox" class="sandbox-hint">
+              <b>Thẻ test ZaloPay Sandbox:</b> Thẻ quốc tế <code>4111111111111111</code> · <code>NGUYEN VAN A</code> · <code>01/25</code> · CVV <code>123</code> (hoặc ATM <code>9704540000000062</code> · <code>10/18</code> · OTP <code>111111</code>).
+            </p>
           </fieldset>
 
           <fieldset v-if="f.paymentMethod === 'ONEPAY'" class="gateway-methods" :disabled="busy">
@@ -286,6 +303,9 @@
               </label>
             </div>
             <p>Bạn sẽ được chuyển thẳng sang trang thanh toán bảo mật của OnePAY Sandbox (mtf.onepay.vn) để nhập thẻ/OTP thử nghiệm.</p>
+            <p v-if="payCfg?.onePaySandbox" class="sandbox-hint">
+              <b>Thẻ test OnePAY Sandbox:</b> ATM <code>9704250000000001</code> · <code>NGUYEN VAN A</code> · <code>01/13</code> · OTP <code>123456</code> (hoặc Visa <code>4000000000000002</code> · <code>05/26</code> · CVV <code>123</code>).
+            </p>
           </fieldset>
 
           <label v-if="!guest" class="check remember"><input v-model="rememberPay" type="checkbox" /> Ghi nhớ <b>{{ PAY_METHOD[f.paymentMethod] }}</b> làm phương thức mặc định</label>
@@ -436,8 +456,14 @@ import { theme } from '../stores/theme'
 import JournalIcon from '../components/JournalIcon.vue'
 import PaymentChannelPicker from '../components/PaymentChannelPicker.vue'
 const vnpayChannel = ref('')
+const momoChannel = ref('payWithATM')
 const zaloPayChannel = ref('ALL')
 const onePayChannel = ref('')
+const momoChannels = [
+  { value: 'payWithATM', label: 'Thẻ ATM nội địa (Web)', description: 'Nhập thẻ test & OTP ngay trên web MoMo Sandbox (khuyên dùng)' },
+  { value: 'payWithCC', label: 'Thẻ quốc tế (Visa / Master)', description: 'Thanh toán thẻ quốc tế trên web MoMo Sandbox' },
+  { value: 'captureWallet', label: 'Quét QR Ví MoMo', description: 'Quét bằng ứng dụng MoMo Test trên điện thoại' }
+]
 const zaloPayChannels = [
   { value: 'ALL', label: 'Chọn trên ZaloPay', description: 'Hiển thị đủ QR, thẻ ATM, quốc tế, ví' },
   { value: 'VIETQR', label: 'QR ngân hàng', description: 'VietQR đa năng qua ZaloPay' },
@@ -557,6 +583,7 @@ const goPay = async () => {
       payload.bankCode = vnpayChannel.value
     } else if (method === 'MOMO') {
       endpoint = '/payment/momo/create-url'
+      payload.requestType = momoChannel.value
     }
     if (endpoint) {
       const { data } = await api.post(endpoint, payload)
@@ -1075,7 +1102,8 @@ onMounted(async () => {
 
 .pay.on { border-color: var(--bronze); background: var(--bronze-soft); } .pay.disabled { opacity: .5; cursor: not-allowed; } .pay input { display: none; }
 
-.pico { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 800; background: var(--bg-2); flex-shrink: 0; }
+.pico { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 800; background: var(--tile, var(--bg-2)); color: var(--text); border: 1px solid var(--border); flex-shrink: 0; }
+:global(html[data-mode="dark"]) .pico svg { color: var(--text); stroke: var(--text); }
 
 .pico.MOMO { background: #a50064; color: #fff; } .pico.VNPAY { background: #005baa; color: #fff; } .pico.ZALOPAY { background: #0068ff; color: #fff; } .pico.ONEPAY { background: #0f766e; color: #fff; } .pico.BANK_QR { background: #1d1d1f; color: #fff; }
 .gateway-methods { border: 0; padding: 0; margin: 16px 0 8px; min-width: 0; }
@@ -1095,7 +1123,9 @@ onMounted(async () => {
 
 .promo { gap: 8px; } .vchips { display: flex; gap: 6px; flex-wrap: wrap; }
 
-.vchip { border: 1px dashed var(--bronze); background: var(--bronze-soft); color: var(--bronze-3); border-radius: 6px; padding: 2px 8px; font: 600 .75rem inherit; font-family: inherit; cursor: pointer; }
+.vchip { border: 1px dashed var(--primary, var(--bronze)); background: var(--bronze-soft); color: var(--primary, var(--bronze)); border-radius: 6px; padding: 3px 9px; font: 700 .75rem inherit; font-family: inherit; cursor: pointer; transition: background .15s, color .15s; }
+.vchip:hover { background: var(--primary, var(--bronze)); color: #fff; }
+:global(html[data-mode="dark"]) .vchip { color: #fda4af; border-color: color-mix(in srgb, #fb7185 65%, transparent); background: color-mix(in srgb, #e11d48 16%, var(--surface)); }
 
 .pts { background: var(--bg-2); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; } .check { display: flex; gap: 6px; align-items: center; font-size: .88rem; }
 
@@ -1159,9 +1189,9 @@ onMounted(async () => {
 
 .carrier-name { font-size: .95rem; }
 
-.pill-fast { font-size: .7rem; padding: 1px 7px; border-radius: 4px; background: #fef08a; color: #854d0e; font-weight: 700; }
+.pill-fast { font-size: .7rem; padding: 1px 7px; border-radius: 4px; background: color-mix(in srgb, #eab308 18%, var(--surface, #fff)); color: var(--warning, #d97706); border: 1px solid color-mix(in srgb, #eab308 35%, transparent); font-weight: 700; }
 
-.pill-express { font-size: .7rem; padding: 1px 7px; border-radius: 4px; background: #fee2e2; color: #991b1b; font-weight: 700; }
+.pill-express { font-size: .7rem; padding: 1px 7px; border-radius: 4px; background: color-mix(in srgb, var(--danger, #dc2626) 16%, var(--surface, #fff)); color: var(--danger, #dc2626); border: 1px solid color-mix(in srgb, var(--danger, #dc2626) 35%, transparent); font-weight: 700; }
 
 .carrier-desc { font-size: .8rem; }
 
@@ -1193,9 +1223,9 @@ onMounted(async () => {
 
 .checkout-err-box {
 
-  background: #fef2f2;
+  background: color-mix(in srgb, var(--danger, #dc2626) 12%, var(--surface, #fff));
 
-  border: 1.5px solid #fecaca;
+  border: 1.5px solid color-mix(in srgb, var(--danger, #dc2626) 35%, var(--border, #fecaca));
 
   border-radius: 8px;
 
@@ -1215,7 +1245,7 @@ onMounted(async () => {
 
   gap: 8px;
 
-  color: #b91c1c;
+  color: var(--danger, #b91c1c);
 
   font-size: 0.88rem;
 
@@ -1229,7 +1259,7 @@ onMounted(async () => {
 
   margin: 4px 0 0 26px;
 
-  color: #dc2626;
+  color: var(--text, #dc2626);
 
   font-size: 0.92rem;
 
@@ -1239,13 +1269,13 @@ onMounted(async () => {
 
 }
 
-.hazmat-checkout-alert { display: flex; gap: 10px; background: #fff7ed; border: 1px solid #fdba74; border-radius: 8px; padding: 12px 14px; margin-bottom: 16px; color: #9a3412; font-size: .85rem; }
+.hazmat-checkout-alert { display: flex; gap: 10px; background: color-mix(in srgb, #f97316 14%, var(--surface, #fff)); border: 1px solid color-mix(in srgb, #f97316 40%, var(--border, #fdba74)); border-radius: 8px; padding: 12px 14px; margin-bottom: 16px; color: var(--text, #9a3412); font-size: .85rem; }
 
-.hazmat-checkout-alert b { display: block; font-size: .88rem; color: #c2410c; margin-bottom: 2px; }
+.hazmat-checkout-alert b { display: block; font-size: .88rem; color: var(--warning, #c2410c); margin-bottom: 2px; }
 
 .hazmat-checkout-alert p { margin: 0; line-height: 1.35; font-size: .82rem; }
 
-.hazmat-tag { display: inline-flex; align-items: center; gap: 3px; background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; padding: 1px 5px; border-radius: 3px; font-size: .7rem; font-weight: 700; margin-left: 6px; vertical-align: middle; }
+.hazmat-tag { display: inline-flex; align-items: center; gap: 3px; background: color-mix(in srgb, #f97316 14%, var(--surface, #fff)); color: var(--warning, #c2410c); border: 1px solid color-mix(in srgb, #f97316 38%, transparent); padding: 1px 5px; border-radius: 3px; font-size: .7rem; font-weight: 700; margin-left: 6px; vertical-align: middle; }
 
 
 .btn-promo {
@@ -1259,6 +1289,23 @@ onMounted(async () => {
 .btn-promo:hover {
   filter: brightness(1.1);
   color: #fff !important;
+}
+
+.sandbox-hint {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(240, 90, 26, 0.08);
+  border: 1px dashed rgba(240, 90, 26, 0.35);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--text);
+}
+.sandbox-hint code {
+  background: rgba(15, 23, 42, 0.08);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-weight: 700;
 }
 
 </style>

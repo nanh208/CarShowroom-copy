@@ -102,7 +102,7 @@ onUnmounted(() => { cancelAnimationFrame(raf); clearTimeout(slowT) })
 .steps { list-style: none; position: absolute; left: 0; right: 0; top: 52px; height: 30px; }
 .steps li { position: absolute; transform: translateX(-50%); font: 600 .78rem/1.2 'Oswald', 'Be Vietnam Pro', sans-serif; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); white-space: nowrap; }
 .steps li:first-child { transform: none; } .steps li:last-child { transform: translateX(-100%); }
-.steps li i { position: absolute; top: -26px; left: 50%; width: 12px; height: 12px; margin-left: -6px; background: #fff; border: 3px solid #555; border-radius: 50%; }
+.steps li i { position: absolute; top: -26px; left: 50%; width: 12px; height: 12px; margin-left: -6px; background: var(--surface, #fff); border: 3px solid var(--border, #555); border-radius: 50%; }
 .steps li:first-child i { left: 6px; } .steps li:last-child i { left: calc(100% - 6px); }
 .steps li.on { color: var(--text); } .steps li.on i { border-color: var(--accent); background: var(--accent); } .steps li.cur { color: var(--accent); }
 .car { position: absolute; top: 6px; width: 46px; height: 24px; filter: drop-shadow(0 3px 2px rgba(0,0,0,.35)); }
@@ -111,10 +111,10 @@ onUnmounted(() => { cancelAnimationFrame(raf); clearTimeout(slowT) })
 .ol-sub { margin-top: 10px; color: var(--muted); min-height: 96px; display: grid; place-items: center; }
 
 .ol-err { margin-top: 16px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
-.err-box-alert { width: 100%; background: #fef2f2; border: 1.5px solid #fecaca; border-radius: 8px; padding: 14px 16px; text-align: left; }
-.err-header { display: flex; align-items: center; gap: 8px; color: #b91c1c; font-size: 0.95rem; margin-bottom: 6px; }
-.err-desc span { font-size: 0.8rem; color: #64748b; }
-.err-text-bold { margin: 4px 0 0; color: #dc2626; font-weight: 600; font-size: 0.94rem; }
+.err-box-alert { width: 100%; background: color-mix(in srgb, var(--danger, #dc2626) 12%, var(--surface, #fff)); border: 1.5px solid color-mix(in srgb, var(--danger, #dc2626) 38%, var(--border, #fecaca)); border-radius: 8px; padding: 14px 16px; text-align: left; }
+.err-header { display: flex; align-items: center; gap: 8px; color: var(--danger, #b91c1c); font-size: 0.95rem; margin-bottom: 6px; }
+.err-desc span { font-size: 0.8rem; color: var(--muted, #64748b); }
+.err-text-bold { margin: 4px 0 0; color: var(--text, #dc2626); font-weight: 600; font-size: 0.94rem; }
 
 .win { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .flag { width: 84px; height: 56px; background: conic-gradient(#111 25%, #fff 0 50%, #111 0 75%, #fff 0) 0 0/14px 14px; border: 2px solid #111; transform: skewX(-12deg); animation: wave 1.2s ease-in-out 2; }

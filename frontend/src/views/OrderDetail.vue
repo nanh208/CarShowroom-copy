@@ -143,12 +143,23 @@
           <div><h3>Chưa hoàn tất thanh toán {{ PAY_METHOD[o.paymentMethod] || o.paymentMethod }}</h3>
             <p class="small muted">Số tiền cần thanh toán: <b class="price">{{ vnd(o.total - o.paidAmount) }}</b>. Thanh toán được thực hiện trực tiếp trên trang bảo mật của cổng {{ o.paymentMethod }}.</p>
             <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">
-              <button type="button" class="btn btn-sm" :disabled="paying" @click="redirectToGateway">
+              <button type="button" class="btn btn-sm" :disabled="paying || switchingPay" @click="redirectToGateway">
                 {{ paying ? 'Đang chuyển tới cổng…' : `Thanh toán qua cổng ${o.paymentMethod} ↗` }}
               </button>
               <button v-if="canVerifyGateway" type="button" class="btn btn-sm btn-outline" :disabled="verifying" @click="verifyGateway(true)">
                 {{ verifying ? 'Đang kiểm tra…' : 'Kiểm tra trạng thái từ cổng' }}
               </button>
+            </div>
+            <div v-if="gatewayErr" class="alert alert-error" style="margin-top:10px">{{ gatewayErr }}</div>
+            <div v-if="canSwitchPaymentMethod && switchableMethods.length" class="gw-switch">
+              <span class="small muted">Gặp lỗi cổng hoặc muốn đổi cách thanh toán? Chuyển sang:</span>
+              <div class="gw-switch-btns">
+                <button v-for="m in switchableMethods" :key="m.code" type="button"
+                  class="btn btn-sm btn-outline" :disabled="switchingPay || paying"
+                  @click="switchPaymentMethod(m.code)">
+                  {{ m.label }}
+                </button>
+              </div>
             </div>
           </div>
 
@@ -232,11 +243,11 @@
 
             <p v-if="o.carrierName || o.shippingMethod" class="small"><b>Đơn vị vận chuyển:</b> {{ o.carrierName || o.shippingMethod }}</p>
 
-            <div v-if="o.hasHazardous || o.hazardousFee" class="hazmat-alert-box" style="background:#fff7ed;border:1px solid #fdba74;border-radius:6px;padding:8px 10px;margin:8px 0;font-size:.8rem;color:#9a3412;display:flex;gap:6px;align-items:flex-start">
+            <div v-if="o.hasHazardous || o.hazardousFee" class="hazmat-alert-box" style="background:color-mix(in srgb, #f97316 14%, var(--surface, #fff));border:1px solid color-mix(in srgb, #f97316 42%, var(--border));border-radius:6px;padding:8px 10px;margin:8px 0;font-size:.8rem;color:var(--text);display:flex;gap:6px;align-items:flex-start">
 
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#ea580c" stroke-width="2.2" style="flex-shrink:0;margin-top:2px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
 
-              <span><b>Lưu ý an toàn:</b> Kiện hàng chứa sản phẩm pin LiPo / dễ cháy nổ. Đã đóng gói túi cách nhiệt chống cháy và kiểm định an toàn vận chuyển đường bộ.</span>
+              <span><b style="color:var(--warning, #ea580c)">Lưu ý an toàn:</b> Kiện hàng chứa sản phẩm pin LiPo / dễ cháy nổ. Đã đóng gói túi cách nhiệt chống cháy và kiểm định an toàn vận chuyển đường bộ.</span>
 
             </div>
 
@@ -260,13 +271,24 @@
 
             <div v-if="o.paymentStatus !== 'PAID' && o.status !== 'CANCELLED' && isGatewayMethod" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
 
-              <button type="button" class="btn btn-sm btn-block" :disabled="paying" style="background:#f05a1a;color:#fff;display:flex;align-items:center;justify-content:center;gap:6px" @click="redirectToGateway">
+              <button type="button" class="btn btn-sm btn-block" :disabled="paying || switchingPay" style="background:#f05a1a;color:#fff;display:flex;align-items:center;justify-content:center;gap:6px" @click="redirectToGateway">
                 <span>{{ paying ? 'Đang chuyển tới cổng…' : `Thanh toán qua cổng ${o.paymentMethod} (${vnd(o.total - o.paidAmount)}) ↗` }}</span>
               </button>
               <button v-if="canVerifyGateway" type="button" class="btn btn-sm btn-outline btn-block" :disabled="verifying" @click="verifyGateway(true)">
                 {{ verifying ? 'Đang kiểm tra…' : 'Kiểm tra trạng thái thanh toán từ cổng' }}
               </button>
 
+            </div>
+
+            <div v-if="canSwitchPaymentMethod && switchableMethods.length" class="gw-switch">
+              <span class="small muted">Đổi phương thức thanh toán:</span>
+              <div class="gw-switch-btns">
+                <button v-for="m in switchableMethods" :key="m.code" type="button"
+                  class="btn btn-sm btn-outline" :disabled="switchingPay || paying"
+                  @click="switchPaymentMethod(m.code)">
+                  {{ m.label }}
+                </button>
+              </div>
             </div>
 
             <div class="row" style="margin-top:12px; flex-wrap:wrap">
@@ -418,7 +440,25 @@ const canVerifyGateway = computed(() => {
          (o.value?.paymentMethod === 'MOMO' && ref.startsWith('MOMO-PENDING:'))
 })
 
-const paying = ref(false), verifying = ref(false)
+const paying = ref(false), verifying = ref(false), switchingPay = ref(false), gatewayErr = ref(''), payCfg = ref({})
+
+const canSwitchPaymentMethod = computed(() =>
+  Boolean(o.value && o.value.paymentStatus !== 'PAID' && Number(o.value.paidAmount || 0) === 0
+    && ['PENDING', 'CONFIRMED'].includes(o.value.status) && o.value.paymentMethod !== 'INSTALLMENT')
+)
+
+const switchableMethods = computed(() => {
+  const c = payCfg.value || {}
+  const list = [
+    { code: 'ZALOPAY', label: 'ZaloPay', ok: Boolean(c.zalopay) },
+    { code: 'VNPAY', label: 'VNPay', ok: Boolean(c.vnpay) },
+    { code: 'ONEPAY', label: 'OnePAY', ok: Boolean(c.onepay) },
+    { code: 'BANK_QR', label: 'VietQR', ok: Boolean(c.bankQr) },
+    { code: 'MOMO', label: 'Ví MoMo', ok: Boolean(c.momo) },
+    { code: 'COD', label: 'COD (Nhận hàng)', ok: true }
+  ]
+  return list.filter(m => m.ok && m.code !== o.value?.paymentMethod)
+})
 
 const payBanner = computed(() => {
   const ps = route.query.pay_status
@@ -446,6 +486,7 @@ async function redirectToGateway() {
   if (!o.value || paying.value) return
   paying.value = true
   err.value = ''
+  gatewayErr.value = ''
   const endpoints = {
     ZALOPAY: '/payment/zalopay/create-url',
     ONEPAY: '/payment/onepay/create-url',
@@ -455,13 +496,34 @@ async function redirectToGateway() {
   const ep = endpoints[o.value.paymentMethod]
   if (!ep) { paying.value = false; return }
   try {
-    const { data } = await api.post(ep, { orderCode: o.value.code, returnOrigin: window.location.origin })
+    const payload = { orderCode: o.value.code, returnOrigin: window.location.origin }
+    if (o.value.paymentMethod === 'MOMO') payload.requestType = 'payWithATM'
+    const { data } = await api.post(ep, payload)
     const url = data.paymentUrl || data.payUrl
     if (!url) throw new Error('Cổng thanh toán chưa trả về đường dẫn')
     window.location.href = url
   } catch (e) {
-    toast(errMsg(e), 'error')
+    const msg = errMsg(e)
+    gatewayErr.value = msg
+    toast(msg, 'error')
     paying.value = false
+  }
+}
+
+async function switchPaymentMethod(method) {
+  if (!o.value || switchingPay.value || !canSwitchPaymentMethod.value) return
+  switchingPay.value = true
+  gatewayErr.value = ''
+  try {
+    await api.post(`/orders/${o.value.code}/payment-method`, { paymentMethod: method })
+    await load()
+    toast(`Đã chuyển sang phương thức ${PAY_METHOD[method] || method}`)
+  } catch (e) {
+    const msg = errMsg(e)
+    gatewayErr.value = msg
+    toast(msg, 'error')
+  } finally {
+    switchingPay.value = false
   }
 }
 
@@ -493,8 +555,9 @@ const retDone = async () => { retOpen.value = false; toast('Đã gửi yêu cầ
 async function sendReturn() { err.value = ''; try { await api.post(`/orders/${o.value.code}/returns`, ret); retOpen.value = false; toast('Đã gửi yêu cầu'); await load() } catch (e) { err.value = errMsg(e) } }
 
 onMounted(async () => {
+  api.get('/payment/config').then(r => { payCfg.value = r.data || {} }).catch(() => {})
   await load()
-  if (o.value && o.value.paymentStatus !== 'PAID' && route.query.pay_status === 'pending' && canVerifyGateway.value) {
+  if (o.value && o.value.paymentStatus !== 'PAID' && !['failed', 'invalid'].includes(String(route.query.pay_status || '')) && canVerifyGateway.value) {
     await verifyGateway(false)
   }
 })
@@ -528,6 +591,9 @@ onMounted(async () => {
 .paybox { display: flex; gap: 20px; align-items: center; margin-bottom: 18px; border: 2px solid var(--bronze); } .qr { width: 170px; border-radius: 8px; background: #fff; }
 
 .paybox p { margin: 4px 0; }
+
+.gw-switch { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); display: flex; flex-direction: column; gap: 6px; }
+.gw-switch-btns { display: flex; gap: 6px; flex-wrap: wrap; }
 
 .item { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); } .item img { width: 60px; height: 44px; object-fit: cover; border-radius: 6px; }
 
@@ -599,7 +665,7 @@ onMounted(async () => {
   pointer-events: none;
 }
 .runner-icon-wrap {
-  background: #fff;
+  background: var(--surface, #fff);
   border: 1.5px solid var(--accent);
   border-radius: 50%;
   width: 32px;
@@ -626,8 +692,8 @@ onMounted(async () => {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: #e4e4e7;
-  border: 2px solid #fff;
+  background: var(--tile, #e4e4e7);
+  border: 2px solid var(--surface, #fff);
   display: grid;
   place-items: center;
   box-shadow: 0 2px 6px rgba(0,0,0,0.18);

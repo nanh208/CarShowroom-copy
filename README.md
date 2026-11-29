@@ -1,185 +1,183 @@
-# ARES Toys — Cửa hàng xe đồ chơi
+# ARES Toys — Cửa hàng Xe Mô Hình & RC Đa Kênh
 
-Website bán **xe đồ chơi**: xe mô hình die-cast, xe RC, xe trưng bày, bộ kit và phụ kiện RC (pin, tay khiển, bánh xe), kèm **đấu giá hàng hiếm**.
-Có trang cho khách hàng và trang quản trị ADMIN/STAFF. Giao diện màu đồng sáng (light bronze), hiệu ứng chuyển động theo chủ đề xe.
+Website thương mại điện tử và điều hành bán lẻ **xe đồ chơi**: xe mô hình die-cast, xe RC, xe trưng bày, bộ kit và phụ kiện RC (pin, tay khiển, bánh xe), kèm **đấu giá hàng hiếm**, **thanh toán qua cổng Sandbox / VietQR đối soát thật**, **đăng nhập Google / Facebook**, **thông báo Email HTML qua Gmail SMTP**, và **Bot Đa Kênh (Zalo cá nhân QR · Telegram · Discord)**.
 
-| Thư mục | Công nghệ |
-|---|---|
-| `backend/` | Java 21, Spring Boot 3.3, Spring Security + JWT, Spring Data JPA, H2 (mặc định) / MySQL |
-| `frontend/` | Vue 3, Vite, Vue Router, Pinia, axios |
+> **Repository:** https://github.com/nanh208/CarShowroom-copy (nhánh chính `manh` · nhánh phát triển `feature/model-car-shop`)
 
-## Chạy nhanh
+---
 
-Yêu cầu: JDK 21, Maven 3.9+, Node 18+.
+## 1. Cấu trúc dự án
 
+| Thư mục / Tệp | Công nghệ | Vai trò |
+|---|---|---|
+| `backend/` | Java 21, Spring Boot 3.3, Spring Security + JWT, Spring Data JPA, SQL Server / H2 / MySQL | REST API, cổng thanh toán & đối soát, OAuth2, Gmail SMTP, cache catalog, Bot Hub (`BotCommandRouter` + `OmnichannelDispatcher`) |
+| `frontend/` | Vue 3, Vite, Vue Router, Pinia, Axios | Giao diện cửa hàng (v1/v2 + chủ đề lễ hội) & khu quản trị `/admin` (`ADMIN` / `STAFF`) |
+| `zalo-qr-bridge/` | Node 18+, `zca-js` | Cầu nối đăng nhập Zalo cá nhân bằng mã QR (`127.0.0.1:8787`) cho Bot Hub |
+| `database/` | SQL Server (`05_schema_mssql.sql`, `06_seed_mssql.sql`) | Schema & dữ liệu seed cho Microsoft SQL Server |
+| `scripts/` | PowerShell | `Start-PaymentSandbox.ps1`, `Backup-Mssql.ps1`, `Restart-Mssql.ps1` |
+| `RUN_ALL.bat`, `RUN_BACKEND.bat`, `RUN_FRONTEND.bat` | Windows Batch | Khởi động nhanh backend (`8080`) và frontend (`5173`) |
+| `docs/` | Markdown | Hướng dẫn chi tiết Payment Sandbox, OAuth/Gmail và Bot Đa Kênh |
+
+---
+
+## 2. Chuẩn bị file cấu hình & Khởi chạy hệ thống
+
+Yêu cầu: **JDK 21**, **Maven 3.9+**, **Node 18+**.
+
+### Bước 1: Tạo các tệp `.env.*` (không commit lên Git)
+Trong thư mục gốc repo, sao chép từ các file `.example`:
+- **Database SQL Server**: chép `.env.mssql.example` → `.env.mssql`, điền `MSSQL_URL`, `MSSQL_USERNAME`, `MSSQL_PASSWORD`.
+- **Google, Facebook, Gmail SMTP & Bot**: chép `.env.integrations.example` → `.env.integrations`.
+- **Cổng thanh toán Sandbox**: chép `.env.payment.sandbox.example` → `.env.payment.sandbox`.
+
+### Bước 2: Chạy các dịch vụ
+
+#### Cách A — Chạy nhanh trên Windows
+- Chạy `RUN_ALL.bat` (mở đồng thời backend `http://localhost:8080` và frontend `http://localhost:5173`), **hoặc** chạy cùng kiểm tra thanh toán bằng `powershell -File scripts/Start-PaymentSandbox.ps1`.
+- Nếu dùng **Bot Zalo bằng tài khoản Zalo cá nhân QR**, mở thêm terminal chạy cầu nối QR:
+```bash
+cd zalo-qr-bridge
+npm install
+npm start
+```
+
+#### Cách B — Chạy thủ công từng phần
 ```bash
 # 1. Backend (http://localhost:8080)
 cd backend
 mvn spring-boot:run
 
-# 2. Frontend (http://localhost:5173) – Vite proxy /api và /uploads -> 8080
+# 2. Frontend (http://localhost:5173 — Vite proxy /api và /uploads -> 8080)
 cd frontend
 npm install
 npm run dev
+
+# 3. Zalo QR Bridge (127.0.0.1:8787 — tuỳ chọn cho Bot Zalo QR)
+cd zalo-qr-bridge
+npm install
+npm start
 ```
 
-> **Nâng cấp từ bản showroom ô tô: BẮT BUỘC xoá `backend/data/`** (Windows: `backend\data`) trước khi chạy, để seed lại dữ liệu đồ chơi.
+> **Chạy bằng MySQL (tuỳ chọn):**
+> ```bash
+> cd backend
+> DB_URL="jdbc:mysql://localhost:3306/modelshop?createDatabaseIfNotExist=true" DB_USER=root DB_PASS=secret \
+>   mvn spring-boot:run -Dspring-boot.run.profiles=mysql
+> ```
+> **Chạy qua Docker:** dùng `docker-compose.yml` ở thư mục gốc.
 
-Dữ liệu mẫu (tạo tự động khi DB trống):
-- 8 danh mục: Xe Model, Xe RC, Xe Trưng Bày, Bộ kit; Pin, Khiển RC, Bánh xe RC, Linh kiện.
-- 17 thương hiệu, 42 sản phẩm (11 có biến thể), flash sale, banner, 5 phiên đấu giá, đánh giá, hỏi đáp và đơn hàng mẫu.
-- Ảnh sản phẩm lấy từ Wikimedia Commons theo giấy phép tự do. Nguồn ghi ở `frontend/public/images/toys/CREDITS.md`.
+---
 
-### Tài khoản mặc định
+## 3. Tài khoản đăng nhập & Dữ liệu thử sẵn có
 
-| Vai trò | Email | Mật khẩu |
-|---|---|---|
-| Admin | `admin@ares.vn` | `admin123` |
-| Nhân viên (STAFF) | `staff@ares.vn` | `staff123` |
-| Khách hàng (có điểm và đơn mẫu) | `khach@ares.vn` | `123456` |
-| Khách hàng 2 | `tran.binh@ares.vn` | `123456` |
+### Tài khoản mặc định (tạo tự động khi DB trống trong `DataSeeder`)
 
-Voucher mẫu:
-- `CHAOBAN`: giảm 10%, tối đa 100k.
-- `GIAM50K`: giảm 50k cho đơn từ 500k.
-- `FREESHIP`: miễn phí vận chuyển.
-- `RCFAN`: ưu đãi cho xe RC.
+| Vai trò | Email | Mật khẩu | Ghi chú sử dụng |
+|---|---|---|---|
+| **Quản trị viên (`ADMIN`)** | `admin@ares.vn` | `admin123` | Vào toàn bộ `/admin`, cấu hình Bot Hub (`/admin/bots`), test Gmail (`/admin/emails`), xuất báo cáo CSV, phân quyền nhân viên |
+| **Nhân viên (`STAFF`)** | `staff@ares.vn` | `staff123` | Vào POS (`/admin/pos`), xử lý đơn hàng/kho/CSKH theo ma trận phân quyền |
+| **Khách hàng 1 (`USER`)** | `khach@ares.vn` | `123456` | Tài khoản khách có sẵn điểm thưởng & đơn hàng mẫu để test mua hàng / đổi trả / đấu giá |
+| **Khách hàng 2 (`USER`)** | `tran.binh@ares.vn` | `123456` | Tài khoản khách phụ để test đặt giá đấu giá đối kháng |
 
-## Tính năng
+> **Lưu ý bảo mật đăng nhập:** Tài khoản `ADMIN`, `STAFF` và tài khoản đã bật **2FA (TOTP)** luôn đăng nhập bằng Email + Mật khẩu. Tài khoản khách (`USER`) có thể đăng nhập bằng Email hoặc **Google / Facebook OAuth2** tại `http://localhost:5173/login`.
 
-**Khách hàng**
-- **Tài khoản:** đăng ký, đăng nhập (email; Google/Facebook nếu cấu hình), hồ sơ, sổ địa chỉ.
-- **Tìm kiếm và duyệt sản phẩm:**
-  - Tìm kiếm có gợi ý.
-  - Lọc theo danh mục, hãng, giá, tỷ lệ, độ tuổi, đánh giá và còn hàng. Có sắp xếp và phân trang.
-  - Chi tiết sản phẩm: gallery ảnh, biến thể có giá và tồn kho riêng.
-- **Tương tác:**
-  - Đánh giá kèm ảnh (đánh dấu "đã mua") và hỏi đáp.
-  - Yêu thích, so sánh, đã xem gần đây.
-- **Giỏ hàng và ưu đãi:** lưu để mua sau, voucher, flash sale, miễn phí ship từ 500k, phí ship theo tỉnh/thành.
-- **Thanh toán:** COD, chuyển khoản VietQR, MoMo, VNPay, trả góp 3/6/12 tháng (đơn từ 3 triệu).
-- **Sau mua hàng:**
-  - Timeline trạng thái đơn.
-  - Huỷ đơn, yêu cầu đổi trả/hoàn tiền trong 7 ngày (kèm ảnh).
-  - Xem và in hoá đơn.
-  - Điểm thưởng và hạng thành viên, thông báo.
-- **Hỗ trợ:** live chat, phiếu hỗ trợ, FAQ, hotline, tra cứu bảo hành, đấu giá hàng hiếm.
+### Mã giảm giá (Voucher) mẫu & Chính sách đơn hàng
+- `CHAOBAN`: giảm 10%, tối đa `100.000đ`.
+- `GIAM50K`: giảm `50.000đ` cho đơn từ `500.000đ`.
+- `FREESHIP`: miễn phí vận chuyển (hệ thống cũng tự miễn phí ship cho đơn sau giảm giá từ `500.000đ`).
+- `RCFAN`: ưu đãi dành cho xe RC.
+- **Trả góp 0%**: áp dụng cho đơn từ `3.000.000đ` (kỳ hạn 3 / 6 / 12 tháng).
 
-**Quản trị** (`/admin`)
-- **Dashboard:** doanh thu, top sản phẩm, cảnh báo tồn kho thấp, việc cần xử lý.
-- **Hàng hoá:**
-  - Sản phẩm có biến thể và upload ảnh.
-  - Danh mục và thương hiệu.
-  - Kho: nhập/xuất, lịch sử xuất nhập.
-- **Đơn hàng:**
-  - Quy trình PENDING→CONFIRMED→SHIPPING→COMPLETED, huỷ đơn.
-  - Đánh dấu đã thu tiền, in hoá đơn, xử lý đổi trả/hoàn tiền.
-- **Khách hàng:** khoá tài khoản, cộng/trừ điểm, phân quyền USER/STAFF/ADMIN.
-- **Marketing:** voucher, flash sale, banner, đấu giá.
-- **Chăm sóc khách hàng:** duyệt đánh giá, hỏi đáp, phiếu hỗ trợ, live chat.
-- **Báo cáo CSV:** đơn hàng, sản phẩm, khách hàng, kho. Chỉ ADMIN được xuất; STAFF dùng được các mục còn lại.
+---
 
-**Phần giả lập (mock)**
-- Thanh toán là **thật**: đơn chỉ chuyển PAID khi webhook ngân hàng (SePay / payOS / Casso) hoặc IPN MoMo / VNPay có chữ ký hợp lệ báo tiền đã vào. Xem mục "Cấu hình thanh toán".
-- Đăng nhập Google/Facebook cần cấu hình key thật qua biến môi trường.
-- "Lưu để mua sau" chỉ lưu trên trình duyệt (localStorage).
-- Không gửi email hay SMS thật.
+## 4. Hướng dẫn cấu hình & chạy thử Thanh toán chi tiết
 
-### Dùng MySQL
+Mọi giao dịch trực tuyến chuyển hướng sang trang của cổng thanh toán bên thứ 3 và chỉ chuyển đơn sang **`PAID`** khi xác thực chữ ký / truy vấn giao dịch server-to-server thành công (xem thêm `docs/PAYMENT-SANDBOX-SETUP.md` và `docs/PAYMENT-SANDBOX.md`).
 
+### 4.1. ZaloPay Sandbox (Chạy ngay trên `localhost` không cần domain)
+- **Môi trường mặc định trong code** (`ZaloPaySandboxService.java`):
+  - Endpoint: `https://sb-openapi.zalopay.vn`
+  - Merchant thử nghiệm công bố của ZaloPay: `APP_ID=2554`, bật sẵn với `PAYMENT_ZALOPAY_SANDBOX_ENABLED=true`.
+  - Hỗ trợ đủ 5 kênh: `vietqr`, `domestic_card`, `international_card`, `zalopay_wallet`, `bnpl`.
+- **Cách test từ đầu đến cuối:**
+  1. Đăng nhập khách hàng (`khach@ares.vn` / `123456`), thêm sản phẩm vào giỏ → vào `/checkout`.
+  2. Chọn phương thức thanh toán **ZaloPay**, bấm đặt hàng → hệ thống gọi `/v2/create` và chuyển sang cổng `qcgateway.zalopay.vn` / `sbgateway.zalopay.vn`.
+  3. Hoàn tất bước thanh toán thử trên trang Sandbox của ZaloPay.
+  4. Khi quay về `/api/payment/zalopay/return` (hoặc bấm **Kiểm tra trạng thái từ cổng** trên trang đơn hàng `/orders/{code}` / vào `/account?tab=orders`), backend gọi trực tiếp ZaloPay `/v2/query` (`GatewayReconciliationService`) → xác nhận tiền vào (`PAID`) và chuyển đơn sang `CONFIRMED`, đồng thời bắn Email HTML + thông báo Bot.
+
+### 4.2. OnePAY Sandbox (Chạy ngay trên `localhost` không cần domain)
+- **Môi trường mặc định trong code** (`OnePaySandboxService.java`):
+  - Cổng thanh toán: `https://mtf.onepay.vn/paygate/vpcpay.op`
+  - Merchant thử nghiệm công bố của OnePAY: `MERCHANT=TESTONEPAY`, `ACCESS_CODE=6BEB2546`, bật sẵn với `PAYMENT_ONEPAY_SANDBOX_ENABLED=true`.
+  - Hỗ trợ 3 kênh: `DOMESTIC` (ATM nội địa), `INTERNATIONAL` (Visa/Mastercard/JCB/Amex), `QR`.
+- **Cách test:** Chọn **OnePAY** ở bước `/checkout` → nhập thẻ test thử nghiệm trên trang `mtf.onepay.vn` → OnePAY chuyển về `/api/payment/onepay/return` → backend kiểm tra chữ ký `vpc_SecureHash` (`HMAC-SHA256`) và hỗ trợ truy vấn đối chiếu lại qua `QueryDR` (`/api/payment/onepay/verify/{code}`).
+
+### 4.3. VNPAY Sandbox & MoMo Sandbox
+1. Điền khoá merchant thử nghiệm trong `.env.payment.sandbox`:
+   - **VNPAY**: `PAYMENT_VNPAY_ENABLED=true`, `VNPAY_PAY_URL=https://sandbox.vnpayment.vn/paymentv2/vpcpay.html`, `VNPAY_TMN_CODE=<mã TMN>`, `VNPAY_HASH_SECRET=<hash secret>`.
+   - **MoMo**: `PAYMENT_MOMO_ENABLED=true`, `MOMO_ENDPOINT=https://test-payment.momo.vn`, `MOMO_PARTNER_CODE`, `MOMO_ACCESS_KEY`, `MOMO_SECRET_KEY`.
+2. Đặt `PAYMENT_PUBLIC_BASE_URL=https://<domain-hoặc-ngrok-của-bạn>` để nhà cung cấp gọi được IPN về máy local:
+   - VNPAY IPN: `GET {PAYMENT_PUBLIC_BASE_URL}/api/payment/vnpay/ipn` · Return: `{PAYMENT_PUBLIC_BASE_URL}/api/payment/vnpay/return`
+   - MoMo IPN: `POST {PAYMENT_PUBLIC_BASE_URL}/api/payment/momo/ipn` · Return: `{PAYMENT_PUBLIC_BASE_URL}/api/payment/momo/return`
+3. Đơn chỉ chuyển `PAID` khi backend nhận được IPN có chữ ký hợp lệ và số tiền khớp đúng số còn phải trả.
+
+### 4.4. Chuyển khoản VietQR (SePay / payOS / Casso)
+1. Bật trong `.env.payment.sandbox`: `PAYMENT_BANK_QR_ENABLED=true`, cấu hình `BANK_BIN` (mặc định `970415` VietinBank), `BANK_NAME`, `BANK_ACCOUNT_NO`, `BANK_ACCOUNT_NAME`.
+2. Cấu hình nhà cung cấp webhook tương ứng:
+   - **SePay**: `PAYMENT_SEPAY_ENABLED=true`, `SEPAY_API_KEY=...` → trỏ webhook về `POST {base}/api/payment/webhook/sepay`.
+   - **payOS**: `PAYMENT_PAYOS_ENABLED=true`, `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` → `POST {base}/api/payment/webhook/payos`.
+   - **Casso**: `PAYMENT_CASSO_ENABLED=true`, `CASSO_CHECKSUM_KEY` (V2) / `CASSO_SECURE_TOKEN` (V1) → `POST {base}/api/payment/webhook/casso`.
+3. Khách chuyển khoản theo ảnh VietQR có kèm mã đơn (`TS…` / `AU…` 14 số hoặc `POS…` 12 số) trong nội dung → `PaymentConfirmationService` tự khớp đơn và khoá giao dịch idempotent qua bảng `payment_transactions`.
+
+### 4.5. Thanh toán COD & Trả góp 0%
+- **COD**: đặt đơn trạng thái `PENDING`, giao xong Admin bấm thu tiền (`POST /api/admin/orders/{id}/mark-paid` hoặc `/paid <mã đơn>` trên bot).
+- **Trả góp**: hỗ trợ đóng theo kỳ (`monthlyInstallment`), tự cộng dồn `paidAmount` đến khi đủ tổng đơn.
+
+---
+
+## 5. Hướng dẫn Google / Facebook OAuth2, Gmail SMTP & Bot Đa Kênh
+
+### 5.1. Đăng nhập Google & Facebook
+Điền vào `.env.integrations` (chi tiết trong `docs/SOCIAL-LOGIN-AND-EMAIL.md`):
+- **Google**: Callback URI `http://localhost:8080/api/auth/oauth/google/callback` → điền `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+- **Facebook**: Valid OAuth Redirect URI `http://localhost:8080/api/auth/oauth/facebook/callback` → điền `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET`, `FACEBOOK_GRAPH_VERSION=v27.0`.
+
+### 5.2. Gửi Email thông báo về Gmail (`MailService`)
+Điền vào `.env.integrations`:
+```dotenv
+ARES_SMTP_HOST=smtp.gmail.com
+ARES_SMTP_PORT=587
+ARES_SMTP_USERNAME=<địa-chỉ-gmail-của-shop>
+ARES_SMTP_PASSWORD=<mật-khẩu-ứng-dụng-16-ký-tự>
+ARES_SMTP_AUTH=true
+ARES_SMTP_STARTTLS=true
+ARES_MAIL_FROM=<địa-chỉ-gmail-của-shop>
+```
+- Tạo App Password 16 ký tự tại: `https://myaccount.google.com/apppasswords` (yêu cầu bật xác minh 2 bước).
+- Hệ thống tự gửi HTML `MimeMessage` bất đồng bộ khi: tạo đơn (`INVOICE`), xác nhận tiền vào (`PAYMENT_CONFIRMED`), cập nhật/huỷ đơn (`ORDER_STATUS`). Kiểm tra và test gửi mail trực tiếp tại **`http://localhost:5173/admin/emails`**.
+
+### 5.3. Bot Đa Kênh (Zalo cá nhân QR · Telegram · Discord)
+Quản lý toàn bộ tại **`http://localhost:5173/admin/bots`** (xem thêm `docs/OMNICHANNEL-BOT-HUB.md`):
+- **Zalo tài khoản cá nhân QR (`PERSONAL_QR`, mặc định)**: chạy `zalo-qr-bridge` (cổng `8787`), bấm **Tạo mã QR đăng nhập Zalo** trên `/admin/bots` và quét bằng app Zalo (nên dùng nick Zalo phụ của shop). Bot dùng chính tài khoản Zalo đó để trả lời khách & gửi thông báo.
+- **Telegram**: tạo bot từ `@BotFather`, dán Bot Token vào `/admin/bots`, nhắn `/id` để lấy `chatId`.
+- **Discord**: tạo Bot trên Discord Developer Portal (khuyên bật *Message Content Intent*), dán Token + Channel ID kênh quản trị vào `/admin/bots`.
+- **Liên kết `/link` theo tài khoản web**: Khách hàng & Admin vào `http://localhost:5173/account?tab=settings` bấm **Tạo mã liên kết `/link`**, sau đó nhắn `/link <MÃ>` cho bot bất kỳ.
+  - **Khách hàng**: `/tra <mã đơn>`, `/don`, `/voucher`, hỏi tự do / `/xe <tên xe>`, nhận tự động tiến độ đơn.
+  - **Admin / Nhân viên**: nhận thông báo đơn mới/thanh toán/tồn kho thấp và gõ `/doncho`, `/duyet <mã>`, `/giao <mã>`, `/hoanthanh <mã>`, `/paid <mã>`, `/huy <mã>`, `/stats` (hoặc bấm nút duyệt trực tiếp trên Telegram/Discord).
+
+---
+
+## 6. Kiểm thử & Tối ưu
+
+- **Cache hiệu năng (`PublicCatalogCacheService`)**: cache TTL danh mục, banner, bộ sưu tập, sản phẩm công khai và tự xoá cache khi Admin cập nhật hoặc khi phát sinh đơn hàng mới.
+- **Lệnh kiểm thử**:
 ```bash
+# Backend (JUnit 5 + Spring Boot Test trên H2)
 cd backend
-DB_URL="jdbc:mysql://localhost:3306/modelshop?createDatabaseIfNotExist=true" DB_USER=root DB_PASS=secret \
-  mvn spring-boot:run -Dspring-boot.run.profiles=mysql
+mvn test
+
+# Frontend (Vite production build + Vitest)
+cd frontend
+npm run build
+npm test
 ```
-
-### Biến môi trường
-
-| Biến | Mặc định | Ý nghĩa |
-|---|---|---|
-| `JWT_SECRET` | chuỗi dev | Khoá ký JWT (≥ 32 ký tự) — **đổi khi triển khai** |
-| `FRONTEND_URL` | `http://localhost:5173` | CORS + nơi chuyển hướng sau OAuth |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | trống | Đăng nhập Google |
-| `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET` | trống | Đăng nhập Facebook |
-| `OAUTH_REDIRECT_BASE` | `http://localhost:8080` | Gốc URL callback OAuth |
-| `VITE_API_URL` (frontend) | trống | Đặt khi API ở domain khác (VD `https://api.shop.vn`) |
-
-### Cấu hình đăng nhập Google / Facebook
-
-Nút Google/Facebook đã nối sẵn. Khi chưa cấu hình client id, API trả 501 và giao diện báo "chưa được cấu hình".
-1. **Google**: Google Cloud Console → APIs & Services → Credentials → OAuth client ID (Web). Authorized redirect URI:
-   `http://localhost:8080/api/auth/oauth/google/callback`
-2. **Facebook**: developers.facebook.com → tạo app → Facebook Login → Valid OAuth Redirect URIs:
-   `http://localhost:8080/api/auth/oauth/facebook/callback`
-3. Đặt `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET` rồi khởi động lại backend.
-
-Luồng: frontend gọi `GET /api/auth/oauth/{provider}/url` (kiểm tra cấu hình) → `GET /api/auth/oauth/{provider}/start` (backend sinh `state` + PKCE cho Google, đặt cookie HttpOnly) → Google/Facebook → callback ở backend kiểm `state`, đổi `code` phía server, lấy hồ sơ → tạo/liên kết tài khoản theo `googleId`/`facebookId` (chỉ liên kết theo email khi email đã xác minh) → chuyển về `FRONTEND_URL/oauth-callback?ticket=...` → frontend `POST /api/auth/oauth/exchange` lấy JWT (ticket dùng 1 lần, hết hạn sau 2 phút). Nếu Facebook không trả email, trang `/oauth-callback` yêu cầu người dùng nhập email rồi `POST /api/auth/oauth/complete` (không tạo email giả).
-Tuỳ chọn: `GOOGLE_REDIRECT_URI`, `FACEBOOK_REDIRECT_URI` (ghi đè redirect URI), `FACEBOOK_GRAPH_VERSION` (mặc định `v19.0`).
-
-### Cấu hình thanh toán
-
-| Biến | Ý nghĩa |
-|---|---|
-| `PAYMENT_PUBLIC_BASE_URL` | URL công khai của backend (HTTPS) – dùng làm IPN/return URL. Mặc định = `OAUTH_REDIRECT_BASE` |
-| `BANK_BIN` (mặc định `970415` = VietinBank), `BANK_NAME`, `BANK_ACCOUNT_NO`, `BANK_ACCOUNT_NAME` | Tài khoản nhận chuyển khoản, dùng chung cho ảnh VietQR và thông tin hiển thị |
-| `PAYMENT_SEPAY_ENABLED`, `SEPAY_API_KEY` | Webhook SePay → `POST {base}/api/payment/webhook/sepay` (kiểu xác thực "API Key") |
-| `PAYMENT_PAYOS_ENABLED`, `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` | payOS: link thanh toán + webhook `POST {base}/api/payment/webhook/payos` |
-| `PAYMENT_CASSO_ENABLED`, `CASSO_CHECKSUM_KEY` (Webhook V2) hoặc `CASSO_SECURE_TOKEN` (V1), `CASSO_MAX_AGE_SECONDS` | Webhook Casso → `POST {base}/api/payment/webhook/casso` |
-| `PAYMENT_MOMO_ENABLED`, `MOMO_ENDPOINT`, `MOMO_PARTNER_CODE`, `MOMO_ACCESS_KEY`, `MOMO_SECRET_KEY` | MoMo; IPN `POST {base}/api/payment/momo/ipn` (gửi kèm mỗi giao dịch) |
-| `PAYMENT_VNPAY_ENABLED`, `VNPAY_PAY_URL`, `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` | VNPay; đăng ký IPN `GET {base}/api/payment/vnpay/ipn` với VNPay |
-| `PAYMENT_DEV_SIMULATE_ENABLED` | Chỉ dev: `POST /api/payment/dev/simulate-transfer` (ADMIN). Mặc định `false` |
-
-Quy tắc đối soát chung (`PaymentConfirmationService`): tìm mã đơn (`TS…`/`AU…` 14 số, `POS…` 12 số) trong nội dung chuyển khoản, số tiền ≥ số còn phải trả (MoMo/VNPay: phải khớp đúng), bỏ qua tiền ra, mỗi giao dịch (provider + id) chỉ xử lý 1 lần (bảng `payment_transactions`, ràng buộc UNIQUE).
-
-## Chức năng
-
-**Khách hàng**
-1. Logo shop, header (menu, tìm kiếm nhanh, giỏ, hotline) & footer. Trang chủ: banner, ưu đãi, thương hiệu, xe mới/bán chạy, phiên đấu giá đang diễn ra.
-2. Tài khoản: đăng ký/đăng nhập email + Google/Facebook, quên mật khẩu; hồ sơ; **sổ địa chỉ nhà**; lịch sử giao dịch; lịch sử đặt lịch; lịch sử đấu giá.
-3. Danh mục xe: tìm kiếm, lọc theo hãng / dòng xe (Sedan, SUV, bán tải, thể thao, siêu xe, xe điện) / nhiên liệu / giá; hiển thị giá & **số lượng tồn kho**; chi tiết (ảnh, thông số); **cấu hình xe**: màu sơn, mâm, nội thất – cộng giá trực tiếp.
-4. Giỏ hàng (xe & phụ kiện), nhập thông tin người mua & địa chỉ nhận xe, mã ưu đãi. Thanh toán: **toàn bộ**, **đặt cọc 10%**, **trả góp** (trả trước 20%, 12–84 tháng, lãi phẳng 0,5%/tháng, đơn từ 300 triệu), hoặc khi nhận xe.
-5. Dịch vụ: **tư vấn** (live chat + hotline), **đăng ký lái thử**, **sửa chữa & bảo dưỡng** (đặt lịch mang xe tới xưởng).
-6. **Đấu giá xe hiếm**: danh sách phiên (đang / sắp / đã kết thúc), giá khởi điểm, bước giá, đồng hồ đếm ngược, lịch sử đặt giá cập nhật 3 giây/lần, đặt giá khi đăng nhập, chống "bắn tỉa" (đặt giá trong 2 phút cuối gia hạn thêm 2 phút). Hết giờ, hệ thống tự chốt (mỗi 20 giây) và tạo **đơn đặt cọc 10%** cho người thắng.
-
-**Admin** (`/admin`)
-- Tổng quan; sản phẩm & thương hiệu; đơn hàng (trạng thái); khách hàng; ưu đãi; lịch hẹn (lái thử / bảo dưỡng); live chat.
-- **Đấu giá**: tạo/sửa phiên (giá khởi điểm, bước giá, thời gian, ảnh, thông số), xem lượt đặt (tên thật), chốt ngay, huỷ phiên.
-
-
-### Tính năng thương mại điện tử (bổ sung)
-- **Yêu thích** (trái tim trên ảnh xe, trang `/wishlist`), **so sánh tối đa 3 xe** (thanh so sánh nổi, trang `/compare`, làm nổi bật thông số khác nhau), **đã xem gần đây**.
-- **Đánh giá & chấm sao**: điểm trung bình, phân bố sao, khách đăng nhập viết đánh giá (1 lần/sản phẩm); admin **kiểm duyệt** (ẩn/duyệt/xoá) tại `/admin/reviews`.
-- **Gợi ý tìm kiếm** khi gõ (tô sáng từ khoá, phím ↑/↓), sắp xếp + phân trang (Trước/Sau).
-- **Flash sale** có đồng hồ đếm ngược trên trang chủ; đếm ngược hạn từng mã ưu đãi.
-- **Theo dõi đơn hàng** dạng timeline có mốc thời gian từng trạng thái.
-- **Chuông thông báo**: đặt hàng, đổi trạng thái đơn, bị trả giá cao hơn, thắng đấu giá.
-- **Công cụ tính trả góp** (trả trước, kỳ hạn, lãi suất) và **nút chia sẻ** (Facebook, Zalo, X, sao chép link) trên trang chi tiết; "Có thể bạn quan tâm".
-- Đăng ký **nhận tin** (footer), trang **FAQ** `/faq`, breadcrumb, thông báo dạng toast.
-- Admin: **biểu đồ doanh thu** 7/14/30 ngày trên Tổng quan.
-
-API mới: `GET/POST /api/products/{id}/reviews`, `GET /api/products/ratings`, `GET /api/account/notifications`, `POST /api/account/notifications/read`, `POST /api/newsletter`, `GET /api/admin/reviews`, `PATCH/DELETE /api/admin/reviews/{id}`, `GET /api/admin/revenue?days=14`.
-
-## Phần giả lập (mock)
-- **Thanh toán**: không nối cổng thật. Form thẻ chỉ kiểm tra độ dài; backend ghi nhận số tiền đã trả và sinh mã giao dịch `MOCK-xxxx`. Có thể thay bằng VNPay/MoMo trong `OrderService`.
-- **Live chat**: polling HTTP (không WebSocket), có tin chào tự động.
-- **Ảnh xe**: ảnh thật từ Wikimedia Commons (giấy phép CC, xem `frontend/public/images/cars/CREDITS.md`). Bản xem trước cấu hình vẽ bằng SVG theo màu đã chọn.
-- **Giá xe** là giá tham khảo để demo.
-- Google/Facebook: cần client id/secret thật (xem trên).
-
-## API chính
-
-| Method | Endpoint | Quyền |
-|---|---|---|
-| POST | `/api/auth/register`, `/api/auth/login` | public |
-| GET | `/api/auth/me` | user |
-| GET | `/api/products?q&brandId&type&scale&minPrice&maxPrice&inStock&sort&page&size` | public |
-| GET | `/api/products/home`, `/api/products/{id}`, `/api/brands`, `/api/options`, `/api/promotions` | public |
-| POST | `/api/promotions/check` | public |
-| POST | `/api/orders`, `/api/orders/{code}/pay`, `/api/orders/{code}/cancel` | user |
-| GET/PUT | `/api/account/profile`, `/api/account/addresses`, `/api/account/orders`, `/api/account/bookings` | user |
-| POST | `/api/bookings` (type `TEST_DRIVE` / `MAINTENANCE`) | public (gắn user nếu đăng nhập) |
-| GET | `/api/auctions`, `/api/auctions/{id}` | public |
-| POST | `/api/auctions/{id}/bids` | user |
-| GET | `/api/account/bids` | user |
-| GET/POST | `/api/chat/{session}` | public |
-| * | `/api/admin/**` (stats, products, brands, orders, customers, promotions, bookings, chat) | admin |

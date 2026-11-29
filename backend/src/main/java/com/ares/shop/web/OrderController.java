@@ -4,6 +4,7 @@ import com.ares.shop.model.*;
 import com.ares.shop.repo.*;
 import com.ares.shop.service.NotifyService;
 import com.ares.shop.service.OrderService;
+import com.ares.shop.service.payment.GatewayReconciliationService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
@@ -12,10 +13,16 @@ import java.util.*;
 public class OrderController {
     private final OrderService service; private final OrderRepo orders; private final ReturnRepo returns; private final NotifyService notify;
     private final com.ares.shop.service.payment.PaymentProps paymentProps;
+    private final GatewayReconciliationService reconciler;
+    @org.springframework.beans.factory.annotation.Autowired(required = false) private org.springframework.context.ApplicationEventPublisher events;
+    @org.springframework.beans.factory.annotation.Autowired(required = false) private com.ares.shop.service.payment.ZaloPaySandboxService zaloPaySandbox;
+    @org.springframework.beans.factory.annotation.Autowired(required = false) private com.ares.shop.service.payment.OnePaySandboxService onePaySandbox;
 
     public OrderController(OrderService service, OrderRepo orders, ReturnRepo returns, NotifyService notify,
-                           com.ares.shop.service.payment.PaymentProps paymentProps) {
+                           com.ares.shop.service.payment.PaymentProps paymentProps,
+                           GatewayReconciliationService reconciler) {
         this.service = service; this.orders = orders; this.returns = returns; this.notify = notify; this.paymentProps = paymentProps;
+        this.reconciler = reconciler;
     }
 
     @PostMapping
@@ -23,7 +30,7 @@ public class OrderController {
 
     @GetMapping("/{code}")
     public Map<String, Object> get(@PathVariable String code) {
-        CustomerOrder o = own(code);
+        CustomerOrder o = reconciler.reconcileIfPending(own(code));
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("order", o); m.put("returns", returns.findByOrderCode(o.code));
         m.put("bank", paymentProps.bankInfo(o.code, com.ares.shop.service.payment.PaymentConfirmationService.amountDue(o)));
@@ -44,7 +51,57 @@ public class OrderController {
 
     @PostMapping("/{code}/cancel")
     public CustomerOrder cancel(@PathVariable String code, @RequestBody(required = false) Map<String, String> body) {
-        return service.cancel(own(code), body == null ? null : body.get("reason"));
+        CustomerOrder o = own(code);
+        String from = o.status == null ? "PENDING" : o.status.name();
+        CustomerOrder cancelled = service.cancel(o, body == null ? null : body.get("reason"));
+        if (events != null) events.publishEvent(new com.ares.shop.service.OrderEvents.OrderStatusChanged(cancelled, from, "CANCELLED"));
+        return cancelled;
+    }
+
+    /** Cho phép chủ đơn đổi phương thức thanh toán khi đơn chưa phát sinh giao dịch trả tiền. */
+    @PostMapping("/{code}/payment-method")
+    public CustomerOrder switchPaymentMethod(@PathVariable String code, @RequestBody(required = false) Map<String, String> body) {
+        CustomerOrder o = own(code);
+        if (o.paymentStatus == Enums.PaymentStatus.PAID || o.paidAmount > 0) {
+            throw ApiException.bad("Đơn hàng đã phát sinh thanh toán, không thể đổi phương thức");
+        }
+        if (o.status != Enums.OrderStatus.PENDING && o.status != Enums.OrderStatus.CONFIRMED) {
+            throw ApiException.bad("Chỉ đổi được phương thức thanh toán khi đơn đang chờ xác nhận hoặc đã xác nhận");
+        }
+        if (o.paymentMethod == Enums.PaymentMethod.INSTALLMENT) {
+            throw ApiException.bad("Đơn trả góp không hỗ trợ đổi trực tiếp phương thức thanh toán");
+        }
+        String raw = body == null ? null : body.get("paymentMethod");
+        if (raw == null || raw.isBlank()) throw ApiException.bad("Vui lòng chọn phương thức thanh toán");
+        final Enums.PaymentMethod next;
+        try {
+            next = Enums.PaymentMethod.valueOf(raw.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            throw ApiException.bad("Phương thức thanh toán không hợp lệ");
+        }
+        if (next == Enums.PaymentMethod.INSTALLMENT) {
+            throw ApiException.bad("Không thể chuyển sang trả góp từ đơn hàng đã tạo");
+        }
+        if (next == Enums.PaymentMethod.BANK_QR && !paymentProps.bankConfigured()) {
+            throw ApiException.bad("Chuyển khoản VietQR chưa sẵn sàng");
+        }
+        if (next == Enums.PaymentMethod.MOMO && !paymentProps.momoReady()) {
+            throw ApiException.bad("Cổng MoMo chưa sẵn sàng");
+        }
+        if (next == Enums.PaymentMethod.VNPAY && !paymentProps.vnpayReady()) {
+            throw ApiException.bad("Cổng VNPay chưa sẵn sàng");
+        }
+        if (next == Enums.PaymentMethod.ZALOPAY && zaloPaySandbox != null && !zaloPaySandbox.enabled()) {
+            throw ApiException.bad("Cổng ZaloPay Sandbox chưa được bật");
+        }
+        if (next == Enums.PaymentMethod.ONEPAY && onePaySandbox != null && !onePaySandbox.enabled()) {
+            throw ApiException.bad("Cổng OnePAY Sandbox chưa được bật");
+        }
+        o.paymentMethod = next;
+        if (o.transactionRef != null && o.transactionRef.contains("-PENDING:")) {
+            o.transactionRef = null;
+        }
+        return orders.save(o);
     }
 
     public record ReturnReq(String kind, String reason, List<String> images) {}

@@ -508,16 +508,16 @@ const addToCart = async (prod, e) => {
 
 <style scoped>
 .v1-home {
-  background: #ffffff;
-  color: #111111;
+  background: var(--bg, #ffffff);
+  color: var(--text, #111111);
   font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   padding-bottom: 24px;
 }
 
 /* 1. SUBHEADER METADATA STRIP */
 .v1-meta-strip {
-  border-bottom: 1px solid #e5e5e7;
-  background: #ffffff;
+  border-bottom: 1px solid var(--border, #e5e5e7);
+  background: var(--surface, #ffffff);
   height: 38px;
   display: flex;
   align-items: center;
@@ -533,22 +533,22 @@ const addToCart = async (prod, e) => {
   font-size: 0.72rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #737373;
+  color: var(--muted, #737373);
   font-weight: 600;
 }
 .v1-meta-right {
-  color: #111111;
+  color: var(--text, #111111);
   text-decoration: none;
   transition: color 0.15s ease;
 }
 .v1-meta-right:hover {
-  color: #6e1c24;
+  color: var(--primary, #6e1c24);
 }
 
 /* 2. MAIN FIRST FOLD: EDITORIAL TRIPTYCH */
 .v1-triptych {
   width: 100%;
-  border-bottom: 1px solid #e5e5e7;
+  border-bottom: 1px solid var(--border, #e5e5e7);
   background: #000000;
 }
 .v1-triptych-inner {
@@ -648,8 +648,8 @@ const addToCart = async (prod, e) => {
   right: 110px;
   bottom: 20px;
   z-index: 3;
-  background: rgba(255,255,255,0.96);
-  border: 1px solid #e5e5e7;
+  background: color-mix(in srgb, var(--surface, #ffffff) 96%, transparent);
+  border: 1px solid var(--border, #e5e5e7);
   padding: 10px 18px;
   display: flex;
   align-items: center;
@@ -663,21 +663,21 @@ const addToCart = async (prod, e) => {
 .v1-strip-name {
   font-weight: 700;
   font-size: 0.95rem;
-  color: #111111;
+  color: var(--text, #111111);
   letter-spacing: 0.02em;
 }
 .v1-strip-sub {
   font-size: 0.76rem;
-  color: #737373;
+  color: var(--muted, #737373);
 }
 .v1-strip-price {
   font-weight: 700;
   font-size: 1.05rem;
-  color: #111111;
+  color: var(--text, #111111);
   white-space: nowrap;
 }
 .v1-strip-btn {
-  background: #6e1c24;
+  background: var(--primary, #6e1c24);
   color: #ffffff;
   text-decoration: none;
   font-size: 0.82rem;
@@ -687,7 +687,7 @@ const addToCart = async (prod, e) => {
   transition: background 0.15s ease;
 }
 .v1-strip-btn:hover {
-  background: #56141a;
+  background: var(--primary-hover, #56141a);
   color: #ffffff;
 }
 
@@ -702,12 +702,12 @@ const addToCart = async (prod, e) => {
   gap: 4px;
   font-size: 0.78rem;
   font-weight: 600;
-  color: #737373;
+  color: var(--muted, #737373);
 }
 .v1-slide-dot {
   background: none;
   border: none;
-  color: #8c8c8c;
+  color: var(--muted, #8c8c8c);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -715,7 +715,7 @@ const addToCart = async (prod, e) => {
   transition: color 0.15s ease;
 }
 .v1-slide-dot.on {
-  color: #111111;
+  color: var(--text, #111111);
   font-weight: 800;
 }
 .v1-slide-sep {
@@ -727,8 +727,8 @@ const addToCart = async (prod, e) => {
 
 /* 3. CATEGORY NAVIGATION WITH MINI SILHOUETTES & MECHANICAL DYNAMICS */
 .v1-catnav {
-  background: #ffffff;
-  border-bottom: 1px solid #e5e5e7;
+  background: var(--surface, #ffffff);
+  border-bottom: 1px solid var(--border, #e5e5e7);
   position: relative;
   user-select: none;
 }
@@ -759,7 +759,7 @@ const addToCart = async (prod, e) => {
 .v1-cat-indicator-bg {
   position: absolute;
   inset: 0;
-  background: rgba(110, 28, 36, 0.038); /* Xám pha đỏ rất nhạt */
+  background: color-mix(in srgb, var(--primary, #6e1c24) 7%, transparent);
 }
 .v1-cat-indicator-line {
   position: absolute;
@@ -767,7 +767,7 @@ const addToCart = async (prod, e) => {
   left: 0;
   right: 0;
   height: 2.5px;
-  background: #6e1c24; /* Gạch chân đỏ rượu */
+  background: var(--primary, #6e1c24);
 }
 
 /* Category Item Button */
@@ -780,7 +780,7 @@ const addToCart = async (prod, e) => {
   padding: 0 6px;
   background: none;
   border: none;
-  color: #111111;
+  color: var(--text, #111111);
   font: inherit;
   z-index: 2;
   outline: none;
@@ -797,11 +797,11 @@ const addToCart = async (prod, e) => {
   transform: translateY(-50%);
   width: 1px;
   height: 26px;
-  background: #ebebeb;
+  background: var(--border, #ebebeb);
   pointer-events: none;
 }
 .v1-cat-item:focus-visible {
-  outline: 2px solid #6e1c24;
+  outline: 2px solid var(--primary, #6e1c24);
   outline-offset: -2px;
 }
 
@@ -813,7 +813,7 @@ const addToCart = async (prod, e) => {
   transform: translateY(-50%) scaleY(1);
   width: 1px;
   height: 26px;
-  background: #ebebeb;
+  background: var(--border, #ebebeb);
   transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease, background-color 200ms ease;
   pointer-events: none;
 }
@@ -824,13 +824,13 @@ const addToCart = async (prod, e) => {
 .v1-cat-item:has(+ .v1-cat-item:focus-visible) .v1-cat-divider {
   transform: translateY(-50%) scaleY(0.55);
   opacity: 0.45;
-  background: #6e1c24;
+  background: var(--primary, #6e1c24);
 }
 
 /* Number Index */
 .v1-cat-num {
   font-size: 0.72rem;
-  color: #999999;
+  color: var(--muted, #999999);
   font-weight: 600;
   letter-spacing: 0.05em;
   transition: color 220ms ease;
@@ -838,7 +838,7 @@ const addToCart = async (prod, e) => {
   will-change: transform, opacity;
 }
 .v1-cat-item.is-active .v1-cat-num {
-  color: #6e1c24;
+  color: var(--primary, #6e1c24);
 }
 
 /* Vehicle Box & Cutout Image */
@@ -856,18 +856,21 @@ const addToCart = async (prod, e) => {
   max-width: 58px;
   object-fit: contain;
   display: block;
-  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), filter 220ms ease;
   will-change: transform;
+}
+:global(html[data-mode="dark"]) .v1-cat-img {
+  filter: invert(1) brightness(1.18);
 }
 .v1-cat-icon {
   display: inline-flex;
   align-items: center;
-  color: #222222;
+  color: var(--text, #222222);
   transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), color 220ms ease;
   will-change: transform;
 }
 .v1-cat-item.is-active .v1-cat-icon {
-  color: #6e1c24;
+  color: var(--primary, #6e1c24);
 }
 
 /* Ground Streak / Skid Mark Under Vehicle */
@@ -877,7 +880,7 @@ const addToCart = async (prod, e) => {
   left: 2px;
   right: 2px;
   height: 1.5px;
-  background: #333333;
+  background: var(--text, #333333);
   opacity: 0;
   pointer-events: none;
   border-radius: 1px;
@@ -893,7 +896,7 @@ const addToCart = async (prod, e) => {
   will-change: transform, opacity;
 }
 .v1-cat-item.is-active .v1-cat-name {
-  color: #6e1c24;
+  color: var(--primary, #6e1c24);
   font-weight: 700;
 }
 
@@ -905,12 +908,12 @@ const addToCart = async (prod, e) => {
 .v1-cat-item:focus-visible .v1-cat-img,
 .v1-cat-item:active .v1-cat-img {
   transform: translate3d(7px, -2px, 0);
-  color: #6e1c24;
+  color: var(--primary, #6e1c24);
 }
 .v1-cat-item:hover .v1-cat-name,
 .v1-cat-item:focus-visible .v1-cat-name,
 .v1-cat-item:active .v1-cat-name {
-  color: #6e1c24;
+  color: var(--primary, #6e1c24);
 }
 
 /* 2. CLICK SELECTION MECHANICAL KEYFRAME ANIMATIONS */
@@ -1126,7 +1129,7 @@ const addToCart = async (prod, e) => {
   font-weight: 700;
   letter-spacing: 0.04em;
   margin: 0;
-  color: #111111;
+  color: var(--text, #111111);
   text-transform: uppercase;
 }
 .v1-shop-filters {
@@ -1139,16 +1142,16 @@ const addToCart = async (prod, e) => {
   padding: 6px 0;
   font-size: 0.92rem;
   font-weight: 500;
-  color: #737373;
+  color: var(--muted, #737373);
   cursor: pointer;
   position: relative;
   transition: color 0.15s ease;
 }
 .v1-filter-tab:hover {
-  color: #111111;
+  color: var(--text, #111111);
 }
 .v1-filter-tab.active {
-  color: #111111;
+  color: var(--text, #111111);
   font-weight: 700;
 }
 .v1-filter-tab.active::after {
@@ -1158,17 +1161,17 @@ const addToCart = async (prod, e) => {
   left: 0;
   right: 0;
   height: 2px;
-  background: #6e1c24;
+  background: var(--primary, #6e1c24);
 }
 .v1-shop-all {
   font-size: 0.88rem;
   font-weight: 600;
-  color: #111111;
+  color: var(--text, #111111);
   text-decoration: none;
   transition: color 0.15s ease;
 }
 .v1-shop-all:hover {
-  color: #6e1c24;
+  color: var(--primary, #6e1c24);
 }
 
 /* 4-COLUMN CONSISTENT PRODUCT GRID */
@@ -1181,7 +1184,10 @@ const addToCart = async (prod, e) => {
   display: flex;
   flex-direction: column;
   position: relative;
-  background: #ffffff;
+  background: var(--surface, #ffffff);
+  padding: 10px;
+  border: 1px solid var(--border, #e5e5e7);
+  border-radius: 6px;
 }
 .v1-card-top {
   position: absolute;
@@ -1195,12 +1201,12 @@ const addToCart = async (prod, e) => {
   pointer-events: none;
 }
 .v1-card-tag {
-  border: 1px solid #6e1c24;
-  color: #6e1c24;
+  border: 1px solid var(--primary, #6e1c24);
+  color: var(--primary, #6e1c24);
   font-size: 0.72rem;
   font-weight: 700;
   padding: 2px 7px;
-  background: rgba(255,255,255,0.92);
+  background: color-mix(in srgb, var(--surface, #ffffff) 92%, transparent);
   letter-spacing: 0.02em;
 }
 .v1-card-wish {
@@ -1222,7 +1228,7 @@ const addToCart = async (prod, e) => {
 .v1-card-image-wrap {
   display: block;
   aspect-ratio: 16/10;
-  background: #f4f4f6;
+  background: var(--tile, #f4f4f6);
   overflow: hidden;
   position: relative;
 }
@@ -1245,18 +1251,18 @@ const addToCart = async (prod, e) => {
 .v1-card-name {
   font-weight: 700;
   font-size: 0.95rem;
-  color: #111111;
+  color: var(--text, #111111);
   text-decoration: none;
   margin-bottom: 2px;
   line-height: 1.3;
   transition: color 0.15s ease;
 }
 .v1-card-name:hover {
-  color: #6e1c24;
+  color: var(--primary, #6e1c24);
 }
 .v1-card-sub {
   font-size: 0.78rem;
-  color: #737373;
+  color: var(--muted, #737373);
   margin-bottom: 6px;
 }
 .v1-card-rating {
@@ -1267,11 +1273,11 @@ const addToCart = async (prod, e) => {
 }
 .v1-stars {
   display: flex;
-  color: #111111;
+  color: var(--text, #111111);
 }
 .v1-rate-text {
   font-size: 0.74rem;
-  color: #737373;
+  color: var(--muted, #737373);
 }
 .v1-card-bottom-row {
   margin-top: auto;
@@ -1282,7 +1288,7 @@ const addToCart = async (prod, e) => {
 .v1-card-price {
   font-size: 1.08rem;
   font-weight: 800;
-  color: #111111;
+  color: var(--text, #111111);
   font-feature-settings: 'tnum';
 }
 .v1-card-actions {
@@ -1295,18 +1301,18 @@ const addToCart = async (prod, e) => {
   align-items: center;
   gap: 5px;
   font-size: 0.76rem;
-  color: #737373;
+  color: var(--muted, #737373);
   cursor: pointer;
   user-select: none;
 }
 .v1-card-compare input {
-  accent-color: #6e1c24;
+  accent-color: var(--primary, #6e1c24);
   cursor: pointer;
 }
 .v1-card-buy-btn {
   width: 34px;
   height: 34px;
-  background: #6e1c24;
+  background: var(--primary, #6e1c24);
   color: #ffffff;
   border: none;
   display: flex;
@@ -1316,14 +1322,14 @@ const addToCart = async (prod, e) => {
   transition: background-color 0.15s ease, transform 0.15s ease;
 }
 .v1-card-buy-btn:hover {
-  background: #56141a;
+  background: var(--primary-hover, #56141a);
   transform: scale(1.05);
 }
 
 /* 5. BENTO EDITORIAL SPOTLIGHT */
 .v1-bento-section {
   margin: 48px 0;
-  border-top: 1px solid #e5e5e7;
+  border-top: 1px solid var(--border, #e5e5e7);
   padding-top: 32px;
 }
 .v1-eyebrow {
@@ -1332,7 +1338,7 @@ const addToCart = async (prod, e) => {
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #6e1c24;
+  color: var(--primary, #6e1c24);
   margin-bottom: 4px;
 }
 .v1-section-title {
@@ -1341,7 +1347,7 @@ const addToCart = async (prod, e) => {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   margin: 0;
-  color: #111111;
+  color: var(--text, #111111);
 }
 .v1-bento-grid {
   display: grid;
@@ -1432,7 +1438,7 @@ const addToCart = async (prod, e) => {
 /* 6. LIVE AUCTIONS */
 .v1-section {
   margin: 48px 0;
-  border-top: 1px solid #e5e5e7;
+  border-top: 1px solid var(--border, #e5e5e7);
   padding-top: 32px;
 }
 .v1-sub-header {
@@ -1444,12 +1450,12 @@ const addToCart = async (prod, e) => {
 .v1-view-more {
   font-size: 0.85rem;
   font-weight: 600;
-  color: #111111;
+  color: var(--text, #111111);
   text-decoration: none;
   transition: color 0.15s ease;
 }
 .v1-view-more:hover {
-  color: #6e1c24;
+  color: var(--primary, #6e1c24);
 }
 .v1-auction-grid {
   display: grid;
@@ -1459,14 +1465,14 @@ const addToCart = async (prod, e) => {
 .v1-auction-card {
   display: flex;
   flex-direction: column;
-  background: #ffffff;
-  border: 1px solid #e5e5e7;
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border, #e5e5e7);
   text-decoration: none;
-  color: #111111;
+  color: var(--text, #111111);
   transition: border-color 0.2s ease;
 }
 .v1-auction-card:hover {
-  border-color: #111111;
+  border-color: var(--primary, #111111);
 }
 .v1-auc-img {
   position: relative;
@@ -1517,34 +1523,34 @@ const addToCart = async (prod, e) => {
 }
 .v1-auc-label {
   font-size: 0.8rem;
-  color: #737373;
+  color: var(--muted, #737373);
 }
 .v1-auc-val {
   font-size: 1.15rem;
   font-weight: 800;
-  color: #6e1c24;
+  color: var(--primary, #6e1c24);
   font-feature-settings: 'tnum';
 }
 .v1-auc-foot {
   margin-top: auto;
   padding-top: 12px;
-  border-top: 1px solid #f0f0f2;
+  border-top: 1px solid var(--border, #f0f0f2);
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 .v1-auc-timer {
   font-size: 0.78rem;
-  color: #737373;
+  color: var(--muted, #737373);
 }
 .v1-auc-btn {
   font-size: 0.84rem;
   font-weight: 700;
-  color: #111111;
+  color: var(--text, #111111);
   transition: color 0.15s ease;
 }
 .v1-auction-card:hover .v1-auc-btn {
-  color: #6e1c24;
+  color: var(--primary, #6e1c24);
 }
 
 /* 7. GRID 4 */
@@ -1557,8 +1563,8 @@ const addToCart = async (prod, e) => {
 /* 8. MANIFESTO & PHILOSOPHY */
 .v1-manifesto-section {
   margin: 56px 0;
-  background: #fafafa;
-  border: 1px solid #e5e5e7;
+  background: var(--bg-2, #fafafa);
+  border: 1px solid var(--border, #e5e5e7);
   padding: 48px 40px;
 }
 .v1-manifesto-header {
@@ -1570,7 +1576,7 @@ const addToCart = async (prod, e) => {
   font-weight: 700;
   letter-spacing: 0.05em;
   margin: 6px 0 0;
-  color: #111111;
+  color: var(--text, #111111);
   text-transform: uppercase;
 }
 .v1-manifesto-grid {
@@ -1585,7 +1591,7 @@ const addToCart = async (prod, e) => {
 .v1-manifesto-num {
   font-size: 1.6rem;
   font-weight: 800;
-  color: #6e1c24;
+  color: var(--primary, #6e1c24);
   letter-spacing: -0.02em;
   margin-bottom: 8px;
 }
@@ -1594,11 +1600,11 @@ const addToCart = async (prod, e) => {
   font-weight: 700;
   margin: 0 0 10px;
   letter-spacing: 0.02em;
-  color: #111111;
+  color: var(--text, #111111);
 }
 .v1-manifesto-col p {
   font-size: 0.88rem;
-  color: #555555;
+  color: var(--text-2, #555555);
   line-height: 1.6;
   margin: 0;
 }
@@ -1610,21 +1616,21 @@ const addToCart = async (prod, e) => {
   gap: 24px;
 }
 .v1-review-card {
-  background: #ffffff;
-  border: 1px solid #e5e5e7;
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border, #e5e5e7);
   padding: 24px;
   display: flex;
   flex-direction: column;
 }
 .v1-rev-stars {
-  color: #111111;
+  color: var(--text, #111111);
   font-size: 0.9rem;
   letter-spacing: 2px;
   margin-bottom: 12px;
 }
 .v1-rev-quote {
   font-size: 0.9rem;
-  color: #333333;
+  color: var(--text-2, #333333);
   line-height: 1.6;
   margin: 0 0 20px;
   flex: 1;
@@ -1632,18 +1638,18 @@ const addToCart = async (prod, e) => {
 .v1-rev-author b {
   display: block;
   font-size: 0.92rem;
-  color: #111111;
+  color: var(--text, #111111);
 }
 .v1-rev-author small {
   font-size: 0.78rem;
-  color: #737373;
+  color: var(--muted, #737373);
 }
 
 /* 10. TRUST BAR */
 .v1-trust-bar {
-  border-top: 1px solid #e5e5e7;
-  border-bottom: 1px solid #e5e5e7;
-  background: #ffffff;
+  border-top: 1px solid var(--border, #e5e5e7);
+  border-bottom: 1px solid var(--border, #e5e5e7);
+  background: var(--surface, #ffffff);
   margin-top: 48px;
 }
 .v1-trust-inner {
@@ -1661,12 +1667,12 @@ const addToCart = async (prod, e) => {
   gap: 10px;
   font-size: 0.88rem;
   font-weight: 600;
-  color: #222222;
+  color: var(--text, #222222);
 }
 .v1-trust-sep {
   width: 1px;
   height: 24px;
-  background: #e5e5e7;
+  background: var(--border, #e5e5e7);
 }
 
 /* 11. VIP CLUB NEWSLETTER */

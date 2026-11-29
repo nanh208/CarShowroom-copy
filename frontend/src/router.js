@@ -3,7 +3,9 @@ import { useAuth } from './stores/auth'
 
 const routes = [
   { path: '/', component: () => import('./views/Home.vue'), meta: { darkHero: true } },
-  { path: '/about', component: () => import('./views/About.vue') },
+  { path: '/about', component: () => import('./views/About.vue'), meta: { darkHero: true } },
+  { path: '/gioi-thieu', redirect: '/about' },
+  { path: '/showcase', redirect: '/about' },
   { path: '/products', component: () => import('./views/Products.vue') },
   { path: '/products/:id', component: () => import('./views/ProductDetail.vue') },
   { path: '/auctions', component: () => import('./views/Auctions.vue') },
@@ -79,6 +81,7 @@ const routes = [
       { path: 'media-layout', component: () => import('./views/admin/AdminMediaLayout.vue'), meta: { adminOnly: true } },
       { path: 'analytics', component: () => import('./views/admin/AdminAnalytics.vue') },
       { path: 'emails', component: () => import('./views/admin/AdminEmails.vue') },
+      { path: 'bots', component: () => import('./views/admin/AdminBots.vue'), meta: { adminOnly: true } },
       { path: 'chatbot', component: () => import('./views/admin/AdminChatbot.vue') },
       { path: 'preorders', component: () => import('./views/admin/AdminPreorders.vue') },
       { path: 'collections', component: () => import('./views/admin/AdminCollections.vue') },
