@@ -6,7 +6,8 @@
       <button class="btn" @click="openNew">+ Viết bài mới</button>
     </div>
 
-    <div class="card" style="overflow-x:auto">
+    <AdminLoader v-if="loading && !items.length" label="Đang tải danh sách bài viết Báo ARES…" />
+    <div v-else class="card" style="overflow-x:auto">
       <table class="table">
         <thead><tr><th>ID</th><th>Tiêu đề</th><th>Chuyên mục</th><th>Lượt xem</th><th>Yêu thích</th><th>Hiển thị</th><th>Thao tác</th></tr></thead>
         <tbody>
@@ -75,17 +76,20 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import api, { errMsg, uploadImage } from '../../api'
+import AdminLoader from '../../components/admin/AdminLoader.vue'
 import { toast } from '../../stores/prefs'
 import { journalCategories, repairJournalCover } from '../../journal'
 
-const items = ref([]), modal = ref(false), busy = ref(false)
+const items = ref([]), loading = ref(true), modal = ref(false), busy = ref(false)
 const uploading = ref(false)
 const emptyForm = () => ({ id: null, slug: '', title: '', category: 'CAR_STORIES', coverImage: '', excerpt: '', content: '', videoUrl: '', authorName: 'Ban biên tập ARES', taggedProductIds: '', issueNumber: '', published: false, featured: false })
 const form = ref(emptyForm())
 
 async function load() {
+  loading.value = true
   try { items.value = (await api.get('/admin/journal')).data }
   catch (e) { toast(errMsg(e), 'error') }
+  finally { loading.value = false }
 }
 function openNew() { form.value = emptyForm(); modal.value = true }
 async function openEdit(a) {

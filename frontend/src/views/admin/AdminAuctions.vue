@@ -1,7 +1,8 @@
 <template>
   <div>
     <div class="row between"><h1>Quản lý đấu giá</h1><button class="btn" @click="edit()">+ Tạo phiên đấu giá</button></div>
-    <div class="card table-wrap">
+    <AdminLoader v-if="loading && !list.length" label="Đang tải các phiên đấu giá hàng hiếm…" />
+    <div v-else class="card table-wrap">
       <table class="table">
         <thead><tr><th>ID</th><th>Xe</th><th>Khởi điểm / bước</th><th>Giá hiện tại</th><th>Lượt</th><th>Thời gian</th><th>Trạng thái</th><th>Người thắng</th><th /></tr></thead>
         <tbody><tr v-for="a in list" :key="a.id">
@@ -60,10 +61,11 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import api, { errMsg } from '../../api'
+import AdminLoader from '../../components/admin/AdminLoader.vue'
 import { vnd, dt, ty, AUCTION_STATUS } from '../../format'
-const list = ref([]), form = ref(null), err = ref(''), ferr = ref(''), bidsOf = ref(null), bidList = ref([])
+const list = ref([]), loading = ref(true), form = ref(null), err = ref(''), ferr = ref(''), bidsOf = ref(null), bidList = ref([])
 const local = s => s ? s.slice(0, 16) : ''
-async function load() { list.value = (await api.get('/admin/auctions')).data }
+async function load() { loading.value = true; try { list.value = (await api.get('/admin/auctions')).data } finally { loading.value = false } }
 function edit(a) {
   ferr.value = ''
   const now = new Date(Date.now() - new Date().getTimezoneOffset() * 60000)

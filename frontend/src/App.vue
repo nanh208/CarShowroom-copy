@@ -15,7 +15,6 @@
       </router-view>
     </main>
     <AppFooter />
-    <Assistant3D />
     <ChatWidget />
     <CompareBar />
     <TabBar />
@@ -47,7 +46,6 @@ import ProductQuickView from './components/ProductQuickView.vue'
 import HolidayBanner from './components/HolidayBanner.vue'
 import HolidayDecorOverlay from './components/HolidayDecorOverlay.vue'
 import HolidayEffects from './components/HolidayEffects.vue'
-import Assistant3D from './components/Assistant3D.vue'
 import { useCart } from './stores/cart'
 import { useAuth } from './stores/auth'
 import api from './api'

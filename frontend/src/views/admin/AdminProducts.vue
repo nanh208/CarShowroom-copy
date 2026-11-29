@@ -48,7 +48,8 @@
 
     </div>
 
-    <div class="card table-wrap">
+    <AdminLoader v-if="loading && !items.length" label="Đang tải danh sách sản phẩm & biến thể…" />
+    <div v-else class="card table-wrap">
 
       <table class="table">
 
@@ -165,6 +166,27 @@
           </div>
 
           <div class="row" style="gap:6px;margin-top:6px"><input v-model="imgUrl" class="input" style="flex:1" placeholder="hoặc dán URL ảnh" /><button type="button" class="btn btn-sm btn-outline" @click="imgUrl && form.images.push(imgUrl); imgUrl = ''">Thêm</button><button type="button" class="btn btn-sm btn-primary" @click="openMediaModal('product')">+ Thư viện ảnh</button></div>
+
+          <!-- Kho ảnh nhanh 1 chạm + dán Ctrl+V -->
+          <div class="quick-lib-box">
+            <div class="row between" style="gap:8px;margin-bottom:6px">
+              <span class="small"><b>Kho ảnh nhanh:</b> Chạm ảnh để gắn ngay vào sản phẩm (hoặc nhấn <kbd>Ctrl+V</kbd> để dán ảnh)</span>
+              <input v-model.trim="quickLibQ" class="input" style="max-width:190px;padding:4px 8px;font-size:.78rem" placeholder="Lọc kho ảnh..." />
+            </div>
+            <div class="quick-lib-strip">
+              <button
+                v-for="item in filteredQuickLib"
+                :key="item.url"
+                type="button"
+                :class="['qlib-item', { on: form.images.includes(item.url) }]"
+                :title="item.label || item.name"
+                @click="toggleQuickImg(item.url)"
+              >
+                <img loading="lazy" :src="item.url" :alt="item.name" />
+                <span v-if="form.images.includes(item.url)" class="qlib-chk">✓</span>
+              </button>
+            </div>
+          </div>
 
         </div>
 
@@ -370,7 +392,7 @@
 
 <script setup>
 
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 
 import { useRoute } from 'vue-router'
 
@@ -380,6 +402,7 @@ import api, { errMsg, uploadImage } from '../../api'
 
 import { vnd, TYPES, catalog, loadCatalog } from '../../format'
 import MediaLibraryModal from '../../components/admin/MediaLibraryModal.vue'
+import AdminLoader from '../../components/admin/AdminLoader.vue'
 
 
 
@@ -429,7 +452,7 @@ async function doImport() {
 
 
 
-const items = ref([]), q = ref(route.query.q || ''), type = ref(''), form = ref(null), err = ref(''), vars = ref([]), imgUrl = ref(''), uploading = ref(false)
+const items = ref([]), loading = ref(true), q = ref(route.query.q || ''), type = ref(''), form = ref(null), err = ref(''), vars = ref([]), imgUrl = ref(''), uploading = ref(false)
 
 
 
@@ -496,9 +519,12 @@ function addPresetVar(name, color, customPrice) {
 
 
 async function load() {
-
-  items.value = (await api.get('/admin/products', { params: { q: q.value || undefined, type: type.value || undefined, size: 300 } })).data.content
-
+  loading.value = true
+  try {
+    items.value = (await api.get('/admin/products', { params: { q: q.value || undefined, type: type.value || undefined, size: 300 } })).data.content
+  } finally {
+    loading.value = false
+  }
 }
 
 
@@ -522,8 +548,51 @@ async function edit(p) {
   base = base || { name: '', sku: '', type: catalog.categories[0]?.code || 'MODEL', scale: '1:64', ageMin: 3, warrantyMonths: 0, material: '', price: 0, stock: 10, images: [], specs: {}, isNew: true, featured: false, active: true, brand: catalog.brands[0] }
 
   form.value = { ...base, images: [...(base.images || [])], brandId: base.brand?.id, specsText: Object.entries(base.specs || {}).map(([k, v]) => `${k}: ${v}`).join('\n') }
+  loadQuickLib()
 
 }
+
+const quickLib = ref([])
+const quickLibQ = ref('')
+const filteredQuickLib = computed(() => {
+  const kw = quickLibQ.value.toLowerCase()
+  return quickLib.value.filter(x => !kw || `${x.label || ''} ${x.name || ''} ${x.sku || ''}`.toLowerCase().includes(kw)).slice(0, 18)
+})
+async function loadQuickLib() {
+  if (quickLib.value.length) return
+  try { quickLib.value = (await api.get('/uploads/library')).data || [] } catch {}
+}
+function toggleQuickImg(url) {
+  if (!form.value.images) form.value.images = []
+  const idx = form.value.images.indexOf(url)
+  if (idx >= 0) form.value.images.splice(idx, 1)
+  else form.value.images.push(url)
+}
+async function handleProductPaste(e) {
+  if (!form.value || showMediaModal.value) return
+  const items = e.clipboardData?.items || []
+  for (const it of items) {
+    if (it.type && it.type.startsWith('image/')) {
+      const f = it.getAsFile()
+      if (!f) continue
+      e.preventDefault()
+      uploading.value = true
+      try {
+        const url = await uploadImage(f, { label: form.value.name, category: form.value.type })
+        if (!form.value.images.includes(url)) form.value.images.push(url)
+        quickLib.value.unshift({ url, name: form.value.name || 'paste', label: form.value.name || 'Ảnh vừa dán', source: 'UPLOAD' })
+        toast('Đã dán & gắn ảnh vào sản phẩm!')
+      } catch (x) {
+        toast(errMsg(x), 'error')
+      } finally {
+        uploading.value = false
+      }
+      break
+    }
+  }
+}
+onMounted(() => window.addEventListener('paste', handleProductPaste))
+onUnmounted(() => window.removeEventListener('paste', handleProductPaste))
 
 
 
@@ -734,5 +803,12 @@ onMounted(() => { loadCatalog(); load(); if (route.query.new) edit() })
 
 .var-summary b { color: var(--accent); }
 
+.quick-lib-box { margin-top: 10px; padding: 10px; border: 1px dashed var(--border); border-radius: 8px; background: var(--bg-2); }
+.quick-lib-box kbd { font: 700 .7rem ui-monospace, monospace; padding: 1px 4px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); }
+.quick-lib-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+.qlib-item { position: relative; flex: 0 0 60px; height: 48px; border: 2px solid var(--border); border-radius: 6px; padding: 0; overflow: hidden; cursor: pointer; background: #111; }
+.qlib-item.on { border-color: var(--primary); }
+.qlib-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.qlib-chk { position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--primary); color: #fff; font-size: .62rem; font-weight: 800; display: grid; place-items: center; }
 </style>
 

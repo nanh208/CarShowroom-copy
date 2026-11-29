@@ -156,10 +156,11 @@ public class OpsController {
 
     // ===== KPI theo khoảng ngày =====
     @GetMapping("/api/admin/kpi")
+    @Transactional(readOnly = true)
     public Map<String, Object> kpi(@RequestParam String from, @RequestParam String to) {
         LocalDateTime a = LocalDate.parse(from).atStartOfDay(), b = LocalDate.parse(to).plusDays(1).atStartOfDay();
         long days = Math.max(1, Duration.between(a, b).toDays());
-        var all = orders.findAll();
+        var all = orders.findByCreatedAtGreaterThanEqualAndCreatedAtLessThan(a.minusDays(days), b);
         var cur = all.stream().filter(o -> !o.createdAt.isBefore(a) && o.createdAt.isBefore(b)).toList();
         var prev = all.stream().filter(o -> !o.createdAt.isBefore(a.minusDays(days)) && o.createdAt.isBefore(a)).toList();
         Map<String, Object> m = new LinkedHashMap<>();
@@ -211,7 +212,7 @@ public class OpsController {
         m.put("revenue", revenue); m.put("orders", list.size()); m.put("aov", ok.isEmpty() ? 0 : revenue / ok.size());
         m.put("items", ok.stream().flatMap(o -> o.items.stream()).mapToLong(i -> i.quantity).sum());
         m.put("cancelRate", list.isEmpty() ? 0 : Math.round(list.stream().filter(o -> o.status == Enums.OrderStatus.CANCELLED).count() * 1000.0 / list.size()) / 10.0);
-        m.put("newCustomers", users.findAll().stream().filter(u -> u.createdAt != null && !u.createdAt.isBefore(a) && u.createdAt.isBefore(b)).count());
+        m.put("newCustomers", users.countByCreatedAtGreaterThanEqualAndCreatedAtLessThan(a, b));
         return m;
     }
 

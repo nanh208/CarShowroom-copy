@@ -76,8 +76,8 @@ watch(hl, () => nextTick(() => document.getElementById('cp-' + hl.value)?.scroll
 defineExpose({ toggle })
 </script>
 <style scoped>
-.cp-bg { position: fixed; inset: 0; z-index: 400; background: rgba(10,10,10,.45); display: flex; justify-content: center; align-items: flex-start; padding: 12vh 12px 12px; }
-.cp { width: min(640px, 100%); background: var(--surface); color: var(--text); box-shadow: 0 30px 80px rgba(0,0,0,.4); border-top: 4px solid var(--accent); display: flex; flex-direction: column; max-height: 70vh; }
+.cp-bg { position: fixed; inset: 0; z-index: 400; background: rgba(10,10,10,.45); backdrop-filter: blur(4px); display: flex; justify-content: center; align-items: flex-start; padding: 12vh 12px 12px; }
+.cp { width: min(640px, 100%); background: var(--surface); color: var(--text); box-shadow: 0 30px 80px rgba(0,0,0,.4); border-top: 4px solid var(--accent); display: flex; flex-direction: column; max-height: 70vh; transition: transform .18s cubic-bezier(.22,.9,.32,1), opacity .16s ease-out; }
 .cp-in { display: flex; align-items: center; gap: 10px; padding: 0 14px; border-bottom: 1px solid var(--border); }
 .cp-in input { flex: 1; min-width: 0; height: 54px; border: none; outline: none; background: none; color: var(--text); font: 500 1.02rem inherit; font-family: inherit; }
 .cp-hints { display: flex; gap: 6px; padding: 8px 14px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
@@ -94,6 +94,8 @@ kbd { font: 600 .7rem/1 ui-monospace, monospace; padding: 3px 6px; border: 1px s
 .cp-k { font-size: .7rem; color: var(--muted); }
 .cp-none { padding: 18px; color: var(--muted); text-align: center; }
 .cp-foot { display: flex; gap: 16px; padding: 8px 14px; border-top: 1px solid var(--border); font-size: .74rem; color: var(--muted); }
-.cp-enter-active, .cp-leave-active { transition: opacity .15s ease-out; } .cp-enter-from, .cp-leave-to { opacity: 0; }
+.cp-enter-active, .cp-leave-active { transition: opacity .16s ease-out; } .cp-enter-from, .cp-leave-to { opacity: 0; }
+.cp-enter-from .cp, .cp-leave-to .cp { transform: scale(.96) translateY(-10px); opacity: 0; }
+.cp-it { transition: background-color .12s ease, transform .12s ease; } .cp-it.hl { transform: translateX(2px); }
 @media (max-width: 600px) { .cp-foot { display: none; } .cp-bg { padding-top: 8px; } }
 </style>

@@ -317,10 +317,10 @@ public class AiConsultantService {
                 if (!cmdMsg.isEmpty()) cmdMsg.append("\n");
                 cmdMsg.append("- **").append(label).append("**");
             }
-            if (commands.stream().anyMatch(c -> List.of("ADD_TO_CART", "OPEN_CART", "SET_MODE", "SET_THEME", "FILTER_PRODUCTS", "NAVIGATE", "BOT_EMOTE", "BOT_ROAM", "SCROLL_HIGHLIGHT", "QUICK_VIEW", "ADD_WISHLIST", "ADD_COMPARE").contains(c.get("type")))) {
+            if (commands.stream().anyMatch(c -> List.of("ADD_TO_CART", "OPEN_CART", "SET_MODE", "SET_THEME", "FILTER_PRODUCTS", "NAVIGATE", "SCROLL_HIGHLIGHT", "QUICK_VIEW", "ADD_WISHLIST", "ADD_COMPARE", "START_AGENT_CHECKOUT", "APPLY_BEST_PROMO", "CLEAR_CART", "UPDATE_CART_QTY").contains(c.get("type")))) {
                 return new AiResult(
-                        "Mình đã thực hiện ngay theo yêu cầu của bạn:\n" + cmdMsg + "\nNếu cần tìm thêm mẫu nào khác, cứ nhắn cho mình nhé!",
-                        matched, quick, true, "Ares AI Engine 2.0 (Action Agent)", null, highlights, actions, commands
+                        "Mình đã thực hiện ngay theo yêu cầu của bạn:\n" + cmdMsg + "\nNếu cần thêm thao tác hay chốt đơn nhanh, cứ nhắn cho mình nhé!",
+                        matched, quick, true, "ARES Shopping Agent", null, highlights, actions, commands
                 );
             }
         }
@@ -514,14 +514,45 @@ public class AiConsultantService {
                 ? toMap(currentProduct)
                 : matched.stream().filter(p -> Boolean.TRUE.equals(p.get("inStock"))).findFirst().orElse(matched.isEmpty() ? null : matched.get(0));
 
-        // 1. Thêm vào giỏ / đặt mua nhanh
-        if (hasAny(n, "them xe nay vao gio", "them vao gio", "cho vao gio", "dat giup", "bo vao gio", "mua xe nay") && targetProduct != null) {
+        // 1. Tính số lượng & ý định đặt hàng tự động (Agent Express Checkout)
+        int parsedQty = 1;
+        Matcher qm = Pattern.compile("(\\d+)\\s*(?:chiec|cai|bo|hop|mau|xe|sp|mon)").matcher(n);
+        if (qm.find()) {
+            try { parsedQty = Math.max(1, Math.min(10, Integer.parseInt(qm.group(1)))); } catch (Exception ignored) {}
+        }
+
+        boolean wantsCheckout = hasAny(n, "dat hang", "mua luon", "chot don", "dat luon", "thanh toan luon", "thanh toan gio", "dat mua", "dat cho toi", "mua giup", "len don", "dat ngay");
+        boolean wantsAddCart = !wantsCheckout && hasAny(n, "them xe nay vao gio", "them vao gio", "cho vao gio", "dat giup", "bo vao gio", "mua xe nay");
+
+        if ((wantsAddCart || wantsCheckout) && targetProduct != null) {
             cmds.add(Map.of(
                     "type", "ADD_TO_CART",
                     "product", targetProduct,
-                    "quantity", 1,
-                    "label", "Thêm " + targetProduct.get("name") + " vào giỏ"
+                    "quantity", parsedQty,
+                    "label", "Thêm " + parsedQty + " × " + targetProduct.get("name") + " vào giỏ"
             ));
+        }
+        if (wantsCheckout) {
+            Map<String, Object> parsed = extractOrderSlots(query, n);
+            Map<String, Object> coCmd = new LinkedHashMap<>();
+            coCmd.put("type", "START_AGENT_CHECKOUT");
+            if (targetProduct != null) coCmd.put("product", targetProduct);
+            coCmd.put("quantity", parsedQty);
+            coCmd.put("parsed", parsed);
+            coCmd.put("label", Boolean.TRUE.equals(parsed.get("autoSubmit"))
+                    ? "Tự động lên đơn đặt hàng ngay theo thông tin bạn cung cấp"
+                    : "Mở bảng điền nhanh & chốt đơn trực tiếp trong chat");
+            cmds.add(coCmd);
+        }
+
+        if (hasAny(n, "ap ma", "san ma", "tim ma tot nhat", "ap voucher", "toi uu giam gia")) {
+            cmds.add(Map.of("type", "APPLY_BEST_PROMO", "label", "Tự động kiểm tra & gợi ý mã giảm giá tốt nhất"));
+        }
+        if (hasAny(n, "xoa gio hang", "lam trong gio", "huy gio")) {
+            cmds.add(Map.of("type", "CLEAR_CART", "label", "Đã làm trống giỏ hàng"));
+        }
+        if (hasAny(n, "tang so luong", "doi so luong") && parsedQty >= 1) {
+            cmds.add(Map.of("type", "UPDATE_CART_QTY", "quantity", parsedQty, "label", "Cập nhật số lượng trong giỏ thành " + parsedQty));
         }
 
         // 2. Mở giỏ hàng
@@ -609,16 +640,46 @@ public class AiConsultantService {
             cmds.add(Map.of("type", "SCROLL_HIGHLIGHT", "target", "reviews", "label", "Cuộn xuống phần Đánh giá"));
         }
 
-        if (hasAny(n, "nhay di", "lon vong", "bieu dien")) {
-            cmds.add(Map.of("type", "BOT_EMOTE", "emote", "celebrate", "label", "Trợ lý 3D biểu diễn xoay nhảy"));
-        }
-        if (hasAny(n, "di dao di", "di choi di")) {
-            cmds.add(Map.of("type", "BOT_ROAM", "roam", "free", "label", "Cho Trợ lý 3D tự do đi dạo trên trang"));
-        } else if (hasAny(n, "dung yen", "o yen day")) {
-            cmds.add(Map.of("type", "BOT_ROAM", "roam", "dock", "label", "Giữ Trợ lý 3D đứng gọn ở góc"));
-        }
-
         return cmds;
+    }
+
+    private Map<String, Object> extractOrderSlots(String rawQuery, String normQuery) {
+        Map<String, Object> parsed = new LinkedHashMap<>();
+        String q = Optional.ofNullable(rawQuery).orElse("");
+        Matcher pm = Pattern.compile("\\b(0\\d{9})\\b").matcher(normQuery);
+        if (pm.find()) parsed.put("phone", pm.group(1));
+
+        Matcher em = Pattern.compile("([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,})").matcher(q);
+        if (em.find()) parsed.put("email", em.group(1));
+
+        String pay = "COD";
+        if (hasAny(normQuery, "chuyen khoan", "vietqr", "ngan hang", "bank qr", "qr")) pay = "BANK_QR";
+        else if (normQuery.contains("momo")) pay = "MOMO";
+        else if (normQuery.contains("vnpay")) pay = "VNPAY";
+        else if (normQuery.contains("zalopay")) pay = "ZALOPAY";
+        parsed.put("paymentMethod", pay);
+
+        String detectedCity = "";
+        if (hasAny(normQuery, "tp hcm", "tphcm", "ho chi minh", "sai gon", "sg", "hcm")) detectedCity = "TP. Hồ Chí Minh";
+        else if (hasAny(normQuery, "ha noi", "hn")) detectedCity = "Hà Nội";
+        else {
+            for (String c : com.ares.shop.web.CatalogController.cities()) {
+                if (normQuery.contains(norm(c))) { detectedCity = c; break; }
+            }
+        }
+        if (!detectedCity.isEmpty()) parsed.put("city", detectedCity);
+
+        Matcher am = Pattern.compile("(?i)(?:giao về|giao đến|địa chỉ|ship về|nhận tại|giao tới)\\s+([^,.;\\n]{5,120})").matcher(q);
+        if (am.find()) parsed.put("shippingAddress", am.group(1).trim());
+
+        Matcher nm = Pattern.compile("(?i)(?:tên|người nhận|cho anh|cho chị|khách)\\s+([^,.;0-9\\n]{2,45})").matcher(q);
+        if (nm.find()) parsed.put("buyerName", nm.group(1).trim());
+
+        boolean autoSubmit = hasAny(normQuery, "dat luon", "chot don luon", "chot luon")
+                && parsed.containsKey("phone")
+                && parsed.containsKey("shippingAddress");
+        parsed.put("autoSubmit", autoSubmit);
+        return parsed;
     }
 
     private Map<String, Object> buildScaleComparison(String n) {

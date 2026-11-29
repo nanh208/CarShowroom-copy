@@ -106,4 +106,21 @@ describe('Auth Store', () => {
     expect(localStorage.getItem('token')).toBeNull()
     postSpy.mockRestore()
   })
+
+  it('tracks global apiPending counter across request and response lifecycle', async () => {
+    const apiMod = await import('../src/api.js')
+    apiMod.apiPending.value = 0
+    const reqHandler = apiMod.default.interceptors.request.handlers[0]
+    const resHandler = apiMod.default.interceptors.response.handlers[0]
+
+    const cfg = reqHandler.fulfilled({ headers: {} })
+    expect(apiMod.apiPending.value).toBe(1)
+    resHandler.fulfilled({ data: 'ok', config: cfg })
+    expect(apiMod.apiPending.value).toBe(0)
+
+    reqHandler.fulfilled({ headers: {} })
+    expect(apiMod.apiPending.value).toBe(1)
+    await expect(resHandler.rejected({ message: 'fail' })).rejects.toEqual({ message: 'fail' })
+    expect(apiMod.apiPending.value).toBe(0)
+  })
 })

@@ -42,6 +42,7 @@ public class ShopPlusController {
 
     // ===== Theo dõi đơn công khai theo mã (không lộ thông tin cá nhân) =====
     @GetMapping("/api/public/track/{code}")
+    @Transactional(readOnly = true)
     public Map<String, Object> track(@PathVariable String code) {
         CustomerOrder o = orders.findByCode(code.trim().toUpperCase()).orElseThrow(() -> ApiException.notFound("Không tìm thấy đơn hàng " + code));
         Map<String, Object> m = new LinkedHashMap<>();
@@ -55,12 +56,19 @@ public class ShopPlusController {
 
     // ===== "Vừa có người mua" — ẩn danh =====
     @GetMapping("/api/public/recent-purchases")
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> recent() {
+        var recentOrders = orders.findRecentOrders(org.springframework.data.domain.PageRequest.of(0, 25));
+        List<Long> pids = recentOrders.stream()
+                .filter(o -> o.status != Enums.OrderStatus.CANCELLED && !o.items.isEmpty() && o.items.get(0).productId != null)
+                .map(o -> o.items.get(0).productId).distinct().toList();
+        Map<Long, Product> prodMap = new HashMap<>();
+        if (!pids.isEmpty()) products.findAllById(pids).forEach(p -> prodMap.put(p.id, p));
         List<Map<String, Object>> out = new ArrayList<>();
-        for (CustomerOrder o : orders.findAllByOrderByCreatedAtDesc()) {
+        for (CustomerOrder o : recentOrders) {
             if (o.status == Enums.OrderStatus.CANCELLED || o.items.isEmpty() || o.items.get(0).productId == null) continue;
             OrderItem i = o.items.get(0);
-            Product prod = products.findById(i.productId).orElse(null);
+            Product prod = prodMap.get(i.productId);
             if (prod == null || !prod.active) continue; // Bỏ qua sản phẩm đã bị ẩn hoặc không tồn tại
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("who", mask(o.buyerName)); m.put("city", Optional.ofNullable(o.city).orElse("Việt Nam"));
@@ -216,11 +224,19 @@ public class ShopPlusController {
 
     // ===== Combo / Bundle =====
     @GetMapping("/api/public/bundles")
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> bundleList(@RequestParam(required = false) Long productId) {
-        return bundles.findByActiveTrueOrderBySortOrderAsc().stream().filter(b -> productId == null || b.productIds.contains(productId)).map(b -> {
+        var list = bundles.findByActiveTrueOrderBySortOrderAsc().stream()
+                .filter(b -> productId == null || b.productIds.contains(productId))
+                .toList();
+        if (list.isEmpty()) return List.of();
+        Map<Long, Product> prodMap = new HashMap<>();
+        List<Long> allIds = list.stream().flatMap(b -> b.productIds.stream()).distinct().toList();
+        if (!allIds.isEmpty()) products.findAllById(allIds).forEach(p -> { if (p.active) prodMap.put(p.id, p); });
+        return list.stream().map(b -> {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("bundle", b);
-            var ps = b.productIds.stream().distinct().map(id -> products.findById(id).filter(p -> p.active).orElse(null)).filter(Objects::nonNull)
+            var ps = b.productIds.stream().distinct().map(prodMap::get).filter(Objects::nonNull)
                     .map(p -> Map.of("id", p.id, "name", p.name, "price", p.price, "image", p.images.isEmpty() ? "" : p.images.get(0), "stock", p.stock, "hasVariants", p.hasVariants)).toList();
             m.put("products", ps);
             if ("FIXED".equals(b.kind)) { long sum = ps.stream().mapToLong(x -> (long) x.get("price")).sum(); m.put("sum", sum); m.put("save", Math.max(0, sum - b.bundlePrice)); }
@@ -228,6 +244,7 @@ public class ShopPlusController {
         }).toList();
     }
     @PostMapping("/api/public/bundle-quote")
+    @Transactional(readOnly = true)
     public Map<String, Object> bundleQuote(@RequestBody List<OrderService.ItemReq> items) {
         List<OrderItem> its = new ArrayList<>();
         for (var r : items) products.findById(r.productId()).ifPresent(p -> {
@@ -250,14 +267,19 @@ public class ShopPlusController {
 
     // ===== Danh sách yêu thích chia sẻ =====
     @GetMapping("/api/public/wishlist")
+    @Transactional(readOnly = true)
     public List<Product> sharedWishlist(@RequestParam String ids) {
-        return Arrays.stream(ids.split(",")).limit(50).map(String::trim).filter(x -> x.matches("\\d+")).map(Long::valueOf)
-                .map(id -> products.findById(id).filter(p -> p.active).orElse(null)).filter(Objects::nonNull).toList();
+        List<Long> idList = Arrays.stream(ids.split(",")).limit(50).map(String::trim).filter(x -> x.matches("\\d+")).map(Long::valueOf).toList();
+        if (idList.isEmpty()) return List.of();
+        Map<Long, Product> prodMap = new HashMap<>();
+        products.findAllById(idList).forEach(p -> { if (p.active) prodMap.put(p.id, p); });
+        return idList.stream().map(prodMap::get).filter(Objects::nonNull).toList();
     }
 
     // ===== Bố cục trang chủ (admin sắp xếp) =====
     public static final List<String> HOME_SECTIONS = List.of("hero", "flash", "bundles", "featured", "auctions", "recent", "reviews");
     @GetMapping("/api/public/home-layout")
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> homeLayout() {
         try {
             var s = settings.findById("homeLayout");

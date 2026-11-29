@@ -1,7 +1,8 @@
 <template>
   <div>
     <h1>Đổi trả & hoàn tiền</h1>
-    <div class="card">
+    <AdminLoader v-if="loading && !list.length" label="Đang tải yêu cầu đổi trả & hoàn tiền…" />
+    <div v-else class="card">
       <ListTools :p="pg" placeholder="Tìm mã đơn, khách, lý do…"><select v-model="st" class="input" aria-label="Trạng thái"><option value="">Mọi trạng thái</option><option v-for="(v, k) in RETURN_STATUS" :key="k" :value="k">{{ v }}</option></select></ListTools>
       <div class="table-wrap"><table class="table">
         <thead><tr><th>Ngày</th><th>Đơn</th><th>Khách</th><th>Lý do</th><th>Ảnh</th><th>Hoàn</th><th>Trạng thái</th><th /></tr></thead>
@@ -29,11 +30,12 @@ import ListTools from '../../components/ListTools.vue'
 import Pager from '../../components/Pager.vue'
 import { usePaged } from '../../composables/usePaged'
 import api, { errMsg } from '../../api'
+import AdminLoader from '../../components/admin/AdminLoader.vue'
 import { vnd, d, RETURN_STATUS, PAY_METHOD } from '../../format'
 import { toast } from '../../stores/prefs'
-const list = ref([]), st = ref('')
+const list = ref([]), loading = ref(true), st = ref('')
 const pg = usePaged(computed(() => list.value.filter(r => !st.value || r.status === st.value)), { fields: r => [r.orderCode, r.customerName, r.reason], sorts: { new: { label: 'Mới nhất', fn: (a, b) => b.createdAt.localeCompare(a.createdAt) }, amt: { label: 'Số tiền hoàn lớn', fn: (a, b) => b.refundAmount - a.refundAmount } } })
-const load = async () => { list.value = (await api.get('/admin/returns')).data }
+const load = async () => { loading.value = true; try { list.value = (await api.get('/admin/returns')).data } finally { loading.value = false } }
 const act = async (r, status, ask) => {
   const note = ask ? prompt('Lý do từ chối?') : null
   if (ask && note === null) return

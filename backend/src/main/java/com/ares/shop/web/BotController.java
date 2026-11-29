@@ -19,9 +19,16 @@ import java.util.stream.*;
 public class BotController {
     private final ChatIntentRepo intents; private final BotLogRepo logs; private final ProductRepo products; private final PromotionRepo promos;
     private final OrderRepo orders; private final TicketRepo tickets; private final ChatRepo chats;
+    private final AddressRepo addresses;
+    private final com.ares.shop.service.OrderService orderService;
+    private final com.ares.shop.service.payment.PaymentProps paymentProps;
     private final com.ares.shop.service.AiConsultantService aiService;
-    public BotController(ChatIntentRepo intents, BotLogRepo logs, ProductRepo products, PromotionRepo promos, OrderRepo orders, TicketRepo tickets, ChatRepo chats, com.ares.shop.service.AiConsultantService aiService) {
+    public BotController(ChatIntentRepo intents, BotLogRepo logs, ProductRepo products, PromotionRepo promos, OrderRepo orders, TicketRepo tickets, ChatRepo chats,
+                         AddressRepo addresses, com.ares.shop.service.OrderService orderService,
+                         com.ares.shop.service.payment.PaymentProps paymentProps,
+                         com.ares.shop.service.AiConsultantService aiService) {
         this.intents = intents; this.logs = logs; this.products = products; this.promos = promos; this.orders = orders; this.tickets = tickets; this.chats = chats;
+        this.addresses = addresses; this.orderService = orderService; this.paymentProps = paymentProps;
         this.aiService = aiService;
     }
 
@@ -50,8 +57,9 @@ public class BotController {
                 "combo", "diem thuong", "hang vip", "duoi ", "re hon", "mau khac",
                 "them vao gio", "cho vao gio", "dat giup", "mo gio", "xem gio", "che do toi", "che do sang",
                 "dark mode", "light mode", "dua toi toi", "mo trang", "loc xe", "xem nhanh", "yeu thich",
-                "len dau trang", "di dao", "dung yen", "o yen", "nhay", "lon vong", "bieu dien",
-                "giao dien 2", "giao dien 1", "chi cho");
+                "len dau trang", "giao dien 2", "giao dien 1", "chi cho",
+                "dat hang", "mua luon", "chot don", "dat luon", "thanh toan luon", "dat mua", "ap ma", "san ma",
+                "xoa gio hang", "tang so luong", "doi so luong", "dat ngay");
 
         Matcher om = ORDER.matcher(n);
         if (!askViewedProduct && om.find()) { intent = "order"; orderLookup(om.group(1).toUpperCase(), n, u, r); }
@@ -241,5 +249,118 @@ public class BotController {
         r.put("aiPowered", ai.aiPowered());
         r.put("modelUsed", ai.modelUsed());
         return r;
+    }
+
+    // ===== Shopping Agent: Tự điền thông tin & Đặt đơn trực tiếp trong chat =====
+    @GetMapping("/api/public/bot/{session}/agent-prefill")
+    @Transactional(readOnly = true)
+    public Map<String, Object> agentPrefill(@PathVariable String session, @RequestParam(defaultValue = "0") long subtotal) {
+        User u = Current.userOrNull();
+        Address def = u == null ? null : addresses.findByUserIdOrderByIdDesc(u.id).stream()
+                .sorted((a, b) -> Boolean.compare(b.isDefault, a.isDefault))
+                .findFirst().orElse(null);
+
+        String bestCode = null;
+        long bestDisc = 0;
+        if (subtotal > 0) {
+            for (Promotion p : promos.findByActiveTrue()) {
+                if (!p.isPublic || !p.isValidNow() || subtotal < p.minOrder) continue;
+                long disc = orderService.discount(p, subtotal);
+                if (disc > bestDisc) {
+                    bestDisc = disc;
+                    bestCode = p.code;
+                }
+            }
+        }
+
+        String fullLine = "";
+        if (def != null) {
+            fullLine = java.util.stream.Stream.of(def.line, def.ward, def.district)
+                    .filter(x -> x != null && !x.isBlank())
+                    .map(String::trim)
+                    .collect(Collectors.joining(", "));
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("loggedIn", u != null);
+        out.put("buyerName", def != null && def.receiverName != null && !def.receiverName.isBlank() ? def.receiverName : (u != null ? u.fullName : ""));
+        out.put("phone", def != null && def.phone != null && !def.phone.isBlank() ? def.phone : (u != null && u.phone != null ? u.phone : ""));
+        out.put("email", u != null ? u.email : "");
+        out.put("shippingAddress", fullLine);
+        out.put("city", def != null && def.city != null && !def.city.isBlank() ? def.city : "TP. Hồ Chí Minh");
+        out.put("points", u != null ? u.points : 0);
+        out.put("bestPromoCode", bestCode);
+        out.put("bestDiscount", bestDisc);
+        out.put("freeShipFrom", com.ares.shop.service.OrderService.FREE_SHIP_FROM);
+        return out;
+    }
+
+    public record AgentOrderReq(
+            String buyerName,
+            String phone,
+            String email,
+            String shippingAddress,
+            String city,
+            String note,
+            String promoCode,
+            String paymentMethod,
+            List<com.ares.shop.service.OrderService.ItemReq> items
+    ) {}
+
+    @PostMapping("/api/public/bot/{session}/agent-order")
+    @Transactional
+    public Map<String, Object> agentOrder(@PathVariable String session, @RequestBody AgentOrderReq r) {
+        if (r == null || r.items() == null || r.items().isEmpty()) throw ApiException.bad("Giỏ hàng đặt nhanh đang trống");
+        String buyerName = Optional.ofNullable(r.buyerName()).orElse("").trim();
+        String phone = Optional.ofNullable(r.phone()).orElse("").trim();
+        String addr = Optional.ofNullable(r.shippingAddress()).orElse("").trim();
+        if (buyerName.length() < 2) throw ApiException.bad("Vui lòng nhập họ tên người nhận");
+        if (phone.length() < 8) throw ApiException.bad("Vui lòng nhập số điện thoại hợp lệ");
+        if (addr.length() < 5) throw ApiException.bad("Vui lòng nhập địa chỉ giao hàng chi tiết");
+        String city = (r.city() == null || r.city().isBlank()) ? "TP. Hồ Chí Minh" : r.city().trim();
+
+        User u = Current.userOrNull();
+        Enums.PaymentMethod pm = Enums.PaymentMethod.COD;
+        if (u != null && r.paymentMethod() != null && !r.paymentMethod().isBlank()) {
+            try { pm = Enums.PaymentMethod.valueOf(r.paymentMethod().trim().toUpperCase(Locale.ROOT)); } catch (Exception ignored) {}
+        }
+
+        String email = (r.email() != null && r.email().contains("@"))
+                ? r.email().trim()
+                : (u != null ? u.email : phone.replaceAll("\\D", "") + "@guest.ares.vn");
+
+        var req = new com.ares.shop.service.OrderService.CheckoutReq(
+                buyerName, phone, email, addr, city,
+                (r.note() == null || r.note().isBlank()) ? "Đặt nhanh qua ARES AI Agent" : r.note().trim(),
+                r.promoCode(), 0, pm, null, r.items(),
+                false, null, "STANDARD", null, null, u == null, true, false
+        );
+        CustomerOrder o = orderService.place(u, req);
+
+        BotLog l = new BotLog();
+        l.session = session;
+        l.userId = u == null ? null : u.id;
+        l.question = "[Agent Order] " + buyerName + " · " + r.items().size() + " SP";
+        l.intent = "agent-order";
+        l.matched = true;
+        l.modelUsed = "ARES Shopping Agent";
+        l.answer = "Đơn hàng " + o.code + " · " + com.ares.shop.service.MailService.vnd(o.total);
+        logs.save(l);
+
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("code", o.code);
+        res.put("status", o.status);
+        res.put("paymentStatus", o.paymentStatus);
+        res.put("paymentMethod", o.paymentMethod);
+        res.put("subtotal", o.subtotal);
+        res.put("discount", o.discount);
+        res.put("shippingFee", o.shippingFee);
+        res.put("total", o.total);
+        res.put("etaFrom", o.etaFrom);
+        res.put("etaTo", o.etaTo);
+        res.put("items", o.items.stream().map(i -> i.quantity + " × " + i.productName).toList());
+        if (u != null && o.paymentMethod == Enums.PaymentMethod.BANK_QR) {
+            res.put("bank", paymentProps.bankInfo(o.code, o.total));
+        }
+        return res;
     }
 }
