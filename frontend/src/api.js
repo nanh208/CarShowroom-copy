@@ -90,7 +90,7 @@ function writeSwr(key, data) {
 
 const api = axios.create({
   baseURL: (import.meta.env.VITE_API_URL || '') + '/api',
-  timeout: 18000
+  timeout: 45000
 })
 
 api.interceptors.request.use(cfg => {
@@ -110,9 +110,14 @@ api.interceptors.response.use(r => {
   return r
 }, err => {
   apiPending.value = Math.max(0, apiPending.value - 1)
-  if (err.response?.status === 401 && localStorage.getItem('token')) {
+  if (err.response?.status === 401) {
+    const hadToken = !!localStorage.getItem('token')
+    const url = String(err.config?.url || '')
     localStorage.removeItem('token')
-    if (!location.pathname.startsWith('/login')) location.href = '/login?expired=1'
+    if (!location.pathname.startsWith('/login') && (hadToken || url.includes('/admin') || location.pathname.startsWith('/admin'))) {
+      localStorage.removeItem('user')
+      location.href = '/login?expired=1'
+    }
   }
   return Promise.reject(err)
 })

@@ -35,9 +35,9 @@
           <span class="adm-eq" aria-hidden="true"><i /><i /><i /></span>
           <span>Đang đồng bộ…</span>
         </div>
-        <div v-else class="adm-live-pill" title="Kết nối thời gian thực tới máy chủ ARES & SQL Server">
+        <div v-else class="adm-live-pill" title="Kết nối trực tiếp tới máy chủ ARES & SQL Server">
           <i class="adm-live-led" aria-hidden="true" />
-          <span>Pit-Wall</span>
+          <span>Trực tuyến</span>
           <time class="adm-clock">{{ clockStr }}</time>
         </div>
         <div class="bellwrap">

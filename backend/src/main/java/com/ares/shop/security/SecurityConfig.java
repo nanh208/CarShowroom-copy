@@ -61,7 +61,9 @@ public class SecurityConfig {
         origins.add(frontend);
         if ("http://localhost:5173".equals(frontend)) {
             origins.addAll(List.of("http://localhost:4173", "http://localhost:5174",
-                    "http://localhost:5176", "http://localhost:5177"));
+                    "http://localhost:5176", "http://localhost:5177",
+                    "http://127.0.0.1:5173", "http://127.0.0.1:4173",
+                    "http://127.0.0.1:5174", "http://127.0.0.1:5176", "http://127.0.0.1:5177"));
         }
         Arrays.stream(extraOrigins.split(",")).map(String::trim)
                 .filter(origin -> !origin.isEmpty() && !"*".equals(origin)).forEach(origins::add);

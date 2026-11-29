@@ -24,7 +24,17 @@
       </div>
     </div>
 
-    <AdminLoader v-if="!s" variant="dashboard" label="Đang tổng hợp số liệu showroom…" />
+    <div v-if="statsErr" class="card load-err-box" role="alert">
+      <div>
+        <b>Không tải được dữ liệu tổng quan</b>
+        <p class="muted small" style="margin:4px 0 0">{{ statsErr }}</p>
+      </div>
+      <div class="row" style="gap:8px">
+        <button class="btn btn-sm btn-primary" @click="retryAll">Tải lại</button>
+        <router-link to="/login" class="btn btn-sm btn-outline">Đăng nhập lại</router-link>
+      </div>
+    </div>
+    <AdminLoader v-else-if="!s" variant="dashboard" label="Đang tổng hợp số liệu showroom…" />
     <template v-else>
       <!-- Quick Highlights: Today & Yesterday Revenue -->
       <div v-show="show.stats" class="daily-highlights-strip">
@@ -85,15 +95,15 @@
         </div>
       </div>
 
-      <!-- Live Stock Ticker Tape -->
-      <div v-if="marketItems.length" class="mkt-ticker" aria-label="Bảng điện tử mã xe">
-        <span class="mkt-live-badge"><i /> SÀN ARES</span>
+      <!-- 7-Day SKU Momentum Strip -->
+      <div v-if="marketItems.length" class="mkt-ticker" aria-label="Biến động doanh số 7 ngày">
+        <span class="mkt-live-badge"><i /> BIẾN ĐỘNG 7 NGÀY</span>
         <div class="mkt-track">
           <div class="mkt-strip">
             <router-link v-for="(t, ti) in tickerLoop" :key="'tk-' + ti" to="/admin/products" class="mkt-chip">
               <b>{{ shortTicker(t.sku) }}</b>
-              <span>{{ ty(t.price) }}</span>
-              <em :class="t.changePct > 0 ? 'up' : t.changePct < 0 ? 'down' : 'flat'">{{ t.changePct > 0 ? '▲+' + t.changePct : t.changePct < 0 ? '▼' + t.changePct : '• 0.0' }}%</em>
+              <span class="mkt-price">{{ ty(t.price) }}</span>
+              <em :class="t.changePct > 0 ? 'up' : t.changePct < 0 ? 'down' : 'flat'">{{ t.changePct > 0 ? '+' + t.changePct : t.changePct }}%</em>
             </router-link>
           </div>
         </div>
@@ -105,14 +115,23 @@
         <div class="cb-header">
           <div>
             <div class="cb-title-row">
-              <h3>Hiệu quả kinh doanh &amp; Sàn chứng khoán</h3>
-              <div class="cb-mode-switch">
-                <button :class="['mode-tab', { on: chartMode === 'bars' }]" @click="chartMode = 'bars'">Biểu đồ kết hợp</button>
-                <button :class="['mode-tab', { on: chartMode === 'candles' }]" @click="chartMode = 'candles'">📈 Nến chứng khoán</button>
-                <button :class="['mode-tab', { on: chartMode === 'heatmap' }]" @click="chartMode = 'heatmap'">🟩 Bản đồ sàn</button>
-
+              <h3>Hiệu quả kinh doanh &amp; Doanh thu</h3>
+              <div class="cb-mode-switch" role="tablist" aria-label="Chế độ xem biểu đồ">
+                <button :class="['mode-tab', { on: chartMode === 'bars' }]" @click="chartMode = 'bars'">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7" rx=".5"/><rect x="12" y="6" width="3" height="11" rx=".5"/><rect x="17" y="13" width="3" height="4" rx=".5"/></svg>
+                  <span>Biểu đồ kết hợp</span>
+                </button>
+                <button :class="['mode-tab', { on: chartMode === 'candles' }]" @click="chartMode = 'candles'">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 4v3m0 8v5M7 7h2v8H7zM16 3v4m0 9v4M16 7h2v9h-2z"/></svg>
+                  <span>Nến biên độ</span>
+                </button>
+                <button :class="['mode-tab', { on: chartMode === 'heatmap' }]" @click="chartMode = 'heatmap'">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="8" height="10" rx="1"/><rect x="13" y="3" width="8" height="6" rx="1"/><rect x="3" y="15" width="8" height="6" rx="1"/><rect x="13" y="11" width="8" height="10" rx="1"/></svg>
+                  <span>Bản đồ danh mục</span>
+                </button>
                 <button :class="['mode-tab', { on: chartMode === 'table' }]" @click="chartMode = 'table'">
-                  Bảng kê ({{ dailyList.length }})
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>
+                  <span>Bảng kê ({{ dailyList.length }})</span>
                 </button>
               </div>
             </div>
@@ -131,7 +150,11 @@
         </div>
 
         <!-- KPI Strip -->
-        <div v-if="!k" class="kpis">
+        <div v-if="kpiErr && !k" class="alert alert-error row between" style="margin-bottom:14px">
+          <span>Không tải được chỉ số KPI kỳ này ({{ kpiErr }})</span>
+          <button class="btn btn-sm btn-outline" @click="loadKpi()">Thử lại</button>
+        </div>
+        <div v-else-if="!k" class="kpis">
           <div v-for="i in 6" :key="'ksk' + i" class="kpi">
             <div class="sk" style="height:11px;width:55%;margin-bottom:8px" />
             <div class="sk" style="height:22px;width:78%;margin-bottom:6px" />
@@ -459,12 +482,12 @@
         </div>
       </div>
 
-      <!-- Dedicated Stock-Market Heatmap Widget -->
+      <!-- Dedicated SKU Heatmap Widget -->
       <div v-if="marketSectors.length" v-show="show.market" class="card mkt-card" style="margin-top:24px">
         <div class="row between" style="margin-bottom:12px;gap:10px">
           <div>
-            <h3 style="margin:0">Bản Đồ Chứng Khoán Sản Phẩm (Market Map)</h3>
-            <small class="muted">Kích thước theo doanh số vốn hoá · Màu theo tăng trưởng bán 7 ngày &amp; cảnh báo tồn kho</small>
+            <h3 style="margin:0">Bản đồ tăng trưởng &amp; Tồn kho SKU</h3>
+            <small class="muted">Kích thước theo doanh thu · Màu theo tốc độ bán 7 ngày &amp; cảnh báo tồn kho</small>
           </div>
           <div class="seg seg-compact">
             <button :class="{ on: marketGroup === 'type' }" @click="marketGroup = 'type'">Ngành hàng</button>
@@ -634,18 +657,18 @@
 
 <script setup>
 import { ref, reactive, watch, computed, onMounted } from 'vue'
-import api from '../../api'
+import api, { errMsg } from '../../api'
 import CountUp from '../../components/CountUp.vue'
 import AdminLoader from '../../components/admin/AdminLoader.vue'
 import { vnd, dt, ty, ORDER_STATUS } from '../../format'
 
-const WIDGETS = { stats: 'Chỉ số tổng', chart: 'Biểu đồ hiệu quả', market: 'Bản đồ chứng khoán', top: 'Top bán chạy', low: 'Tồn kho thấp', status: 'Đơn theo trạng thái', recent: 'Đơn mới nhất' }
+const WIDGETS = { stats: 'Chỉ số tổng', chart: 'Biểu đồ hiệu quả', market: 'Bản đồ danh mục SKU', top: 'Top bán chạy', low: 'Tồn kho thấp', status: 'Đơn theo trạng thái', recent: 'Đơn mới nhất' }
 const show = reactive(Object.fromEntries(Object.keys(WIDGETS).map(k => [k, true])))
 let wReady = false, wT
-api.get('/account/prefs').then(r => { if (r.data.dashWidgets) Object.assign(show, r.data.dashWidgets) }).finally(() => { wReady = true })
+api.get('/account/prefs').then(r => { if (r.data?.dashWidgets) Object.assign(show, r.data.dashWidgets) }).catch(() => {}).finally(() => { wReady = true })
 watch(show, v => { if (!wReady) return; clearTimeout(wT); wT = setTimeout(() => api.put('/account/prefs/dashWidgets', { ...v }).catch(() => {}), 400) })
 
-const s = ref(null), k = ref(null)
+const s = ref(null), k = ref(null), statsErr = ref(''), kpiErr = ref('')
 const chartMode = ref('bars') // 'bars' | 'candles' | 'heatmap' | 'table'
 const candleHover = ref(null)
 const marketGroup = ref('type')
@@ -1017,12 +1040,29 @@ function openDayDetail(item) {
 
 const loadKpi = async () => {
   if (from.value > to.value) return
-  k.value = (await api.get('/admin/kpi', { params: { from: from.value, to: to.value } })).data
+  kpiErr.value = ''
+  try {
+    k.value = (await api.get('/admin/kpi', { params: { from: from.value, to: to.value } })).data
+  } catch (e) {
+    kpiErr.value = errMsg(e, 'Không kết nối được máy chủ')
+  }
+}
+
+const loadStats = async () => {
+  statsErr.value = ''
+  try {
+    s.value = (await api.get('/admin/stats')).data
+  } catch (e) {
+    statsErr.value = errMsg(e, 'Không tải được số liệu tổng quan từ máy chủ')
+  }
+}
+
+const retryAll = async () => {
+  await Promise.all([loadStats(), loadKpi()])
 }
 
 onMounted(async () => {
-  const kpiP = loadKpi(); s.value = (await api.get('/admin/stats')).data; await kpiP
-  // kpi & stats loaded in parallel above
+  await retryAll()
 })
 </script>
 
@@ -1346,19 +1386,25 @@ onMounted(async () => {
   .bar-row { grid-template-columns: 90px 1fr 26px; }
   .master-svg { height: 260px; }
 }
-/* ===== Stock-Market Ticker, Candlestick Terminal & Heatmap ===== */
-.mkt-ticker { display: flex; align-items: center; gap: 10px; background: #0f172a; color: #f8fafc; border-radius: 10px; padding: 7px 12px; margin-bottom: 18px; overflow: hidden; border: 1px solid #1e293b; }
-.mkt-live-badge { display: inline-flex; align-items: center; gap: 6px; font-size: .72rem; font-weight: 800; letter-spacing: .06em; color: #34d399; white-space: nowrap; flex-shrink: 0; padding-right: 10px; border-right: 1px solid #334155; }
-.mkt-live-badge i { width: 7px; height: 7px; border-radius: 50%; background: #10b981; animation: adm-led-pulse 2s infinite; }
-.mkt-track { flex: 1; min-width: 0; overflow: hidden; }
-.mkt-strip { display: flex; gap: 18px; width: max-content; animation: mkt-scroll 38s linear infinite; }
+/* ===== 7-Day SKU Strip, Mode Switch, Candlestick & Heatmap ===== */
+.load-err-box { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; border-left: 4px solid var(--danger); margin-bottom: 18px; }
+.mode-tab { display: inline-flex; align-items: center; gap: 6px; }
+.mkt-ticker { display: flex; align-items: center; gap: 12px; background: var(--surface); color: var(--text); border-radius: 10px; padding: 8px 14px; margin-bottom: 18px; overflow: hidden; border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(15, 23, 42, .04); }
+.mkt-live-badge { display: inline-flex; align-items: center; gap: 7px; font-size: .71rem; font-weight: 800; letter-spacing: .05em; color: #b91c1c; background: rgba(185, 28, 28, .08); border: 1px solid rgba(185, 28, 28, .22); padding: 4px 10px; border-radius: 999px; white-space: nowrap; flex-shrink: 0; }
+.mkt-live-badge i { width: 7px; height: 7px; border-radius: 50%; background: #16a34a; animation: adm-led-pulse 2s infinite; }
+.mkt-track { flex: 1; min-width: 0; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 22px, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, transparent, #000 22px, #000 calc(100% - 22px), transparent); }
+.mkt-strip { display: flex; gap: 10px; width: max-content; padding: 1px 18px; animation: mkt-scroll 42s linear infinite; }
 .mkt-ticker:hover .mkt-strip { animation-play-state: paused; }
-.mkt-chip { display: inline-flex; align-items: center; gap: 6px; color: #e2e8f0; text-decoration: none; font-size: .78rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.mkt-chip b { color: #f8fafc; font-weight: 700; }
-.mkt-chip em { font-style: normal; font-weight: 700; }
-.mkt-chip em.up, .c-up { color: #10b981; }
-.mkt-chip em.down, .c-down { color: #ef4444; }
-.mkt-chip em.flat { color: #94a3b8; }
+.mkt-chip { display: inline-flex; align-items: center; gap: 7px; color: var(--text); background: var(--bg-2); border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; text-decoration: none; font-size: .76rem; white-space: nowrap; font-variant-numeric: tabular-nums; transition: border-color .16s ease, transform .16s ease; }
+.mkt-chip:hover { border-color: var(--accent); transform: translateY(-1px); }
+.mkt-chip b { color: var(--text); font-weight: 700; }
+.mkt-price { color: var(--text-2); font-weight: 500; }
+.mkt-chip em { font-style: normal; font-weight: 700; font-size: .71rem; padding: 1px 6px; border-radius: 999px; }
+.mkt-chip em.up { color: #15803d; background: rgba(22, 163, 74, .12); }
+.mkt-chip em.down { color: #b91c1c; background: rgba(220, 38, 38, .10); }
+.mkt-chip em.flat { color: var(--muted); background: rgba(100, 116, 139, .12); }
+.c-up { color: #10b981; }
+.c-down { color: #ef4444; }
 @keyframes mkt-scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
 
 .candle-stage { background: #0b1120; border: 1px solid #1e293b; border-radius: 12px; padding: 14px 16px 18px; color: #e2e8f0; }
