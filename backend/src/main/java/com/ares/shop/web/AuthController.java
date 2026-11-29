@@ -80,7 +80,7 @@ public class AuthController {
         try {
             String[] r = oauth.begin(provider, frontend);
             cookie = ResponseCookie.from(OAuthService.STATE_COOKIE, r[0]).httpOnly(true).secure(oauth.secureCookie())
-                    .sameSite("Lax").path("/api/auth/oauth").maxAge(600).build();
+                    .sameSite("Lax").path("/").maxAge(1800).build();
             target = r[1];
         } catch (ApiException e) {
             target = oauth.frontend() + "/login?error=" + java.net.URLEncoder.encode(e.getMessage(), java.nio.charset.StandardCharsets.UTF_8);
@@ -95,9 +95,13 @@ public class AuthController {
     public ResponseEntity<Void> callback(@PathVariable String provider, @RequestParam(required = false) String code,
                                          @RequestParam(required = false) String state, @RequestParam(required = false) String error,
                                          @CookieValue(name = OAuthService.STATE_COOKIE, required = false) String cookieState) {
-        String target = oauth.handleCallback(provider, code, state, cookieState, error);
+        String effectiveCookie = cookieState;
+        if ((effectiveCookie == null || effectiveCookie.isBlank()) && !oauth.secureCookie() && oauth.hasPendingState(provider, state)) {
+            effectiveCookie = state;
+        }
+        String target = oauth.handleCallback(provider, code, state, effectiveCookie, error);
         ResponseCookie clear = ResponseCookie.from(OAuthService.STATE_COOKIE, "").httpOnly(true).secure(oauth.secureCookie())
-                .sameSite("Lax").path("/api/auth/oauth").maxAge(0).build();
+                .sameSite("Lax").path("/").maxAge(0).build();
         return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(target)).header(HttpHeaders.SET_COOKIE, clear.toString()).build();
     }
 

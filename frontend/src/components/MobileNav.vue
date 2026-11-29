@@ -39,6 +39,7 @@ import A11yPanel from './A11yPanel.vue'
 const auth = useAuth(), prefs = usePrefs(), router = useRouter(), route = useRoute()
 const q = ref(''), closeBtn = ref(null)
 const links = [
+  { label: 'Giới thiệu ARES', to: '/about' },
   { label: 'Xe mô hình', to: { path: '/products', query: { type: 'MODEL,DISPLAY' } } },
   { label: 'Xe RC', to: { path: '/products', query: { type: 'RC' } } },
   { label: 'Phụ kiện', to: { path: '/products', query: { grp: 'ACCESSORY' } } },

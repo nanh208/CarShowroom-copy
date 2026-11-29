@@ -60,6 +60,8 @@ public class OrderService {
 
     @org.springframework.beans.factory.annotation.Autowired private CarrierShippingService carriers;
     @org.springframework.beans.factory.annotation.Autowired private OrderAssignmentService assignmentService;
+    @org.springframework.beans.factory.annotation.Autowired(required = false) private PublicCatalogCacheService catalogCache;
+    @org.springframework.beans.factory.annotation.Autowired(required = false) private org.springframework.context.ApplicationEventPublisher events;
 
     public static final long REFERRAL_DISCOUNT = 50_000; public static final int REFERRAL_REWARD = 100;
     private static final Object STOCK_LOCK = new Object();
@@ -553,6 +555,13 @@ public class OrderService {
         };
 
         try { mail.invoice(saved); } catch (Exception ignored) {}
+        if (events != null) {
+            try { events.publishEvent(new OrderEvents.OrderPlaced(saved)); } catch (Exception ignored) {}
+        }
+        if (catalogCache != null) {
+            catalogCache.evictPrefix("products:");
+            catalogCache.evictPrefix("catalog:flash");
+        }
 
         if (u != null) carts.findByUserId(u.id).ifPresent(carts::delete); else if (o.email != null) carts.findByEmailIgnoreCase(o.email).ifPresent(carts::delete);
 
@@ -654,6 +663,7 @@ public class OrderService {
             products.save(p); log(p, v, it.quantity, reason, "system");
 
         });
+        if (catalogCache != null) catalogCache.evictPrefix("products:");
 
     }
 

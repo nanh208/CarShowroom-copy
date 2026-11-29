@@ -3,6 +3,7 @@ package com.ares.shop.web;
 import com.ares.shop.model.*;
 import com.ares.shop.repo.*;
 import com.ares.shop.security.JwtService;
+import com.ares.shop.service.payment.GatewayReconciliationService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -15,9 +16,10 @@ public class AccountController {
     private final PointRepo points; private final ReturnRepo returns; private final PasswordEncoder enc;
     private final com.ares.shop.service.OrderService orderService;
     private final JwtService jwt;
+    private final GatewayReconciliationService reconciler;
 
-    public AccountController(UserRepo users, AddressRepo addresses, OrderRepo orders, PointRepo points, ReturnRepo returns, PasswordEncoder enc, com.ares.shop.service.OrderService orderService, JwtService jwt) {
-        this.users = users; this.addresses = addresses; this.orders = orders; this.points = points; this.returns = returns; this.enc = enc; this.orderService = orderService; this.jwt = jwt;
+    public AccountController(UserRepo users, AddressRepo addresses, OrderRepo orders, PointRepo points, ReturnRepo returns, PasswordEncoder enc, com.ares.shop.service.OrderService orderService, JwtService jwt, GatewayReconciliationService reconciler) {
+        this.users = users; this.addresses = addresses; this.orders = orders; this.points = points; this.returns = returns; this.enc = enc; this.orderService = orderService; this.jwt = jwt; this.reconciler = reconciler;
     }
 
     public record ProfileReq(String fullName, String phone, String avatarUrl) {}
@@ -78,7 +80,7 @@ public class AccountController {
 
     // ===== Lịch sử =====
     @GetMapping("/orders")
-    public List<CustomerOrder> orders() { return orders.findByUserIdOrderByCreatedAtDesc(Current.user().id); }
+    public List<CustomerOrder> orders() { return reconciler.reconcileList(orders.findByUserIdOrderByCreatedAtDesc(Current.user().id)); }
 
     /** Điểm thành viên + lịch sử. */
     @GetMapping("/points")

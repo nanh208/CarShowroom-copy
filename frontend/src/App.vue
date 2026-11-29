@@ -8,7 +8,7 @@
     <HolidayBanner />
     <HolidayDecorOverlay />
     <HolidayEffects />
-    <AppHeader /><div v-if="theme === 'v1' && !['/','/support'].includes($route.path) && !/^\/auctions\/\d+/.test($route.path)" class="journal-masthead"><span>ARES SELECT / VOL. 01</span><span>RC &amp; COLLECTIBLE OBJECTS</span><router-link to="/collections">Khám phá bộ sưu tập ↗</router-link></div>
+    <AppHeader /><div v-if="theme === 'v1' && !['/','/support','/about'].includes($route.path) && !/^\/auctions\/\d+/.test($route.path)" class="journal-masthead"><span>ARES SELECT / VOL. 01</span><span>RC &amp; COLLECTIBLE OBJECTS</span><router-link to="/collections">Khám phá bộ sưu tập ↗</router-link></div>
     <main>
       <router-view v-slot="{ Component, route }">
         <transition name="page" mode="out-in"><component :is="Component" :key="route.path" /></transition>
@@ -16,6 +16,7 @@
     </main>
     <AppFooter />
     <ChatWidget />
+    <AgentCursor />
     <CompareBar />
     <TabBar />
     <MobileNav />
@@ -34,6 +35,7 @@ import { loadAppearance, theme } from './stores/theme'
 loadAppearance()
 import AppFooter from './components/AppFooter.vue'
 import ChatWidget from './components/ChatWidget.vue'
+import AgentCursor from './components/AgentCursor.vue'
 import CompareBar from './components/CompareBar.vue'
 import Toasts from './components/Toasts.vue'
 import RoadProgress from './components/RoadProgress.vue'

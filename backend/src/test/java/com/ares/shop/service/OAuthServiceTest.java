@@ -12,7 +12,13 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 
+import org.springframework.http.MediaType;
+import org.springframework.mock.env.MockEnvironment;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestClient;
+
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -86,5 +92,34 @@ class OAuthServiceTest {
         assertEquals("FACEBOOK", created.provider);
         // lần sau đăng nhập thẳng bằng facebookId
         assertTrue(oauth.resolve(new OAuthService.Profile("facebook", "fb-999", null, false, "No Mail", null)).startsWith("ticket="));
+    }
+
+    @Test void facebookProfileDoesNotDoubleEncodeRedirectUriOrCode() {
+        MockEnvironment env = new MockEnvironment()
+                .withProperty("app.oauth.facebook.client-id", "fb-app-1")
+                .withProperty("app.oauth.facebook.client-secret", "fb-secret-1")
+                .withProperty("app.oauth.facebook.graph-version", "v27.0")
+                .withProperty("app.oauth.redirect-base", "http://localhost:8080");
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(req -> {
+            String uri = req.getURI().toString();
+            assertTrue(uri.contains("redirect_uri=http%3A%2F%2Flocalhost%3A8080%2Fapi%2Fauth%2Foauth%2Ffacebook%2Fcallback"), uri);
+            assertTrue(uri.contains("code=AQB%2Btest%2Fcode%3D1"), uri);
+            assertFalse(uri.contains("%25"), uri);
+        }).andRespond(withSuccess("{\"access_token\":\"tok+1/2=\"}", MediaType.APPLICATION_JSON));
+        server.expect(req -> {
+            String uri = req.getURI().toString();
+            assertTrue(uri.contains("/v27.0/me?"), uri);
+            assertTrue(uri.contains("access_token=tok%2B1%2F2%3D"), uri);
+            assertFalse(uri.contains("%25"), uri);
+        }).andRespond(withSuccess("{\"id\":\"12345\",\"name\":\"Fb User\",\"email\":\"fb@example.com\"}", MediaType.APPLICATION_JSON));
+
+        OAuthService svc = new OAuthService(env, users, null, builder.build());
+        OAuthService.Profile p = svc.facebookProfile("AQB+test/code=1");
+        assertEquals("12345", p.providerId());
+        assertEquals("fb@example.com", p.email());
+        assertTrue(p.emailVerified());
+        server.verify();
     }
 }

@@ -53,3 +53,6 @@ ly/
 .env.mssql
 ~$*
 carshowroom-learning-map/
+zalo-qr-bridge/node_modules/
+zalo-qr-bridge/.zalo-session.json
+zalo-qr-bridge/.zalo-threads.json

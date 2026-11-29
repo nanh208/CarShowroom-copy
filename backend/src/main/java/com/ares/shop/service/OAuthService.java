@@ -14,7 +14,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
+import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -35,7 +37,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class OAuthService {
     private static final Logger log = LoggerFactory.getLogger(OAuthService.class);
     public static final String STATE_COOKIE = "ares_oauth_state";
-    static final long STATE_TTL_MS = 10 * 60_000L, TICKET_TTL_MS = 2 * 60_000L, PENDING_TTL_MS = 15 * 60_000L;
+    static final long STATE_TTL_MS = 30 * 60_000L, TICKET_TTL_MS = 2 * 60_000L, PENDING_TTL_MS = 15 * 60_000L;
 
     private final Environment env; private final UserRepo users; private final JwtService jwt;
     private final RestClient http;
@@ -90,6 +92,11 @@ public class OAuthService {
         return !prop(provider, "client-id").isBlank() && !prop(provider, "client-secret").isBlank();
     }
     public boolean secureCookie() { return redirectBase().startsWith("https://"); }
+    public boolean hasPendingState(String provider, String state) {
+        if (provider == null || state == null || state.isBlank()) return false;
+        PendingState ps = states.get(state);
+        return ps != null && ps.exp() >= System.currentTimeMillis() && ps.provider().equals(provider);
+    }
     private String fbVersion() { String v = prop("facebook", "graph-version"); return v.isBlank() ? "v19.0" : v; }
     private static String enc(String s) { return URLEncoder.encode(s == null ? "" : s, StandardCharsets.UTF_8); }
 
@@ -159,6 +166,9 @@ public class OAuthService {
             return destination + "/oauth-callback?" + resolve(p);
         } catch (ApiException e) {
             return fail(destination, e.getMessage());
+        } catch (RestClientResponseException e) {
+            log.warn("OAuth {} callback lỗi HTTP {}: {}", provider, e.getStatusCode(), e.getResponseBodyAsString());
+            return fail(destination, "Đăng nhập " + provider + " thất bại");
         } catch (Exception e) {
             log.warn("OAuth {} callback lỗi: {}", provider, e.getClass().getSimpleName());
             return fail(destination, "Đăng nhập " + provider + " thất bại");
@@ -189,14 +199,17 @@ public class OAuthService {
     @SuppressWarnings("unchecked")
     Profile facebookProfile(String code) {
         String v = fbVersion();
-        Map<String, Object> tok = http.get().uri("https://graph.facebook.com/" + v + "/oauth/access_token?client_id="
+        // Use URI.create so RestClient does not double-encode already percent-encoded query values.
+        URI tokenUri = URI.create("https://graph.facebook.com/" + v + "/oauth/access_token?client_id="
                 + enc(prop("facebook", "client-id")) + "&client_secret=" + enc(prop("facebook", "client-secret"))
-                + "&redirect_uri=" + enc(redirectUri("facebook")) + "&code=" + enc(code)).retrieve().body(Map.class);
+                + "&redirect_uri=" + enc(redirectUri("facebook")) + "&code=" + enc(code));
+        Map<String, Object> tok = http.get().uri(tokenUri).retrieve().body(Map.class);
         Object at = tok == null ? null : tok.get("access_token");
         if (at == null) throw ApiException.bad("Facebook không trả access token");
         String proof = Hmac.sha256Hex(prop("facebook", "client-secret"), String.valueOf(at));
-        Map<String, Object> info = http.get().uri("https://graph.facebook.com/" + v + "/me?fields=id,name,email,picture.type(large)&access_token="
-                + enc(String.valueOf(at)) + "&appsecret_proof=" + proof).retrieve().body(Map.class);
+        URI meUri = URI.create("https://graph.facebook.com/" + v + "/me?fields=id,name,email,picture.type(large)&access_token="
+                + enc(String.valueOf(at)) + "&appsecret_proof=" + proof);
+        Map<String, Object> info = http.get().uri(meUri).retrieve().body(Map.class);
         if (info == null || info.get("id") == null) throw ApiException.bad("Không đọc được hồ sơ Facebook");
         String avatar = null;
         if (info.get("picture") instanceof Map<?, ?> pic && pic.get("data") instanceof Map<?, ?> d) avatar = (String) d.get("url");

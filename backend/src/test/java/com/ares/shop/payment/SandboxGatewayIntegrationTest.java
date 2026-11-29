@@ -287,4 +287,56 @@ class SandboxGatewayIntegrationTest {
         assertTrue(activated.active);
         assertFalse(emailLogs.findTop50ByToAddrIgnoreCaseOrderByCreatedAtDesc("friend@ares.test").isEmpty());
     }
+
+    @Test
+    void moMoSupportsWebChannelsAndRejectsTamperedReturn() throws Exception {
+        assertTrue(com.ares.shop.service.MoMoService.supportsRequestType("payWithATM"));
+        assertTrue(com.ares.shop.service.MoMoService.supportsRequestType("payWithCC"));
+        assertTrue(com.ares.shop.service.MoMoService.supportsRequestType("captureWallet"));
+        assertTrue(com.ares.shop.service.MoMoService.supportsRequestType(""));
+        assertFalse(com.ares.shop.service.MoMoService.supportsRequestType("invalidType"));
+
+        User u = testUser();
+        CustomerOrder o = newOrder(u, 180_000L, Enums.PaymentMethod.MOMO);
+        o.transactionRef = "MOMO-PENDING:" + o.code + "_1731200000000";
+        orders.save(o);
+
+        mvc.perform(get("/api/payment/momo/return")
+                        .param("orderId", o.code + "_BAD")
+                        .param("resultCode", "0")
+                        .param("signature", "BADSIG"))
+                .andExpect(status().isFound())
+                .andExpect(header().string("Location", "http://localhost:5173/orders/" + o.code + "?gw=momo&pay_status=invalid"));
+        assertEquals(Enums.PaymentStatus.UNPAID, orders.findByCode(o.code).orElseThrow().paymentStatus);
+    }
+
+    @Test
+    void unpaidOwnerCanSwitchPaymentMethodAndPaidOrderIsBlocked() throws Exception {
+        User u = testUser();
+        String token = jwt.generate(u);
+        CustomerOrder o = newOrder(u, 250_000L, Enums.PaymentMethod.MOMO);
+        o.transactionRef = "MOMO-PENDING:" + o.code + "_1731200000001";
+        orders.save(o);
+
+        mvc.perform(post("/api/orders/" + o.code + "/payment-method")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"paymentMethod\":\"ZALOPAY\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paymentMethod").value("ZALOPAY"));
+
+        CustomerOrder switched = orders.findByCode(o.code).orElseThrow();
+        assertEquals(Enums.PaymentMethod.ZALOPAY, switched.paymentMethod);
+        assertNull(switched.transactionRef);
+
+        switched.paymentStatus = Enums.PaymentStatus.PAID;
+        switched.paidAmount = 250_000L;
+        orders.save(switched);
+
+        mvc.perform(post("/api/orders/" + o.code + "/payment-method")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"paymentMethod\":\"COD\"}"))
+                .andExpect(status().isBadRequest());
+    }
 }

@@ -56,6 +56,7 @@ public class PaymentController {
     private final ZaloPaySandboxService zaloPaySandbox;
     private final OnePaySandboxService onePaySandbox;
     private final PaymentConfirmationService confirm;
+    private final GatewayReconciliationService reconciler;
     private final Map<String, BankWebhookProvider> providers = new HashMap<>();
     private final boolean devSimulate;
     private final Set<String> allowedOrigins;
@@ -66,6 +67,7 @@ public class PaymentController {
                              VnPayService vnPay, MoMoService moMo, PayOsService payOs, PaymentProps props,
                              PaymentConfirmationService confirm, List<BankWebhookProvider> list,
                              ZaloPaySandboxService zaloPaySandbox, OnePaySandboxService onePaySandbox,
+                             GatewayReconciliationService reconciler,
                              @Value("${app.payment.dev-simulate.enabled:false}") boolean devSimulate,
                              @Value("${app.frontend-origins:}") String extraOrigins) {
         this.orders = orders;
@@ -79,6 +81,7 @@ public class PaymentController {
         this.confirm = confirm;
         this.zaloPaySandbox = zaloPaySandbox;
         this.onePaySandbox = onePaySandbox;
+        this.reconciler = reconciler;
         this.devSimulate = false; // Provider sandbox only; never self-confirm a payment.
         list.forEach(p -> providers.put(p.name().toLowerCase(Locale.ROOT), p));
         this.allowedOrigins = buildAllowedOrigins(props.frontendUrl, extraOrigins);
@@ -245,8 +248,12 @@ public class PaymentController {
         CustomerOrder o = payable(own(body.get("orderCode")));
         rememberOrigin(o.code, req, body.get("returnOrigin"));
         long amount = PaymentConfirmationService.amountDue(o);
+        String requestType = body.getOrDefault("requestType", "");
+        if (!MoMoService.supportsRequestType(requestType)) {
+            throw ApiException.bad("Phương thức MoMo không hợp lệ");
+        }
         try {
-            Map<String, Object> res = moMo.createPayment(o, amount);
+            Map<String, Object> res = moMo.createPayment(o, amount, requestType);
             o.transactionRef = "MOMO-PENDING:" + res.get("orderId");
             orders.save(o);
             res.put("orderCode", o.code); res.put("amount", amount);
@@ -442,6 +449,21 @@ public class PaymentController {
         String merchTxnRef = p.getOrDefault("vpc_MerchTxnRef", "");
         String code = OnePaySandboxService.orderCodeOf(merchTxnRef, p.get("vpc_OrderInfo"));
         if (!onePaySandbox.verifyReturn(p)) {
+            CustomerOrder o = confirm.find(code).orElse(null);
+            if (o != null && !merchTxnRef.isBlank() && ("ONEPAY-PENDING:" + merchTxnRef).equals(o.transactionRef)) {
+                try {
+                    var qr = onePaySandbox.queryDr(merchTxnRef);
+                    if (qr.paid() && qr.amount() == PaymentConfirmationService.amountDue(o)) {
+                        String txId = firstNonBlank(qr.transactionNo(), merchTxnRef);
+                        Result r = safeApply(() -> confirm.applyGateway("ONEPAY", txId, o.code, qr.amount(), qr.rawBody(), Enums.PaymentMethod.ONEPAY));
+                        boolean ok = r == Result.APPLIED || r == Result.ALREADY_PAID
+                                || (r == Result.DUPLICATE && confirm.find(o.code).map(ord -> ord.paymentStatus == Enums.PaymentStatus.PAID).orElse(false));
+                        if (ok) return redirectToOrderPage(o.code, "onepay", "success");
+                    }
+                } catch (Exception e) {
+                    log.warn("OnePAY return QueryDR fallback failed for {}: {}", code, e.getMessage());
+                }
+            }
             return redirectToOrderPage(code, "onepay", "invalid");
         }
         if (!"0".equals(p.get("vpc_TxnResponseCode"))) {
@@ -649,6 +671,7 @@ public class PaymentController {
     public Map<String, Object> checkStatus(@PathVariable String code) {
         CustomerOrder o = orders.findByCode(code.trim().toUpperCase(Locale.ROOT))
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy đơn hàng " + code));
+        o = reconciler.reconcileIfPending(o);
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("code", o.code);
         m.put("paymentStatus", o.paymentStatus != null ? o.paymentStatus.name() : "UNPAID");
@@ -724,12 +747,41 @@ public class PaymentController {
         return ResponseEntity.noContent().build();
     }
 
-    /** Browser return never mutates an order, even with a valid provider signature. */
+    /** Return URL xác thực chữ ký hoặc đối chiếu mã giao dịch PENDING rồi truy vấn server-to-server /v2/gateway/api/query để chốt đơn. */
     @GetMapping("/momo/return")
     public ResponseEntity<Void> moMoReturn(@RequestParam Map<String, String> p) {
-        String code = MoMoService.orderCodeOf(p.get("orderId"));
-        if (!moMo.verifyIpn(p)) return redirectToOrderPage(code, "momo", "invalid");
-        return redirectToOrderPage(code, "momo", "0".equals(p.get("resultCode")) ? "pending" : "failed");
+        String momoOrderId = p.getOrDefault("orderId", "");
+        String code = MoMoService.orderCodeOf(momoOrderId);
+        CustomerOrder o = confirm.find(code).orElse(null);
+        boolean sigOk = moMo.verifyIpn(p);
+        boolean matchesPending = o != null && !momoOrderId.isBlank() && ("MOMO-PENDING:" + momoOrderId).equals(o.transactionRef);
+        if (!sigOk && !matchesPending) {
+            return redirectToOrderPage(code, "momo", "invalid");
+        }
+        if (o == null) return redirectToOrderPage(code, "momo", "failed");
+        if (o.paymentStatus == Enums.PaymentStatus.PAID) return redirectToOrderPage(o.code, "momo", "success");
+        if (!"0".equals(p.get("resultCode"))) return redirectToOrderPage(o.code, "momo", "failed");
+
+        try {
+            var qr = moMo.queryTransaction(momoOrderId);
+            if (qr.resultCode() == 0) {
+                if (qr.amount() != PaymentConfirmationService.amountDue(o)) {
+                    return redirectToOrderPage(o.code, "momo", "failed");
+                }
+                String txId = firstNonBlank(qr.transId(), p.get("transId"), momoOrderId);
+                Result r = safeApply(() -> confirm.applyGateway("MOMO", txId, o.code, qr.amount(), qr.rawJson(), Enums.PaymentMethod.MOMO));
+                boolean ok = r == Result.APPLIED || r == Result.ALREADY_PAID
+                        || (r == Result.DUPLICATE && confirm.find(o.code).map(ord -> ord.paymentStatus == Enums.PaymentStatus.PAID).orElse(false));
+                return redirectToOrderPage(o.code, "momo", ok ? "success" : "failed");
+            }
+            if (qr.resultCode() == 1000) {
+                return redirectToOrderPage(o.code, "momo", "pending");
+            }
+            return redirectToOrderPage(o.code, "momo", "failed");
+        } catch (Exception e) {
+            log.warn("MoMo return query fallback to pending for {}: {}", o.code, e.getMessage());
+            return redirectToOrderPage(o.code, "momo", "pending");
+        }
     }
 
     // ------------------------------------------------------------------ Webhook ngân hàng (SePay / payOS / Casso)

@@ -337,7 +337,7 @@ watch(() => route.params.id, id => id && load(), { immediate: true })
 
 .pd { padding-bottom: 120px; }
 .carousel { position: relative; height: 500px; border-radius: 12px; overflow: hidden; background: var(--tile); }
-.photo { width: 100%; height: 100%; object-fit: contain; background: #f1f1f1; }
+.photo { width: 100%; height: 100%; object-fit: contain; background: var(--tile); }
 .fade-enter-active { transition: opacity .15s ease-out; } .fade-enter-from { opacity: 0; }
 .arr { position: absolute; z-index: 5; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: none; background: rgba(255,255,255,.9); font-size: 1.8rem; line-height: 1; cursor: pointer; color: #333; transition: .2s; }
 .arr.l { left: 16px; } .arr.r { right: 16px; } .arr:hover { background: #fff; }
@@ -358,7 +358,7 @@ watch(() => route.params.id, id => id && load(), { immediate: true })
 .pricecol { text-align: right; flex-shrink: 0; } .pricecol .old-price { margin: 0; } .pricecol .price-lg { color: var(--text); } .pricecol small { color: var(--success); font-weight: 600; font-size: .82rem; }
 .variants { margin-top: 16px; } .vl { font-size: .9rem; color: var(--muted); } .vl b { color: var(--text); }
 .vlist { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.vbtn { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; text-align: left; padding: 8px 12px; border: 1.5px solid var(--border); background: #fff; border-radius: 8px; cursor: pointer; font-family: inherit; transition: .2s; }
+.vbtn { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; text-align: left; padding: 8px 12px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px; cursor: pointer; font-family: inherit; transition: .2s; }
 .vbtn i { grid-row: span 2; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }
 .vbtn span { font-weight: 600; font-size: .86rem; } .vbtn small { color: var(--muted); font-size: .74rem; }
 .vbtn.on { border-color: var(--bronze); background: var(--bronze-soft); } .vbtn.out { opacity: .45; cursor: not-allowed; }
@@ -375,22 +375,22 @@ watch(() => route.params.id, id => id && load(), { immediate: true })
 .ph { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 12px; flex-wrap: wrap; } .ph h2 { font-size: 1.2rem; }
 .rv-title { display: flex; gap: 10px; align-items: center; }
 .filters { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.fchip { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 4px 12px; font: inherit; font-size: .8rem; cursor: pointer; } .fchip.on { border-color: var(--bronze); color: var(--bronze); font-weight: 600; }
+.fchip { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: .8rem; cursor: pointer; } .fchip.on { border-color: var(--bronze); color: var(--bronze); font-weight: 600; }
 .link { background: none; border: none; color: var(--muted); cursor: pointer; font: inherit; font-size: .88rem; } .link:hover { color: var(--bronze); }
-.rate-pill { background: #fff; border-radius: 999px; padding: 3px 10px; font-size: .82rem; font-weight: 700; color: #b58a00; } .rate-pill.sm { font-size: .75rem; }
+.rate-pill { background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px; font-size: .82rem; font-weight: 700; color: #b58a00; } .rate-pill.sm { font-size: .75rem; }
 .rv-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; } .rv-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.rv { background: #fff; border-radius: 10px; padding: 14px 16px; }
+.rv { background: var(--surface); color: var(--text); border-radius: 10px; padding: 14px 16px; }
 .rv-h { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; } .rv-h > div { flex: 1; } .vb { color: var(--success); }
 .av { width: 34px; height: 34px; border-radius: 50%; background: var(--bronze); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; }
 .rv p { color: var(--text-2); font-size: .9rem; line-height: 1.6; }
 .rimgs { display: flex; gap: 6px; margin-top: 8px; } .rimgs img { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; }
-.rv-form { margin-top: 14px; background: #fff; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.rv-form { margin-top: 14px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 .rf1, .rf2 { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; } .rf2 .btn { margin-left: auto; }
 .up { border: 1px dashed var(--bronze); color: var(--bronze); border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: .85rem; }
 .thumb-up { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; cursor: pointer; }
 .rv-login { margin-top: 12px; color: var(--muted); font-size: .9rem; }
 .qa-form { display: flex; gap: 10px; margin-bottom: 12px; } .qa-form .input { flex: 1; padding: 8px 12px; }
-.qa { background: #fff; border-radius: 10px; padding: 12px 16px; margin-top: 8px; }
+.qa { background: var(--surface); color: var(--text); border-radius: 10px; padding: 12px 16px; margin-top: 8px; }
 .q, .a { display: grid; grid-template-columns: 44px 1fr; column-gap: 8px; font-size: .9rem; } .q b { color: var(--bronze); } .a { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); } .a b { color: var(--success); }
 .q small, .a small { grid-column: 2; color: var(--muted); font-size: .75rem; } .a.pending { display: block; color: var(--muted); font-size: .82rem; }
 .promo { display: grid; grid-template-columns: 1fr 1fr; margin-top: 24px; min-height: 170px; border-radius: 12px; overflow: hidden; background: #13235a; color: #fff; }
@@ -402,14 +402,14 @@ watch(() => route.params.id, id => id && load(), { immediate: true })
 .block { margin-top: 32px; }
 .recent { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
 .rc { display: flex; flex-direction: column; gap: 4px; color: var(--text); font-size: .82rem; } .rc img { width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: 8px; } .rc b { font-weight: 500; } .rc span { color: var(--muted); }
-.buybar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; background: #fff; box-shadow: 0 -6px 24px rgba(0,0,0,.1); border-top: 1px solid var(--border); animation: up .2s ease-out; }
+.buybar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; background: var(--surface); color: var(--text); box-shadow: 0 -6px 24px rgba(0,0,0,.2); border-top: 1px solid var(--border); animation: up .2s ease-out; }
 @keyframes up { from { transform: translateY(100%); } }
 .bb-in { max-width: 1180px; margin: 0 auto; padding: 10px 24px; display: flex; align-items: center; gap: 14px; }
 .bb-l { display: flex; gap: 12px; align-items: center; flex: 1; min-width: 0; }
 .bb-l img { width: 72px; height: 48px; object-fit: cover; border-radius: 6px; } .bb-l b { display: block; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mode { padding: 5px 10px; font-size: .82rem; margin-top: 3px; width: 300px; }
 .ok { color: var(--success); } .out { color: var(--danger); }
-.qty { display: flex; align-items: center; border: 1px solid var(--border); border-radius: 8px; } .qty button { width: 30px; height: 34px; border: none; background: none; cursor: pointer; font-size: 1rem; } .qty span { width: 26px; text-align: center; }
+.qty { display: flex; align-items: center; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); } .qty button { width: 30px; height: 34px; border: none; background: none; color: var(--text); cursor: pointer; font-size: 1rem; } .qty span { width: 26px; text-align: center; }
 .bb-price { text-align: right; } .bb-price small { display: block; color: var(--danger); font-size: .72rem; font-weight: 600; } .bb-price b { font-size: 1.15rem; white-space: nowrap; }
 @media (max-width: 899px) {
   .buybar { bottom: var(--tabbar-h, 0px); }

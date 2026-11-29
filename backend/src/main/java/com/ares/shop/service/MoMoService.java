@@ -78,21 +78,47 @@ public class MoMoService {
         return "https://test-payment.momo.vn/v2/gateway/api/ipn";
     }
 
+    public static boolean supportsRequestType(String requestType) {
+        return requestType == null || requestType.isBlank()
+                || Set.of("captureWallet", "payWithATM", "payWithCC").contains(requestType.trim());
+    }
+
     /** Dùng URL mặc định: redirect về backend, IPN về /api/payment/momo/ipn (hoặc fallback khi chạy local). */
     public Map<String, Object> createPayment(CustomerOrder order, long amount) throws Exception {
-        return createPayment(order, amount, toPublicSafeRedirect(props.backendBase()) + "/api/payment/momo/return", toPublicSafeIpn(props.backendBase()));
+        return createPayment(order, amount, "");
+    }
+
+    /** Dùng URL mặc định với requestType tuỳ chọn (payWithATM / payWithCC / captureWallet). */
+    public Map<String, Object> createPayment(CustomerOrder order, long amount, String requestType) throws Exception {
+        if (!supportsRequestType(requestType)) {
+            throw new IllegalArgumentException("Phương thức MoMo không hợp lệ");
+        }
+        String resolved = requestType == null || requestType.isBlank()
+                ? (props.momoEndpoint != null && props.momoEndpoint.startsWith("https://test-payment.momo.vn")
+                    ? "payWithATM" : "captureWallet")
+                : requestType.trim();
+        return createPayment(order, amount, toPublicSafeRedirect(props.backendBase()) + "/api/payment/momo/return",
+                toPublicSafeIpn(props.backendBase()), resolved);
     }
 
     /** Tạo giao dịch trên cổng MoMo. Lỗi => ném exception (không còn link/QR giả). */
     public Map<String, Object> createPayment(CustomerOrder order, long amount, String redirectUrl, String ipnUrl) throws Exception {
+        return createPayment(order, amount, redirectUrl, ipnUrl, "captureWallet");
+    }
+
+    /** Tạo giao dịch trên cổng MoMo với requestType chỉ định. */
+    public Map<String, Object> createPayment(CustomerOrder order, long amount, String redirectUrl, String ipnUrl, String requestType) throws Exception {
         if (!ready()) throw new IllegalStateException("MoMo chưa được cấu hình");
+        if (!supportsRequestType(requestType)) {
+            throw new IllegalArgumentException("Phương thức MoMo không hợp lệ");
+        }
         String orderId = order.code + "_" + System.currentTimeMillis();
         String requestId = UUID.randomUUID().toString();
         String orderInfo = "Thanh toan don hang " + order.code + " tai ARES Toys";
         String extraData = "";
-        String requestType = "captureWallet";
+        String effectiveType = requestType == null || requestType.isBlank() ? "captureWallet" : requestType.trim();
         String raw = createRawSignature(props.momoAccessKey, amount, extraData, ipnUrl, orderId, orderInfo,
-                props.momoPartnerCode, redirectUrl, requestId, requestType);
+                props.momoPartnerCode, redirectUrl, requestId, effectiveType);
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("partnerCode", props.momoPartnerCode);
@@ -106,7 +132,7 @@ public class MoMoService {
         body.put("ipnUrl", ipnUrl);
         body.put("lang", "vi");
         body.put("extraData", extraData);
-        body.put("requestType", requestType);
+        body.put("requestType", effectiveType);
         body.put("signature", Hmac.sha256Hex(props.momoSecretKey, raw));
 
         HttpRequest req = HttpRequest.newBuilder(URI.create(props.momoEndpoint + "/v2/gateway/api/create"))
@@ -118,8 +144,11 @@ public class MoMoService {
         HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
         String resBody = res.body() == null ? "" : res.body().trim();
         if (res.statusCode() != 200 || !resBody.startsWith("{")) {
-            throw new IllegalStateException("MoMo Gateway phan hoi ma " + res.statusCode()
-                    + (resBody.startsWith("<") ? " (HTML error/firewall)" : ": " + resBody));
+            if (res.statusCode() == 403 || resBody.startsWith("<")) {
+                throw new IllegalStateException("Cổng MoMo Sandbox (test-payment.momo.vn) đang chặn kết nối hoặc bảo trì (HTTP "
+                        + res.statusCode() + "). Vui lòng đổi sang ZaloPay, VNPay, OnePAY, VietQR hoặc COD.");
+            }
+            throw new IllegalStateException("MoMo Gateway phản hồi mã " + res.statusCode() + ": " + resBody);
         }
         JsonNode n = json.readTree(resBody);
         if (n.path("resultCode").asInt(-1) != 0 || !n.hasNonNull("payUrl"))

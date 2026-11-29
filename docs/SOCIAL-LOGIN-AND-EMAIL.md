@@ -10,17 +10,19 @@ Kiểm thử cả cổng 5173 và 5174 bằng tài khoản khách. Sau khi đồ
 
 ## Facebook
 
-Tạo app có Facebook Login trong [Meta for Developers](https://developers.facebook.com/apps/). Đăng ký callback HTTPS công khai của backend, sau đó đặt `OAUTH_REDIRECT_BASE`, `FACEBOOK_REDIRECT_URI`, `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET` và phiên bản Graph API đang dùng từ dashboard. Đăng nhập thử bằng người dùng có vai trò trong ứng dụng trước khi triển khai cho khách.
+Tạo app có Facebook Login trong [Meta for Developers](https://developers.facebook.com/apps/). Với môi trường local, đặt `OAUTH_REDIRECT_BASE=http://localhost:8080`, điền `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET`, và `FACEBOOK_GRAPH_VERSION=v27.0` (hoặc phiên bản khớp dashboard Meta), đồng thời thêm `http://localhost:8080/api/auth/oauth/facebook/callback` vào **Valid OAuth Redirect URIs** trong sản phẩm Facebook Login. Callback phía backend dùng `URI.create(...)` để tránh `RestClient` mã hoá kép tham số `redirect_uri`/`code`. Đăng nhập thử bằng tài khoản có vai trò trong app khi app còn ở Development mode.
 
 ## Email
 
-Dùng hộp thư cửa hàng. Với Gmail SMTP, đặt `ARES_SMTP_HOST=smtp.gmail.com`, cổng 587, tên người gửi là địa chỉ Gmail, và mật khẩu ứng dụng nếu tài khoản hỗ trợ. Tham khảo [điều kiện tạo mật khẩu ứng dụng của Google](https://support.google.com/accounts/answer/185833?hl=vi). Điền `ARES_MAIL_FROM` bằng địa chỉ được phép gửi của hộp thư.
+Dùng hộp thư cửa hàng. Với Gmail SMTP, đặt `ARES_SMTP_HOST=smtp.gmail.com`, `ARES_SMTP_PORT=587`, `ARES_SMTP_AUTH=true`, `ARES_SMTP_STARTTLS=true`, `ARES_SMTP_USERNAME=<gmail>`, `ARES_MAIL_FROM=<gmail>`, và `ARES_SMTP_PASSWORD=<mật khẩu ứng dụng 16 ký tự>` (xem [hướng dẫn App Password của Google](https://support.google.com/accounts/answer/185833?hl=vi)). Không commit `.env.integrations` lên Git.
 
-Trang **Hộp thư đi** hiển thị từng email được lưu, chờ gửi, được SMTP chấp nhận hay gửi thất bại. Chấp nhận ở máy chủ SMTP chưa xác nhận thư đã vào hộp thư đến. Thử gửi hóa đơn từ đơn thử tới hộp thư do cửa hàng kiểm soát. Hệ thống gửi khi giao dịch nghiệp vụ đã được lưu và giữ lịch sử các email cũ. Các email nhắc giỏ và nhắc đánh giá yêu cầu bật riêng `ARES_MAIL_REMINDERS_ENABLED`.
+Hệ thống gửi HTML `MimeMessage` (kèm bản plain-text dự phòng) bất đồng bộ qua `ExecutorService` (`ares.mail.async=true`) cho các sự kiện: xác nhận đơn hàng (`INVOICE`), xác nhận thanh toán (`PAYMENT_CONFIRMED`), tiến độ & huỷ đơn (`ORDER_STATUS`: `CONFIRMED`, `SHIPPING`, `COMPLETED`, `CANCELLED`), hoàn tiền và đặt trước.
 
-## Kiểm tra
+Trang **Hộp thư đi** (`/admin/emails`) hiển thị trạng thái gửi (`SENT`, `FAILED`, `PENDING`, `OUTBOX`), lọc theo loại thư và cho phép bấm **Gửi email test** (`POST /api/admin/emails/test`) để kiểm tra kết nối Gmail SMTP trực tiếp. Các email nhắc giỏ và nhắc đánh giá yêu cầu bật riêng `ARES_MAIL_REMINDERS_ENABLED=true`.
 
-- `GET /api/auth/oauth/providers` báo nhà cung cấp nào đã có cấu hình.
-- **Hộp thư đi** kiểm tra được cấu hình SMTP và trạng thái từng thư.
-- Quên mật khẩu hiện dẫn tới hỗ trợ. Chưa có quy trình tự đặt lại mật khẩu qua email.
-- VNPAY, MoMo và chuyển khoản QR có hướng dẫn riêng trong `PAYMENT-SANDBOX-SETUP.md`.
+## Kiểm tra & Tài liệu liên quan
+
+- `GET /api/auth/oauth/providers` báo Google/Facebook đã cấu hình hay chưa (`{"google":true,"facebook":true}`).
+- **Hộp thư đi** (`/admin/emails`) kiểm tra được cấu hình SMTP, gửi thử email thật và xem trạng thái từng thư.
+- Thanh toán sandbox VNPay / MoMo / ZaloPay / OnePAY: xem [PAYMENT-SANDBOX-SETUP.md](./PAYMENT-SANDBOX-SETUP.md).
+- Bot đa kênh Zalo QR · Telegram · Discord: xem [OMNICHANNEL-BOT-HUB.md](./OMNICHANNEL-BOT-HUB.md).

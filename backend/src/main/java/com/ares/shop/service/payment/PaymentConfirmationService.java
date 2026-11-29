@@ -31,6 +31,8 @@ public class PaymentConfirmationService {
     public enum Result { APPLIED, DUPLICATE, UNDERPAID, NO_ORDER, ALREADY_PAID, ORDER_CANCELLED, AMOUNT_MISMATCH, IGNORED }
 
     private final OrderRepo orders; private final OrderService orderService; private final PaymentTransactionRepo txs;
+    @org.springframework.beans.factory.annotation.Autowired(required = false) private com.ares.shop.service.MailService mail;
+    @org.springframework.beans.factory.annotation.Autowired(required = false) private org.springframework.context.ApplicationEventPublisher events;
 
     public PaymentConfirmationService(OrderRepo orders, OrderService orderService, PaymentTransactionRepo txs) {
         this.orders = orders; this.orderService = orderService; this.txs = txs;
@@ -111,6 +113,10 @@ public class PaymentConfirmationService {
         } catch (DataIntegrityViolationException dup) {
             // Một webhook trùng chạy song song đã ghi trước => huỷ toàn bộ thay đổi của lần này
             throw new DuplicateTransactionException();
+        }
+        if (r == Result.APPLIED && o != null) {
+            if (mail != null) mail.paymentConfirmed(o, provider, externalId);
+            if (events != null) events.publishEvent(new com.ares.shop.service.OrderEvents.PaymentConfirmed(o, provider, externalId));
         }
         log.info("Payment {} tx={} order={} amount={} => {}", provider, externalId, code, amount, r);
         return r;
