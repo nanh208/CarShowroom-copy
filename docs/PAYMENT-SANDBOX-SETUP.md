@@ -25,3 +25,46 @@ Mọi giao dịch thanh toán trực tuyến trên ARES Toys đều chuyển hư
 - Backend mặc định: cổng `8080` (chạy `RUN_BACKEND.bat` hoặc `powershell -File scripts/Start-PaymentSandbox.ps1`).
 - Frontend bản chính: `http://localhost:5173` (`RUN_FRONTEND.bat`).
 - Frontend bản copy: `http://localhost:5174` (`RUN_SHARED_PREVIEW.ps1` trong `CarShowroom-copy`, tự quay về đúng origin `5174` sau khi thanh toán xong).
+
+---
+
+## Thông tin thẻ & tài khoản test nhập được (mỗi loại 1 mẫu)
+
+> Chỉ dùng trên môi trường Sandbox / thử nghiệm (`localhost`), **không dùng cho giao dịch thật**.
+
+### 1. Thẻ & thông tin nhập theo từng cổng thanh toán
+
+| Cổng / Kênh | Hình thức | Số thẻ / Thông tin nhập | Chủ thẻ / Tên | Phát hành / Hết hạn | CVV / OTP | Ghi chú |
+|---|---|---|---|---|---|---|
+| **ZaloPay Sandbox** | Thẻ quốc tế (Visa/Master/JCB) | `4111111111111111` | `NGUYEN VAN A` | `12/28` | CVV: `123` | Bật sẵn (`APP_ID=2554`) |
+| **ZaloPay Sandbox** | Thẻ ATM nội địa (SBI/Napas) | `9704540000000062` | `NGUYEN VAN A` | `10/18` | OTP: `123456` | Bấm *Kiểm tra trạng thái từ cổng* sau khi thanh toán nếu chạy `localhost` |
+| **ZaloPay Sandbox** | Test lỗi (tuỳ chọn) | `9704540000000047` *(hết tiền)* / `9704540000000013` *(mất thẻ)* | `NGUYEN VAN A` | `10/18` | OTP: `123456` | Chỉ dùng khi muốn test kịch bản thất bại |
+| **OnePAY Sandbox** | Thẻ quốc tế (Visa) | `4000000000000002` | `NGUYEN VAN A` | `12/28` | CVV: `123` / OTP: `123456` | Bật sẵn (`MERCHANT=TESTONEPAY`, `ACCESS_CODE=6BEB2546`) |
+| **OnePAY Sandbox** | Thẻ quốc tế (Mastercard) | `5123450000000008` | `NGUYEN VAN A` | `12/28` | CVV: `123` / OTP: `123456` | Có thể test 3DS nếu cổng hỏi |
+| **OnePAY Sandbox** | Thẻ ATM nội địa (ABBANK) | `9704250000000001` | `NGUYEN VAN A` | `01/13` | OTP: `123456` | Hỗ trợ QueryDR `/api/payment/onepay/verify/{code}` |
+| **VNPAY Sandbox** | Thẻ ATM nội địa (NCB) | `9704198526191432198` | `NGUYEN VAN A` | `07/15` | OTP: `123456` | Cần tự điền `VNPAY_TMN_CODE` & `VNPAY_HASH_SECRET` + URL public IPN |
+| **MoMo Sandbox** | Thẻ quốc tế (Visa) | `4111111111111111` | `NGUYEN VAN A` | `12/28` | CVV: `123` / OTP: `123456` | Merchant mặc định `MOMO`; nếu `test-payment.momo.vn` trả HTTP `403`, đổi sang ZaloPay/OnePAY/COD |
+| **VietQR (`BANK_QR`)** | Chuyển khoản ngân hàng (SePay / payOS / Casso) | Theo `BANK_BIN` (`970415`) & `BANK_ACCOUNT_NO` | Theo `BANK_ACCOUNT_NAME` | — | Nội dung chứa mã đơn (`TS…`/`AU…`/`POS…`) | **Không có thẻ giả lập** — tiền thật đối soát qua webhook có chữ ký |
+| **COD / Trả góp 0%** | Thanh toán khi nhận / Trả góp | Không cần nhập thẻ | Tài khoản khách | Kỳ hạn: `3 / 6 / 12 tháng` | Xác nhận thu tiền bởi Admin (`/admin/orders`) | Trả góp 0% áp dụng đơn từ `3.000.000đ` |
+
+### 2. Tài khoản web & mã giảm giá nhập thử (mỗi vai trò 1 tài khoản)
+
+| Loại | Vai trò / Kênh | Tài khoản / Mã nhập | Mật khẩu / Ghi chú |
+|---|---|---|---|
+| **Admin** | Quản trị toàn hệ thống (`/admin`) | `admin@ares.vn` | `admin123` *(đăng nhập Email + Mật khẩu)* |
+| **Nhân viên** | Bán hàng POS & vận hành (`/admin/pos`) | `staff@ares.vn` | `staff123` |
+| **Khách hàng** | Đặt hàng, thanh toán, đấu giá, bot | `khach@ares.vn` | `123456` *(SĐT: `0901234567`)* |
+| **Voucher giảm %** | Áp tại `/cart` / `/checkout` | `CHAOBAN` | Giảm 10%, tối đa `100.000đ` |
+| **Voucher giảm tiền** | Áp tại `/cart` / `/checkout` | `GIAM50K` | Giảm `50.000đ` cho đơn từ `500.000đ` |
+| **Voucher Freeship** | Áp tại `/cart` / `/checkout` | `FREESHIP` | Miễn phí ship cho đơn từ `199.000đ` |
+| **Voucher xe RC** | Áp tại `/cart` / `/checkout` | `RCFAN` | Giảm 8% đơn từ `3.000.000đ`, tối đa `1.000.000đ` |
+
+### 3. Tài liệu & Link tổng dự án
+
+- **Repository GitHub chính thức (`CarShowroom-copy`)**: https://github.com/nanh208/CarShowroom-copy
+- **README tổng quan dự án**: https://github.com/nanh208/CarShowroom-copy/blob/manh/README.md
+- **Hướng dẫn Payment Sandbox chi tiết**: https://github.com/nanh208/CarShowroom-copy/blob/manh/docs/PAYMENT-SANDBOX-SETUP.md
+- **Cấu hình VNPAY Sandbox riêng**: https://github.com/nanh208/CarShowroom-copy/blob/manh/docs/PAYMENT-SANDBOX.md
+- **Hướng dẫn Bot Đa Kênh (Zalo · Telegram · Discord)**: https://github.com/nanh208/CarShowroom-copy/blob/manh/docs/OMNICHANNEL-BOT-HUB.md
+- **Hướng dẫn OAuth2 (Google/Facebook) & Gmail SMTP**: https://github.com/nanh208/CarShowroom-copy/blob/manh/docs/SOCIAL-LOGIN-AND-EMAIL.md
+

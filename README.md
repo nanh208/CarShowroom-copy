@@ -133,6 +133,29 @@ Mọi giao dịch trực tuyến chuyển hướng sang trang của cổng thanh
 - **COD**: đặt đơn trạng thái `PENDING`, giao xong Admin bấm thu tiền (`POST /api/admin/orders/{id}/mark-paid` hoặc `/paid <mã đơn>` trên bot).
 - **Trả góp**: hỗ trợ đóng theo kỳ (`monthlyInstallment`), tự cộng dồn `paidAmount` đến khi đủ tổng đơn.
 
+### 4.6. Bảng thẻ & tài khoản test nhập nhanh (mỗi loại 1 mẫu)
+
+> Chỉ dùng cho môi trường Sandbox thử nghiệm. Chi tiết đầy đủ xem tại [docs/PAYMENT-SANDBOX-SETUP.md](docs/PAYMENT-SANDBOX-SETUP.md).
+
+| Cổng / Loại | Số thẻ / Mã nhập | Chủ thẻ / Mật khẩu | Phát hành / Hết hạn | CVV / OTP |
+|---|---|---|---|---|
+| **ZaloPay Sandbox (Visa/Master)** | `4111111111111111` | `NGUYEN VAN A` | `12/28` | CVV: `123` |
+| **ZaloPay Sandbox (ATM nội địa)** | `9704540000000062` | `NGUYEN VAN A` | `10/18` | OTP: `123456` |
+| **OnePAY Sandbox (Visa)** | `4000000000000002` | `NGUYEN VAN A` | `12/28` | CVV: `123` / OTP: `123456` |
+| **OnePAY Sandbox (Mastercard)** | `5123450000000008` | `NGUYEN VAN A` | `12/28` | CVV: `123` / OTP: `123456` |
+| **OnePAY Sandbox (ATM ABBANK)** | `9704250000000001` | `NGUYEN VAN A` | `01/13` | OTP: `123456` |
+| **VNPAY Sandbox (ATM NCB)** | `9704198526191432198` | `NGUYEN VAN A` | `07/15` | OTP: `123456` |
+| **MoMo Sandbox (Visa)** | `4111111111111111` | `NGUYEN VAN A` | `12/28` | CVV: `123` / OTP: `123456` |
+| **VietQR (SePay / payOS / Casso)** | Theo `BANK_BIN` (`970415`) & `BANK_ACCOUNT_NO` | Theo `BANK_ACCOUNT_NAME` | — | Chuyển khoản kèm mã đơn (`TS…`/`AU…`) |
+| **Admin / Staff / User (Web)** | `admin@ares.vn` / `staff@ares.vn` / `khach@ares.vn` | `admin123` / `staff123` / `123456` | — | Đăng nhập tại `/login` |
+| **Voucher nhập giỏ hàng** | `CHAOBAN` / `GIAM50K` / `FREESHIP` / `RCFAN` | — | — | Áp trực tiếp ở `/cart` & `/checkout` |
+
+**Link tổng dự án & tài liệu GitHub:**
+- Repo tổng (`CarShowroom-copy`): https://github.com/nanh208/CarShowroom-copy
+- Tài liệu thẻ & Sandbox: https://github.com/nanh208/CarShowroom-copy/blob/manh/docs/PAYMENT-SANDBOX-SETUP.md
+- Tài liệu Bot Đa Kênh: https://github.com/nanh208/CarShowroom-copy/blob/manh/docs/OMNICHANNEL-BOT-HUB.md
+- Tài liệu OAuth2 & Gmail: https://github.com/nanh208/CarShowroom-copy/blob/manh/docs/SOCIAL-LOGIN-AND-EMAIL.md
+
 ---
 
 ## 5. Hướng dẫn Google / Facebook OAuth2, Gmail SMTP & Bot Đa Kênh
