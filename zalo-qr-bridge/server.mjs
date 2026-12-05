@@ -1,5 +1,6 @@
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Zalo, LoginQRCallbackEventType, ThreadType } from 'zca-js';
@@ -112,7 +113,7 @@ async function attachApi(loggedApi) {
       }
       const data = await resp.json();
       if (data?.handled && data?.reply) {
-        await sendZaloText(threadId, data.reply, msg.type);
+        await sendZaloText(threadId, data.reply, msg.type, data.imageUrl || null);
       }
     } catch (err) {
       lastError = err?.message || String(err);
@@ -132,34 +133,86 @@ async function attachApi(loggedApi) {
   api.listener.start({ retryOnClose: true });
 }
 
-async function sendZaloText(chatId, text, explicitType = null) {
-  if (!api || state !== 'LOGGED_IN') {
-    throw new Error('Zalo cá nhân chưa đăng nhập QR');
-  }
-  const id = String(chatId).trim();
-  const type = explicitType !== null
-    ? explicitType
-    : (threadTypes.get(id) ?? ThreadType.User);
-  try {
-    await api.sendMessage(String(text), id, type);
-    lastActivity = new Date().toISOString();
-    lastError = '';
-    return true;
-  } catch (err) {
-    // Fallback to Group if User thread failed and type wasn't pinned
-    if (explicitType === null && type === ThreadType.User) {
-      try {
-        await api.sendMessage(String(text), id, ThreadType.Group);
-        saveThreadType(id, ThreadType.Group);
-        lastActivity = new Date().toISOString();
-        lastError = '';
-        return true;
-      } catch (err2) {
-        throw err2;
-      }
+let sendChain = Promise.resolve();
+let lastSendTimestamp = 0;
+const MIN_SEND_GAP_MS = 1500;
+
+function enqueueZaloSend(task) {
+  const run = sendChain.then(async () => {
+    const waitMs = Math.max(0, MIN_SEND_GAP_MS - (Date.now() - lastSendTimestamp));
+    if (waitMs > 0) await new Promise((r) => setTimeout(r, waitMs));
+    try {
+      return await task();
+    } finally {
+      lastSendTimestamp = Date.now();
     }
-    throw err;
+  });
+  sendChain = run.catch(() => {});
+  return run;
+}
+
+async function downloadTempImage(imageUrl) {
+  if (!imageUrl || !/^https?:\/\//i.test(String(imageUrl))) return null;
+  try {
+    const resp = await fetch(String(imageUrl), { signal: AbortSignal.timeout(5000) });
+    if (!resp.ok) return null;
+    const ct = (resp.headers.get('content-type') || '').toLowerCase();
+    const ext = ct.includes('png') ? '.png' : ct.includes('webp') ? '.webp' : '.jpg';
+    const buf = Buffer.from(await resp.arrayBuffer());
+    if (!buf.length || buf.length > 5 * 1024 * 1024) return null;
+    const tmpFile = path.join(os.tmpdir(), `ares-zalo-${Date.now()}-${Math.random().toString(36).slice(2)}${ext}`);
+    fs.writeFileSync(tmpFile, buf);
+    return tmpFile;
+  } catch {
+    return null;
   }
+}
+
+async function sendWithOptionalImage(text, id, type, imageUrl) {
+  const tmpFile = await downloadTempImage(imageUrl);
+  if (tmpFile) {
+    try {
+      await api.sendMessage({ msg: String(text), attachments: [tmpFile] }, id, type);
+      return;
+    } catch {
+      // Fall through to text-only send
+    } finally {
+      try { if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile); } catch {}
+    }
+  }
+  await api.sendMessage(String(text), id, type);
+}
+
+async function sendZaloText(chatId, text, explicitType = null, imageUrl = null) {
+  return enqueueZaloSend(async () => {
+    if (!api || state !== 'LOGGED_IN') {
+      throw new Error('Zalo cá nhân chưa đăng nhập QR');
+    }
+    const id = String(chatId).trim();
+    const type = explicitType !== null
+      ? explicitType
+      : (threadTypes.get(id) ?? ThreadType.User);
+    try {
+      await sendWithOptionalImage(text, id, type, imageUrl);
+      lastActivity = new Date().toISOString();
+      lastError = '';
+      return true;
+    } catch (err) {
+      // Fallback to Group if User thread failed and type wasn't pinned
+      if (explicitType === null && type === ThreadType.User) {
+        try {
+          await sendWithOptionalImage(text, id, ThreadType.Group, imageUrl);
+          saveThreadType(id, ThreadType.Group);
+          lastActivity = new Date().toISOString();
+          lastError = '';
+          return true;
+        } catch (err2) {
+          throw err2;
+        }
+      }
+      throw err;
+    }
+  });
 }
 
 async function resumeSavedSession() {
@@ -337,7 +390,7 @@ const server = http.createServer(async (req, res) => {
         res.end(JSON.stringify({ ok: false, error: 'Missing chatId or text' }));
         return;
       }
-      await sendZaloText(body.chatId, body.text);
+      await sendZaloText(body.chatId, body.text, null, body.imageUrl || null);
       res.end(JSON.stringify({ ok: true }));
       return;
     }

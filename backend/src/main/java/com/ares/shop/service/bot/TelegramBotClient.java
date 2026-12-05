@@ -8,6 +8,8 @@ import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
 import java.net.URI;
@@ -46,6 +48,10 @@ public class TelegramBotClient implements ChannelAdapter {
     @PostConstruct
     public void init() {
         configService.addReloadListener(this::reload);
+    }
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void onReady() {
         reload();
     }
 
@@ -70,6 +76,7 @@ public class TelegramBotClient implements ChannelAdapter {
         stopPolling();
         if (!pollingEnabled || !isConfigured()) return;
         fetchBotIdentity();
+        registerCommands();
         running.set(true);
         Thread t = new Thread(this::pollLoop, "ares-telegram-bot");
         t.setDaemon(true);
@@ -152,7 +159,7 @@ public class TelegramBotClient implements ChannelAdapter {
             BotReply reply = router.handle(new IncomingBotMessage("TELEGRAM", chatId, fromId, sender, "", data, false));
             if (token != null && !token.isBlank()) {
                 safeCall(token, "answerCallbackQuery", Map.of("callback_query_id", cbId, "text", "Đã xử lý"));
-                if (data.startsWith("ORD:") && messageId > 0) {
+                if ((data.startsWith("ORD:") || data.startsWith("RET:")) && messageId > 0) {
                     editMessage(token, chatId, messageId, reply);
                 } else {
                     sendReplyWithToken(token, chatId, reply);
@@ -209,12 +216,60 @@ public class TelegramBotClient implements ChannelAdapter {
         );
     }
 
+    private void registerCommands() {
+        try {
+            PlatformConfig pc = configService.load().telegram;
+            String token = pc.token;
+            if (token == null || token.isBlank()) return;
+            List<Map<String, String>> customerCmds = List.of(
+                    Map.of("command", "id", "description", "Xem Chat ID để liên kết tài khoản"),
+                    Map.of("command", "tra", "description", "Tra cứu đơn hàng (/tra <mã>)"),
+                    Map.of("command", "hotro", "description", "Gửi phiếu hỗ trợ (/hotro <nội dung>)"),
+                    Map.of("command", "help", "description", "Xem hướng dẫn & lệnh hỗ trợ")
+            );
+            safeCall(token, "setMyCommands", Map.of("commands", customerCmds));
+            List<Map<String, String>> adminCmds = List.of(
+                    Map.of("command", "doncho", "description", "Danh sách đơn chờ duyệt"),
+                    Map.of("command", "doitra", "description", "Danh sách yêu cầu đổi trả"),
+                    Map.of("command", "ticket", "description", "Phiếu hỗ trợ khách hàng đang mở"),
+                    Map.of("command", "kho", "description", "Xem sản phẩm tồn kho thấp"),
+                    Map.of("command", "stats", "description", "Báo cáo doanh thu hôm nay"),
+                    Map.of("command", "help", "description", "Tất cả lệnh quản trị"),
+                    Map.of("command", "id", "description", "Xem Chat ID")
+            );
+            for (String id : configService.adminIds(pc)) {
+                try {
+                    long numericId = Long.parseLong(id);
+                    safeCall(token, "setMyCommands", Map.of(
+                            "commands", adminCmds,
+                            "scope", Map.of("type", "chat", "chat_id", numericId)
+                    ));
+                } catch (NumberFormatException ignored) {}
+            }
+        } catch (Exception ignored) {}
+    }
+
     private boolean sendReplyWithToken(String token, String chatId, BotReply reply) {
+        String text = cleanText(reply.text());
+        Map<String, Object> markup = inlineKeyboard(reply.buttons());
+        String img = reply.imageUrl();
+        if (img != null && img.startsWith("http") && text.length() <= 950) {
+            Map<String, Object> photoPayload = new LinkedHashMap<>();
+            photoPayload.put("chat_id", chatId);
+            photoPayload.put("photo", img);
+            photoPayload.put("caption", text);
+            photoPayload.put("parse_mode", "Markdown");
+            if (markup != null) photoPayload.put("reply_markup", markup);
+            JsonNode photoRes = safeCall(token, "sendPhoto", photoPayload);
+            if (photoRes != null && photoRes.path("ok").asBoolean(false)) {
+                lastError = "";
+                return true;
+            }
+        }
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("chat_id", chatId);
-        payload.put("text", cleanText(reply.text()));
+        payload.put("text", text);
         payload.put("parse_mode", "Markdown");
-        Map<String, Object> markup = inlineKeyboard(reply.buttons());
         if (markup != null) payload.put("reply_markup", markup);
         JsonNode res = safeCall(token, "sendMessage", payload);
         if (res != null && res.path("ok").asBoolean(false)) {

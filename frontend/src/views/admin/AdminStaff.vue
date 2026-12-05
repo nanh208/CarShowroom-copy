@@ -7,6 +7,10 @@
         <p class="muted small">Danh sách tài khoản nhân viên, vai trò hệ thống, trạng thái tài khoản và theo dõi công nợ nội bộ.</p>
       </div>
       <div class="row header-actions">
+        <router-link to="/admin/attendance" class="btn btn-outline">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Chấm công &amp; Bảng lương
+        </router-link>
         <router-link to="/admin/staff-debts" class="btn btn-outline">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
           Sổ công nợ nhân viên
@@ -689,6 +693,26 @@
           </div>
 
           <div class="form-group">
+            <label>Lương cơ bản tháng (VNĐ)</label>
+            <input v-model.number="form.baseSalary" type="number" min="0" step="500000" class="input" placeholder="Ví dụ: 8500000" />
+          </div>
+
+          <div class="form-group">
+            <label>Đơn giá giờ / Tăng ca 1.5x (VNĐ/giờ)</label>
+            <input v-model.number="form.hourlyRate" type="number" min="0" step="5000" class="input" placeholder="Ví dụ: 45000" />
+          </div>
+
+          <div class="form-group">
+            <label>Phụ cấp ăn trưa &amp; đi lại / tháng (VNĐ)</label>
+            <input v-model.number="form.mealAllowance" type="number" min="0" step="50000" class="input" placeholder="Ví dụ: 750000" />
+          </div>
+
+          <div class="form-group">
+            <label>Ngày công chuẩn / tháng</label>
+            <input v-model.number="form.standardWorkDays" type="number" min="1" max="31" class="input" placeholder="Ví dụ: 26" />
+          </div>
+
+          <div class="form-group">
             <label>Vai trò hệ thống <span class="req">*</span></label>
             <select v-model="form.role" class="input" :disabled="editingStaff && editingStaff.id === currentUser?.id" required>
               <option value="STAFF">Nhân viên (STAFF) - Theo phân quyền chức năng</option>
@@ -962,6 +986,10 @@ const openCreateModal = () => {
     department: 'Tư vấn bán hàng',
     commissionRate: 2.0,
     monthlySalesTarget: 50000000,
+    baseSalary: 8500000,
+    hourlyRate: 45000,
+    mealAllowance: 750000,
+    standardWorkDays: 26,
     staffNote: '',
     autoAssignOrders: true
   }
@@ -981,6 +1009,10 @@ const openEditModal = (staff) => {
     department: staff.department || '',
     commissionRate: staff.commissionRate != null ? staff.commissionRate : 2.0,
     monthlySalesTarget: staff.monthlySalesTarget != null ? staff.monthlySalesTarget : 50000000,
+    baseSalary: staff.baseSalary != null ? staff.baseSalary : 8500000,
+    hourlyRate: staff.hourlyRate != null ? staff.hourlyRate : 45000,
+    mealAllowance: staff.mealAllowance != null ? staff.mealAllowance : 750000,
+    standardWorkDays: staff.standardWorkDays != null ? staff.standardWorkDays : 26,
     staffNote: staff.staffNote || '',
     autoAssignOrders: staff.autoAssignOrders ?? true
   }
@@ -1002,6 +1034,10 @@ const saveStaff = async () => {
         department: form.value.department,
         commissionRate: form.value.commissionRate,
         monthlySalesTarget: form.value.monthlySalesTarget,
+        baseSalary: form.value.baseSalary,
+        hourlyRate: form.value.hourlyRate,
+        mealAllowance: form.value.mealAllowance,
+        standardWorkDays: form.value.standardWorkDays,
         staffNote: form.value.staffNote,
         autoAssignOrders: form.value.autoAssignOrders
       }
@@ -1021,6 +1057,10 @@ const saveStaff = async () => {
         department: form.value.department,
         commissionRate: form.value.commissionRate,
         monthlySalesTarget: form.value.monthlySalesTarget,
+        baseSalary: form.value.baseSalary,
+        hourlyRate: form.value.hourlyRate,
+        mealAllowance: form.value.mealAllowance,
+        standardWorkDays: form.value.standardWorkDays,
         staffNote: form.value.staffNote,
         autoAssignOrders: form.value.autoAssignOrders
       })

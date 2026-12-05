@@ -130,15 +130,30 @@
 
     <!-- Phân quyền & Luồng xử lý chung -->
     <div class="card" style="margin-bottom:18px">
-      <h3>Quyền &amp; Luồng xử lý chung cả 3 bot</h3>
+      <div class="row between" style="gap:8px;flex-wrap:wrap">
+        <h3 style="margin:0">Quyền &amp; Luồng xử lý chung cả 3 bot</h3>
+        <button type="button" class="btn btn-sm btn-outline" :disabled="digestBusy" @click="sendDigestNow">
+          {{ digestBusy ? 'Đang gửi…' : 'Gửi báo cáo tổng kết ngay' }}
+        </button>
+      </div>
       <div class="grid grid-3" style="margin-top:10px">
         <label class="check"><input v-model="form.customerLookupEnabled" type="checkbox" /> Cho phép Khách tra cứu đơn (`/tra TS...`)</label>
         <label class="check"><input v-model="form.customerAiEnabled" type="checkbox" /> Cho phép Khách chat AI tìm xe &amp; voucher</label>
         <label class="check"><input v-model="form.notifyCustomerProgress" type="checkbox" /> Báo tiến độ đơn về bot Khách đã `/link`</label>
-        <label class="check"><input v-model="form.adminApprovalEnabled" type="checkbox" /> Cho phép Admin duyệt / giao / huỷ đơn trên bot</label>
+        <label class="check"><input v-model="form.notifyCustomerAuction" type="checkbox" /> Báo bị vượt giá / thắng đấu giá cho Khách</label>
+        <label class="check"><input v-model="form.notifyCustomerAlerts" type="checkbox" /> Đẩy cảnh báo hàng về / giảm giá cho Khách</label>
+        <label class="check"><input v-model="form.adminApprovalEnabled" type="checkbox" /> Cho phép Admin duyệt đơn, đổi trả, ticket, kho</label>
         <label class="check"><input v-model="form.notifyAdminNewOrder" type="checkbox" /> Đẩy đơn mới về kênh Admin khi có khách đặt</label>
         <label class="check"><input v-model="form.notifyAdminPaid" type="checkbox" /> Báo kênh Admin khi thanh toán thành công</label>
         <label class="check"><input v-model="form.notifyAdminLowStock" type="checkbox" /> Cảnh báo tồn kho thấp (≤ 5) cho Admin</label>
+        <label class="check"><input v-model="form.notifyAdminReturn" type="checkbox" /> Đẩy yêu cầu đổi trả / hoàn tiền cho Admin</label>
+        <label class="check"><input v-model="form.notifyAdminTicket" type="checkbox" /> Báo kênh Admin khi có phiếu hỗ trợ mới</label>
+        <label class="check"><input v-model="form.alertZaloSessionDrop" type="checkbox" /> Báo động Telegram/Discord/Mail khi Zalo QR mất phiên</label>
+      </div>
+      <div class="row" style="gap:10px;margin-top:10px;flex-wrap:wrap;align-items:center">
+        <label class="check" style="margin:0"><input v-model="form.dailyDigestEnabled" type="checkbox" /> Tự động gửi báo cáo tổng kết ngày lúc</label>
+        <input v-model.number="form.dailyDigestHour" type="number" min="0" max="23" class="input" style="width:84px" />
+        <span class="small muted">giờ (0–23h)</span>
       </div>
     </div>
 
@@ -158,17 +173,21 @@
           </label>
           <button type="button" class="btn btn-sm btn-outline" @click="runSim('/help')">/help</button>
           <button type="button" class="btn btn-sm btn-outline" @click="runSim('/doncho')">/doncho</button>
+          <button type="button" class="btn btn-sm btn-outline" @click="runSim('/doitra')">/doitra</button>
+          <button type="button" class="btn btn-sm btn-outline" @click="runSim('/ticket')">/ticket</button>
+          <button type="button" class="btn btn-sm btn-outline" @click="runSim('/kho')">/kho</button>
           <button type="button" class="btn btn-sm btn-outline" @click="runSim('/stats')">/stats</button>
           <button type="button" class="btn btn-sm btn-outline" @click="runSim('Porsche 1:64 dưới 500k')">Tìm xe AI</button>
         </div>
         <form class="row" style="gap:8px;margin-top:10px" @submit.prevent="runSim()">
-          <input v-model.trim="sim.text" class="input grow" placeholder="Nhập lệnh (/tra TS..., /duyet TS..., /link MÃ, hoặc hỏi tìm xe)…" />
+          <input v-model.trim="sim.text" class="input grow" placeholder="Nhập lệnh (/tra TS..., /duyet TS..., /doitra, /ticket, /kho, /hotro ...)…" />
           <button class="btn btn-sm" :disabled="simLoading">{{ simLoading ? 'Đang chạy…' : 'Gửi thử' }}</button>
         </form>
         <div v-if="simReply" class="sim-out">
           <div class="row between small muted" style="margin-bottom:6px">
             <span>Phản hồi: <b>{{ simReply.adminResponse ? 'ADMIN' : 'CUSTOMER' }}</b> · {{ simReply.actionTaken }}</span>
           </div>
+          <img v-if="simReply.imageUrl" :src="simReply.imageUrl" alt="Ảnh sản phẩm đính kèm" style="max-width:160px;max-height:100px;object-fit:cover;margin-bottom:8px;border:1px solid var(--border)" />
           <pre>{{ simReply.text }}</pre>
           <div v-if="simReply.buttons?.length" class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">
             <button v-for="b in simReply.buttons" :key="b.actionCode" type="button" class="btn btn-sm" @click="runSimBtn(b.actionCode)">
@@ -198,11 +217,54 @@
       </div>
     </div>
 
+    <!-- Outbox & Retry -->
+    <div class="card" style="margin-bottom:18px">
+      <div class="row between" style="margin-bottom:10px;gap:8px;flex-wrap:wrap">
+        <div>
+          <h3 style="margin:0">Hàng đợi gửi tin (Outbox &amp; Retry)</h3>
+          <small class="muted">Đang chờ: <b>{{ outboxStats.pending }}</b> · Thành công: <b>{{ outboxStats.sent }}</b> · Lỗi: <b class="err">{{ outboxStats.failed }}</b></small>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline" @click="loadOutbox">Làm mới hàng đợi</button>
+      </div>
+      <p v-if="!outboxJobs.length" class="muted small">Chưa có job gửi tin tự động nào trong Outbox.</p>
+      <div v-else class="log-list" style="max-height:240px">
+        <div v-for="j in outboxJobs.slice(0, 25)" :key="j.id" class="log-item">
+          <div class="row between small" style="gap:8px">
+            <span>
+              <span class="badge">{{ j.platform }}</span>
+              <span :class="['badge', j.status === 'SENT' ? 'ok-badge' : '']" style="margin-left:4px">{{ j.status }}</span>
+              <b style="margin-left:6px">{{ j.kind }}</b>
+              <small class="muted" style="margin-left:6px">chat: {{ j.chatId }} · thử {{ j.attempts }}/{{ j.maxAttempts }}</small>
+            </span>
+            <div class="row" style="gap:6px;align-items:center">
+              <small class="muted">{{ dt(j.createdAt) }}</small>
+              <button v-if="j.status !== 'SENT'" type="button" class="btn btn-sm btn-outline" @click="retryOutbox(j.id)">Gửi lại</button>
+            </div>
+          </div>
+          <p v-if="j.lastError" class="small err" style="margin:4px 0 0">{{ j.lastError }}</p>
+        </div>
+      </div>
+    </div>
+
     <!-- Nhật ký hội thoại 3 kênh -->
     <div class="card">
-      <div class="row between" style="margin-bottom:10px">
-        <h3>Nhật ký tin nhắn &amp; phê duyệt 3 kênh (100 gần nhất)</h3>
-        <button type="button" class="btn btn-sm btn-outline" @click="load">Tải lại log</button>
+      <div class="row between" style="margin-bottom:10px;gap:8px;flex-wrap:wrap">
+        <h3 style="margin:0">Nhật ký tin nhắn &amp; phê duyệt 3 kênh (100 gần nhất)</h3>
+        <div class="row" style="gap:6px;flex-wrap:wrap">
+          <select v-model="logFilter.platform" class="input" style="width:120px" @change="loadLogs">
+            <option value="">Tất cả kênh</option>
+            <option value="ZALO">Zalo</option>
+            <option value="TELEGRAM">Telegram</option>
+            <option value="DISCORD">Discord</option>
+          </select>
+          <select v-model="logFilter.role" class="input" style="width:130px" @change="loadLogs">
+            <option value="">Tất cả vai trò</option>
+            <option value="ADMIN">ADMIN</option>
+            <option value="CUSTOMER">CUSTOMER</option>
+          </select>
+          <input v-model.trim="logFilter.q" class="input" style="width:170px" placeholder="Tìm mã / nội dung…" @keyup.enter="loadLogs" />
+          <button type="button" class="btn btn-sm btn-outline" @click="loadLogs">Lọc log</button>
+        </div>
       </div>
       <p v-if="!logs.length" class="muted small">Chưa có tin nhắn bot nào.</p>
       <div v-else class="log-list">
@@ -264,7 +326,14 @@ const form = reactive({
   notifyAdminNewOrder: true,
   notifyAdminPaid: true,
   notifyAdminLowStock: true,
-  notifyCustomerProgress: true
+  notifyAdminReturn: true,
+  notifyAdminTicket: true,
+  notifyCustomerProgress: true,
+  notifyCustomerAuction: true,
+  notifyCustomerAlerts: true,
+  dailyDigestEnabled: false,
+  dailyDigestHour: 21,
+  alertZaloSessionDrop: true
 })
 const meta = reactive({ telegram: {}, discord: {}, zalo: {} })
 const statuses = ref([])
@@ -272,6 +341,10 @@ const zaloQr = ref({})
 const qrBusy = ref(false)
 const links = ref([])
 const logs = ref([])
+const outboxJobs = ref([])
+const outboxStats = reactive({ pending: 0, sent: 0, failed: 0 })
+const logFilter = reactive({ platform: '', role: '', q: '' })
+const digestBusy = ref(false)
 const loading = ref(true)
 const saving = ref(false)
 const testing = ref('')
@@ -347,15 +420,63 @@ async function logoutZaloQr() {
   }
 }
 
+async function loadOutbox() {
+  try {
+    const { data } = await api.get('/admin/bots/outbox')
+    outboxJobs.value = data.jobs || []
+    outboxStats.pending = data.pending || 0
+    outboxStats.sent = data.sent || 0
+    outboxStats.failed = data.failed || 0
+  } catch {}
+}
+
+async function retryOutbox(id) {
+  try {
+    const { data } = await api.post(`/admin/bots/outbox/${id}/retry`)
+    noticeOk.value = !!data.ok
+    notice.value = data.ok ? `Đã gửi lại job #${id} thành công!` : `Gửi lại job #${id} thất bại.`
+    await Promise.all([loadOutbox(), loadLogs()])
+  } catch (e) {
+    noticeOk.value = false
+    notice.value = errMsg(e)
+  }
+}
+
+async function sendDigestNow() {
+  digestBusy.value = true
+  try {
+    const { data } = await api.post('/admin/bots/digest/send')
+    noticeOk.value = !!data.ok
+    notice.value = `Đã gửi báo cáo tổng kết ngày tới ${data.delivered || 0} kênh Admin!`
+    await Promise.all([loadOutbox(), loadLogs()])
+  } catch (e) {
+    noticeOk.value = false
+    notice.value = errMsg(e)
+  } finally {
+    digestBusy.value = false
+  }
+}
+
+async function loadLogs() {
+  try {
+    const params = {}
+    if (logFilter.platform) params.platform = logFilter.platform
+    if (logFilter.role) params.role = logFilter.role
+    if (logFilter.q) params.q = logFilter.q
+    logs.value = (await api.get('/admin/bots/logs', { params })).data
+  } catch {}
+}
+
 async function load() {
   loading.value = true
   try {
-    const [cfgRes, stRes, qrRes, linkRes, logRes] = await Promise.all([
+    const [cfgRes, stRes, qrRes, linkRes, logRes, outRes] = await Promise.all([
       api.get('/admin/bots/config'),
       api.get('/admin/bots/status'),
       api.get('/admin/bots/zalo/qr/status'),
       api.get('/admin/bots/links'),
-      api.get('/admin/bots/logs')
+      api.get('/admin/bots/logs', { params: { platform: logFilter.platform || undefined, role: logFilter.role || undefined, q: logFilter.q || undefined } }),
+      api.get('/admin/bots/outbox')
     ])
     const c = cfgRes.data
     for (const k of ['telegram', 'discord', 'zalo']) {
@@ -375,12 +496,23 @@ async function load() {
     form.notifyAdminNewOrder = c.notifyAdminNewOrder !== false
     form.notifyAdminPaid = c.notifyAdminPaid !== false
     form.notifyAdminLowStock = c.notifyAdminLowStock !== false
+    form.notifyAdminReturn = c.notifyAdminReturn !== false
+    form.notifyAdminTicket = c.notifyAdminTicket !== false
     form.notifyCustomerProgress = c.notifyCustomerProgress !== false
+    form.notifyCustomerAuction = c.notifyCustomerAuction !== false
+    form.notifyCustomerAlerts = c.notifyCustomerAlerts !== false
+    form.dailyDigestEnabled = !!c.dailyDigestEnabled
+    form.dailyDigestHour = Number.isFinite(Number(c.dailyDigestHour)) ? Number(c.dailyDigestHour) : 21
+    form.alertZaloSessionDrop = c.alertZaloSessionDrop !== false
 
     statuses.value = stRes.data
     zaloQr.value = qrRes.data
     links.value = linkRes.data
     logs.value = logRes.data
+    outboxJobs.value = outRes.data?.jobs || []
+    outboxStats.pending = outRes.data?.pending || 0
+    outboxStats.sent = outRes.data?.sent || 0
+    outboxStats.failed = outRes.data?.failed || 0
     if (zaloQr.value?.qrImage && !zaloQr.value?.loggedIn) startQrPoll()
   } catch (e) {
     noticeOk.value = false

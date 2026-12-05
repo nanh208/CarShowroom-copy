@@ -30,5 +30,9 @@ public class BotChannelLink {
     @ManyToOne(fetch = FetchType.EAGER)
     public User user;
 
+    public Boolean notifyOrders = true;
+    public Boolean notifyAuctions = true;
+    public Boolean notifyAlerts = true;
+
     public LocalDateTime linkedAt = LocalDateTime.now();
 }

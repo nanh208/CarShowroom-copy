@@ -13,6 +13,7 @@ import java.util.*;
 @RestController
 public class SupportController {
     private final TicketRepo tickets; private final NotifyService notify;
+    @org.springframework.beans.factory.annotation.Autowired(required = false) private org.springframework.context.ApplicationEventPublisher events;
 
     public SupportController(TicketRepo tickets, NotifyService notify) { this.tickets = tickets; this.notify = notify; }
 
@@ -32,6 +33,7 @@ public class SupportController {
         add(t, false, u.fullName, r.content().trim(), r.attachments());
         Ticket saved = tickets.save(t);
         notify.send(u, "SYSTEM", "Đã tạo phiếu hỗ trợ " + saved.code, "Chúng tôi sẽ phản hồi trong vòng 24 giờ.", "/support/tickets/" + saved.code);
+        if (events != null) events.publishEvent(new com.ares.shop.service.OrderEvents.TicketCreated(saved, r.content().trim()));
         return saved;
     }
 
@@ -61,7 +63,11 @@ public class SupportController {
             notify.send(t.user, "SYSTEM", "Phiếu " + t.code + " có phản hồi mới", r.content().trim(), "/support/tickets/" + t.code);
         }
         if (r.status() != null && !r.status().isBlank()) t.status = Enums.TicketStatus.valueOf(r.status());
-        return tickets.save(t);
+        Ticket saved = tickets.save(t);
+        if (events != null && r.content() != null && !r.content().isBlank()) {
+            events.publishEvent(new com.ares.shop.service.OrderEvents.TicketReplied(saved, r.content().trim()));
+        }
+        return saved;
     }
 
     private void add(Ticket t, boolean staff, String author, String content, List<String> files) {

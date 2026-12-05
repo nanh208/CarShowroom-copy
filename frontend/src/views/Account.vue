@@ -413,9 +413,16 @@
         </div>
         <button type="button" class="btn btn-sm" @click="createBotCode">{{ botCode ? 'Tạo mã /link mới' : 'Tạo mã liên kết /link' }}</button>
         <div v-if="botLinks.length" style="margin-top:12px">
-          <div v-for="l in botLinks" :key="l.id" class="row between alrow">
-            <span><span class="badge">{{ l.platform }}</span> <b style="margin-left:6px">{{ l.externalName || l.chatId }}</b></span>
-            <button type="button" class="btn btn-sm btn-outline" @click="unlinkBot(l.id)">Gỡ</button>
+          <div v-for="l in botLinks" :key="l.id" class="alrow" style="flex-direction:column;align-items:stretch;gap:6px;padding:8px 0">
+            <div class="row between">
+              <span><span class="badge">{{ l.platform }}</span> <b style="margin-left:6px">{{ l.externalName || l.chatId }}</b></span>
+              <button type="button" class="btn btn-sm btn-outline" @click="unlinkBot(l.id)">Gỡ</button>
+            </div>
+            <div class="row" style="gap:12px;flex-wrap:wrap">
+              <label class="check small" style="margin:0"><input v-model="l.notifyOrders" type="checkbox" @change="saveBotPrefs(l)" /> Tiến độ đơn</label>
+              <label class="check small" style="margin:0"><input v-model="l.notifyAuctions" type="checkbox" @change="saveBotPrefs(l)" /> Đấu giá</label>
+              <label class="check small" style="margin:0"><input v-model="l.notifyAlerts" type="checkbox" @change="saveBotPrefs(l)" /> Hàng về / Giảm giá</label>
+            </div>
           </div>
         </div>
         <p v-else class="muted small" style="margin-top:10px">Chưa liên kết bot nào.</p>
@@ -600,6 +607,7 @@ const savePay = async () => { try { await api.put('/account/payment-preference',
 const delAlert = async a => { await api.delete(`/alerts/${a.id}`); myAlerts.value = myAlerts.value.filter(x => x !== a) }
 const loadAlerts = async () => { const list = (await api.get('/alerts')).data; await Promise.all(list.map(async a => { try { a.name = (await api.get(`/products/${a.productId}`)).data.product.name } catch {} })); myAlerts.value = list }
 const loadBotLinks = async () => { try { botLinks.value = (await api.get('/account/bot-links')).data.links || [] } catch {} }
+const saveBotPrefs = async l => { try { await api.put(`/account/bot-links/${l.id}/prefs`, { notifyOrders: l.notifyOrders, notifyAuctions: l.notifyAuctions, notifyAlerts: l.notifyAlerts }); toast('Đã lưu tùy chọn thông báo bot') } catch (e) { toast(errMsg(e), 'error') } }
 const createBotCode = async () => { try { botCode.value = (await api.post('/account/bot-links/code')).data; toast('Đã tạo mã /link!') } catch (e) { toast(errMsg(e), 'error') } }
 const copyBotCmd = () => { if (!botCode.value) return; navigator.clipboard?.writeText(botCode.value.command); toast('Đã sao chép ' + botCode.value.command) }
 const unlinkBot = async id => { await api.delete(`/account/bot-links/${id}`); botLinks.value = botLinks.value.filter(x => x.id !== id); toast('Đã gỡ liên kết bot') }

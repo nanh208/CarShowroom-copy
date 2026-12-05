@@ -44,8 +44,8 @@ public class AiConsultantService {
     @Value("${ares.ai.gemini-api-key:}")
     private String defaultApiKey;
 
-    private static final String DEFAULT_MODEL = "gemini-2.5-flash";
-    private static final List<String> AVAILABLE_MODELS = List.of("gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash");
+    private static final String DEFAULT_MODEL = "gemini-3.8-flash";
+    private static final List<String> AVAILABLE_MODELS = List.of("gemini-3.8-flash", "gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash");
     private static final String DEFAULT_SYSTEM_PROMPT =
             "Bạn là chuyên gia tư vấn xe mô hình tĩnh Diecast và xe điều khiển RC tại ARES Toys (ares.vn). "
             + "Bạn am hiểu sâu về các tỷ lệ (1:64, 1:43, 1:24, 1:18, 1:10), chất liệu hợp kim kẽm Zamak, sơn tĩnh điện, "
@@ -274,6 +274,17 @@ public class AiConsultantService {
                 .build();
 
         HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() == 404 && !DEFAULT_MODEL.equals(model)) {
+            log.info("Gemini model {} returned 404; retrying with {}", model, DEFAULT_MODEL);
+            String fallbackUrl = "https://generativelanguage.googleapis.com/v1beta/models/" + DEFAULT_MODEL + ":generateContent?key=" + apiKey;
+            HttpRequest retryReq = HttpRequest.newBuilder()
+                    .uri(URI.create(fallbackUrl))
+                    .header("Content-Type", "application/json")
+                    .timeout(Duration.ofSeconds(12))
+                    .POST(HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(payload)))
+                    .build();
+            response = http.send(retryReq, HttpResponse.BodyHandlers.ofString());
+        }
         if (response.statusCode() >= 200 && response.statusCode() < 300) {
             JsonNode candidates = mapper.readTree(response.body()).path("candidates");
             if (candidates.isArray() && !candidates.isEmpty()) {

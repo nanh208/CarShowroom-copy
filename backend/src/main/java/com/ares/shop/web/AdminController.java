@@ -39,6 +39,7 @@ public class AdminController {
     @org.springframework.beans.factory.annotation.Autowired org.springframework.context.ApplicationEventPublisher events;
     @org.springframework.beans.factory.annotation.Autowired(required = false) private com.ares.shop.service.MailService mail;
     @org.springframework.beans.factory.annotation.Autowired(required = false) private com.ares.shop.service.PublicCatalogCacheService catalogCache;
+    @org.springframework.beans.factory.annotation.Autowired(required = false) private com.ares.shop.service.payment.GatewayReconciliationService reconciler;
 
     private void evictCatalog() { if (catalogCache != null) catalogCache.evictAll(); }
 
@@ -507,7 +508,8 @@ public class AdminController {
 
     public CustomerOrder order(@PathVariable Long id) {
 
-        return orders.findById(id).orElseThrow(() -> ApiException.notFound("Không tìm thấy đơn hàng"));
+        CustomerOrder o = orders.findById(id).orElseThrow(() -> ApiException.notFound("Không tìm thấy đơn hàng"));
+        return reconciler == null ? o : reconciler.reconcileIfPending(o);
 
     }
 
@@ -545,6 +547,15 @@ public class AdminController {
 
         if (s == Enums.OrderStatus.CANCELLED) { var c = orderService.cancel(o, r.note() == null ? "Shop huỷ" : r.note()); events.publishEvent(new com.ares.shop.service.OrderEvents.OrderStatusChanged(c, from, "CANCELLED")); return c; }
 
+        if (s == Enums.OrderStatus.COMPLETED && o.paymentMethod != Enums.PaymentMethod.COD) {
+            if (reconciler != null) o = reconciler.reconcileIfPending(o);
+            if (o.paymentStatus != Enums.PaymentStatus.PAID) {
+                throw ApiException.bad("Đơn thanh toán online chưa nhận được tiền — không thể chuyển Hoàn tất.");
+            }
+        }
+
+        boolean wasUnpaid = o.paymentStatus != Enums.PaymentStatus.PAID;
+
         o.status = s;
 
         o.timeline.put(s.name(), LocalDateTime.now());
@@ -558,6 +569,10 @@ public class AdminController {
         CustomerOrder saved = orders.save(o);
 
         events.publishEvent(new com.ares.shop.service.OrderEvents.OrderStatusChanged(saved, from, s.name()));
+
+        if (s == Enums.OrderStatus.COMPLETED && wasUnpaid && saved.paymentStatus == Enums.PaymentStatus.PAID) {
+            events.publishEvent(new com.ares.shop.service.OrderEvents.PaymentConfirmed(saved, "COD", saved.code));
+        }
 
         if (s == Enums.OrderStatus.COMPLETED && o.user != null) { User u = users.findById(o.user.id).orElseThrow(); orderService.updateTier(u); users.save(u); }
 
@@ -622,7 +637,9 @@ public class AdminController {
 
         notify.send(x.user, "ORDER", "Đổi trả đơn " + x.orderCode, msg, "/orders/" + x.orderCode);
 
-        return returns.save(x);
+        ReturnRequest saved = returns.save(x);
+        events.publishEvent(new com.ares.shop.service.OrderEvents.ReturnUpdated(saved, msg));
+        return saved;
 
     }
 

@@ -90,6 +90,7 @@ const routes = [
       { path: 'workshop', component: () => import('./views/admin/AdminWorkshop.vue') },
       { path: 'intelligence', component: () => import('./views/admin/AdminIntelligence.vue') },
       { path: 'staff', component: () => import('./views/admin/AdminStaff.vue'), meta: { adminOnly: true } },
+      { path: 'attendance', component: () => import('./views/admin/AdminAttendance.vue') },
       { path: 'staff-debts', component: () => import('./views/admin/AdminStaffDebts.vue') },
       { path: 'warehouses', component: () => import('./views/admin/AdminWarehouses.vue') },
       { path: 'broadcast', component: () => import('./views/admin/AdminBroadcast.vue') },

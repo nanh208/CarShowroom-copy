@@ -177,7 +177,7 @@ class SandboxGatewayIntegrationTest {
         ret.forEach(okReq::param);
         mvc.perform(okReq)
                 .andExpect(status().isFound())
-                .andExpect(header().string("Location", "http://localhost:5174/orders/" + o.code + "?gw=onepay&pay_status=success"));
+                .andExpect(header().string("Location", "http://localhost:5174/orders/" + o.code + "?gw=onepay&pay_status=success&auto_home=1"));
 
         CustomerOrder paid = orders.findByCode(o.code).orElseThrow();
         assertEquals(Enums.PaymentStatus.PAID, paid.paymentStatus);
@@ -338,5 +338,60 @@ class SandboxGatewayIntegrationTest {
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("{\"paymentMethod\":\"COD\"}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void preserves127OriginAndBlocksCompletingUnpaidOnlineOrder() throws Exception {
+        User u = testUser();
+        String custToken = jwt.generate(u);
+        CustomerOrder onePayOrder = newOrder(u, 220_000L, Enums.PaymentMethod.ONEPAY);
+
+        MvcResult created = mvc.perform(post("/api/payment/onepay/create-url")
+                        .header("Authorization", "Bearer " + custToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"orderCode\":\"" + onePayOrder.code + "\",\"channel\":\"DOMESTIC\",\"returnOrigin\":\"http://127.0.0.1:5173\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        String merchTxnRef = json.readTree(created.getResponse().getContentAsString()).path("merchTxnRef").asText();
+
+        Map<String, String> ret = new TreeMap<>();
+        ret.put("vpc_Merchant", "TESTONEPAY");
+        ret.put("vpc_AccessCode", "6BEB2546");
+        ret.put("vpc_Command", "pay");
+        ret.put("vpc_Version", "2");
+        ret.put("vpc_MerchTxnRef", merchTxnRef);
+        ret.put("vpc_OrderInfo", onePayOrder.code);
+        ret.put("vpc_Amount", "22000000");
+        ret.put("vpc_TxnResponseCode", "0");
+        ret.put("vpc_TransactionNo", "OP127" + SEQ.incrementAndGet());
+        ret.put("vpc_SecureHash", OnePaySandboxService.signature(ret));
+        var okReq = get("/api/payment/onepay/return");
+        ret.forEach(okReq::param);
+        mvc.perform(okReq)
+                .andExpect(status().isFound())
+                .andExpect(header().string("Location", "http://127.0.0.1:5173/orders/" + onePayOrder.code + "?gw=onepay&pay_status=success&auto_home=1"));
+
+        // Unpaid ZALOPAY order in SHIPPING status must NOT silently flip to PAID when admin attempts COMPLETED
+        User admin = new User();
+        admin.email = "admin-payguard-" + SEQ.incrementAndGet() + "@test.ares";
+        admin.fullName = "Admin Guard";
+        admin.password = "x";
+        admin.role = Enums.Role.ADMIN;
+        admin = users.save(admin);
+        String adminToken = jwt.generate(admin);
+
+        CustomerOrder unpaidOnline = newOrder(u, 350_000L, Enums.PaymentMethod.ZALOPAY);
+        unpaidOnline.status = Enums.OrderStatus.SHIPPING;
+        unpaidOnline = orders.save(unpaidOnline);
+
+        mvc.perform(patch("/api/admin/orders/" + unpaidOnline.id + "/status")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"COMPLETED\"}"))
+                .andExpect(status().isBadRequest());
+
+        CustomerOrder after = orders.findByCode(unpaidOnline.code).orElseThrow();
+        assertEquals(Enums.PaymentStatus.UNPAID, after.paymentStatus);
+        assertEquals(Enums.OrderStatus.SHIPPING, after.status);
     }
 }
