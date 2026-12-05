@@ -22,6 +22,7 @@ public class AlertService {
     @org.springframework.beans.factory.annotation.Autowired private com.ares.shop.service.MailService mail;
     @org.springframework.beans.factory.annotation.Autowired private com.ares.shop.repo.StockNotifyRepo stockNotify;
     @org.springframework.beans.factory.annotation.Autowired(required = false) private com.ares.shop.service.bot.OmnichannelDispatcher botDispatcher;
+    @org.springframework.beans.factory.annotation.Autowired(required = false) private org.springframework.context.ApplicationEventPublisher events;
 
     @Scheduled(fixedDelay = 30_000, initialDelay = 20_000)
     public void scan() {
@@ -39,6 +40,7 @@ public class AlertService {
             String title = "PRICE".equals(w.kind) ? "Giảm giá: " + p.name : "Đã có hàng lại: " + p.name;
             String body = "PRICE".equals(w.kind) ? "Giá mới " + String.format("%,d", p.price).replace(',', '.') + "đ (trước " + String.format("%,d", w.basePrice).replace(',', '.') + "đ)." : "Còn " + p.stock + " sản phẩm — đặt ngay kẻo hết.";
             notify.send(w.user, "SYSTEM", title, body, "/products/" + p.id);
+            if (events != null) events.publishEvent(new OrderEvents.CustomerWatchAlert(w.user, title, body, "/products/" + p.id));
             w.fired = true; alerts.save(w);
         }
         var staff = users.findAll().stream().filter(u -> u.role != Enums.Role.USER && !u.locked).toList();

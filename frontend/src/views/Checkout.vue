@@ -290,7 +290,7 @@
             </div>
             <p>Bạn sẽ được chuyển thẳng sang trang thanh toán bảo mật của ZaloPay Sandbox để hoàn tất.</p>
             <p v-if="payCfg?.zaloPaySandbox" class="sandbox-hint">
-              <b>Thẻ test ZaloPay Sandbox:</b> Thẻ quốc tế <code>4111111111111111</code> · <code>NGUYEN VAN A</code> · <code>01/25</code> · CVV <code>123</code> (hoặc ATM <code>9704540000000062</code> · <code>10/18</code> · OTP <code>111111</code>).
+              <b>Thẻ test ZaloPay Sandbox:</b> Thẻ quốc tế <code>4111111111111111</code> · <code>NGUYEN VAN A</code> · <code>12/28</code> · CVV <code>123</code> (hoặc ATM <code>9704540000000062</code> · <code>10/18</code> · OTP <code>111111</code>).
             </p>
           </fieldset>
 
@@ -304,7 +304,7 @@
             </div>
             <p>Bạn sẽ được chuyển thẳng sang trang thanh toán bảo mật của OnePAY Sandbox (mtf.onepay.vn) để nhập thẻ/OTP thử nghiệm.</p>
             <p v-if="payCfg?.onePaySandbox" class="sandbox-hint">
-              <b>Thẻ test OnePAY Sandbox:</b> ATM <code>9704250000000001</code> · <code>NGUYEN VAN A</code> · <code>01/13</code> · OTP <code>123456</code> (hoặc Visa <code>4000000000000002</code> · <code>05/26</code> · CVV <code>123</code>).
+              <b>Thẻ test OnePAY Sandbox:</b> ATM <code>9704250000000001</code> · <code>NGUYEN VAN A</code> · <code>01/13</code> · OTP <code>123456</code> (hoặc Visa <code>4000000000000002</code> · <code>05/28</code> · CVV <code>123</code>).
             </p>
           </fieldset>
 
@@ -935,12 +935,6 @@ function getItemErr(i) {
 
 async function submit() {
   error.value = ''
-  await validateCartItems()
-  if (cartValidationErrors.value.length) {
-    error.value = cartValidationErrors.value[0]?.message || 'Giỏ hàng có sản phẩm đã tạm ẩn hoặc hết hàng!'
-    launch.value = 'err'
-    return
-  }
 
   if (!f.city) return (error.value = 'Vui lòng chọn tỉnh/thành để tính phí vận chuyển')
 
@@ -953,6 +947,13 @@ async function submit() {
   } else {
     if (!f.buyerName || !f.buyerName.trim()) return (error.value = 'Vui lòng nhập họ tên người nhận hàng')
     if (!f.phone || !f.phone.trim()) return (error.value = 'Vui lòng nhập số điện thoại nhận hàng')
+  }
+
+  await validateCartItems()
+  if (cartValidationErrors.value.length) {
+    error.value = cartValidationErrors.value[0]?.message || 'Giỏ hàng có sản phẩm đã tạm ẩn hoặc hết hàng!'
+    launch.value = 'err'
+    return
   }
 
   busy.value = true; launch.value = 'run'
@@ -995,7 +996,9 @@ async function submit() {
 
     launch.value = 'ok'
 
-  } catch (e) { error.value = e?.response?.data?.message || (typeof e === 'string' ? e : errMsg(e)); launch.value = 'err' } finally { busy.value = false }
+  } catch (e) {
+    error.value = e?.response?.data?.message || (typeof e === 'string' ? e : errMsg(e)); launch.value = 'err'
+  } finally { busy.value = false }
 
 }
 

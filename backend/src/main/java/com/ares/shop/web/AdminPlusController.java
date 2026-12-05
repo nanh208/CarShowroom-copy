@@ -410,6 +410,11 @@ public class AdminPlusController {
                     m.put("monthlySalesTarget", u.monthlySalesTarget != null ? u.monthlySalesTarget : 50_000_000L);
                     m.put("employmentStatus", u.employmentStatus != null ? u.employmentStatus : "ACTIVE");
                     m.put("autoAssignOrders", u.autoAssignOrders == null || u.autoAssignOrders);
+                    m.put("baseSalary", u.baseSalary != null ? u.baseSalary : (u.role == Enums.Role.ADMIN ? 15_000_000L : 8_000_000L));
+                    m.put("hourlyRate", u.hourlyRate != null ? u.hourlyRate : 45_000L);
+                    m.put("mealAllowance", u.mealAllowance != null ? u.mealAllowance : 750_000L);
+                    m.put("standardWorkDays", u.standardWorkDays != null ? u.standardWorkDays : 26);
+                    m.put("defaultShift", u.defaultShift != null ? u.defaultShift : "FULL_DAY");
                     m.put("remainingDebt", remainingDebt);
                     m.put("totalDebt", totalDebt);
                     m.put("debtCount", debtCount);
@@ -484,6 +489,11 @@ public class AdminPlusController {
         if (body.get("monthlySalesTarget") != null) u.monthlySalesTarget = Long.parseLong(body.get("monthlySalesTarget").toString());
         if (body.get("employmentStatus") != null) u.employmentStatus = body.get("employmentStatus").toString().trim();
         if (body.get("autoAssignOrders") != null) u.autoAssignOrders = Boolean.parseBoolean(body.get("autoAssignOrders").toString());
+        if (body.get("baseSalary") != null) u.baseSalary = Long.parseLong(body.get("baseSalary").toString());
+        if (body.get("hourlyRate") != null) u.hourlyRate = Long.parseLong(body.get("hourlyRate").toString());
+        if (body.get("mealAllowance") != null) u.mealAllowance = Long.parseLong(body.get("mealAllowance").toString());
+        if (body.get("standardWorkDays") != null) u.standardWorkDays = Integer.parseInt(body.get("standardWorkDays").toString());
+        if (body.get("defaultShift") != null) u.defaultShift = body.get("defaultShift").toString().trim();
         if (body.get("hireDate") != null && !body.get("hireDate").toString().isBlank()) {
             try { u.hireDate = java.time.LocalDate.parse(body.get("hireDate").toString()); } catch (Exception ignored) {}
         }
@@ -520,6 +530,21 @@ public class AdminPlusController {
         }
         if (body.containsKey("autoAssignOrders") && body.get("autoAssignOrders") != null) {
             u.autoAssignOrders = Boolean.parseBoolean(body.get("autoAssignOrders").toString());
+        }
+        if (body.containsKey("baseSalary") && body.get("baseSalary") != null) {
+            u.baseSalary = Long.parseLong(body.get("baseSalary").toString());
+        }
+        if (body.containsKey("hourlyRate") && body.get("hourlyRate") != null) {
+            u.hourlyRate = Long.parseLong(body.get("hourlyRate").toString());
+        }
+        if (body.containsKey("mealAllowance") && body.get("mealAllowance") != null) {
+            u.mealAllowance = Long.parseLong(body.get("mealAllowance").toString());
+        }
+        if (body.containsKey("standardWorkDays") && body.get("standardWorkDays") != null) {
+            u.standardWorkDays = Integer.parseInt(body.get("standardWorkDays").toString());
+        }
+        if (body.containsKey("defaultShift") && body.get("defaultShift") != null) {
+            u.defaultShift = body.get("defaultShift").toString().trim();
         }
         if (body.containsKey("role")) {
             String roleStr = (String) body.get("role");

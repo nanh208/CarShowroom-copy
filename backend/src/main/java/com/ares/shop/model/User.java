@@ -43,6 +43,11 @@ public class User {
     public LocalDate hireDate = LocalDate.now();
     public Long totalCommissionPaid = 0L; // Tổng hoa hồng đã quyết toán chi trả
     public Boolean autoAssignOrders = true; // Cho phép nhận đơn hàng tự động chia
+    public Long baseSalary = 8_000_000L; // Lương cơ bản tháng (VNĐ)
+    public Long hourlyRate = 45_000L; // Đơn giá giờ / tăng ca (VNĐ/giờ)
+    public Long mealAllowance = 750_000L; // Phụ cấp ăn trưa & đi lại (VNĐ/tháng)
+    public Integer standardWorkDays = 26; // Số ngày công chuẩn / tháng
+    public String defaultShift = "FULL_DAY"; // Ca mặc định: FULL_DAY, MORNING, AFTERNOON, EVENING
 
     // Định danh đăng nhập mạng xã hội (liên kết theo ID nhà cung cấp, không dựa vào email giả)
     @JsonIgnore @Column(length = 128) public String googleId;

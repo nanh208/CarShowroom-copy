@@ -673,7 +673,7 @@ public class OrderService {
 
     public void complete(CustomerOrder o) {
 
-        if (o.paymentMethod == Enums.PaymentMethod.COD || o.paymentStatus != Enums.PaymentStatus.PAID) {
+        if (o.paymentMethod == Enums.PaymentMethod.COD && o.paymentStatus != Enums.PaymentStatus.PAID) {
 
             o.paidAmount = o.total; o.paymentStatus = Enums.PaymentStatus.PAID; if (o.paidAt == null) o.paidAt = LocalDateTime.now();
 

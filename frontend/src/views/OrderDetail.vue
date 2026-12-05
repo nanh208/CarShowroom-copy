@@ -17,6 +17,11 @@
       <div v-if="payBanner" :class="['alert', payBanner.cls]" style="margin-bottom:18px;padding:14px 18px;border-radius:8px">
         <div style="font-weight:700;font-size:1.02rem;margin-bottom:4px">{{ payBanner.title }}</div>
         <p style="margin:0;font-size:.9rem;line-height:1.4">{{ payBanner.text }}</p>
+        <div v-if="autoHomeSec > 0 && o.paymentStatus === 'PAID'" class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
+          <span class="small" style="font-weight:600">Tự động quay về màn hình chính sau {{ autoHomeSec }}s…</span>
+          <button type="button" class="btn btn-sm" @click="goHomeNow">Về màn hình chính ngay</button>
+          <button type="button" class="btn btn-sm btn-outline" @click="cancelAutoHome">Ở lại xem đơn hàng</button>
+        </div>
       </div>
 
 
@@ -144,7 +149,7 @@
             <p class="small muted">Số tiền cần thanh toán: <b class="price">{{ vnd(o.total - o.paidAmount) }}</b>. Thanh toán được thực hiện trực tiếp trên trang bảo mật của cổng {{ o.paymentMethod }}.</p>
             <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">
               <button type="button" class="btn btn-sm" :disabled="paying || switchingPay" @click="redirectToGateway">
-                {{ paying ? 'Đang chuyển tới cổng…' : `Thanh toán qua cổng ${o.paymentMethod} ↗` }}
+                {{ paying ? 'Đang chuyển tới cổng…' : `Thanh toán qua cổng ${o.paymentMethod}` }}
               </button>
               <button v-if="canVerifyGateway" type="button" class="btn btn-sm btn-outline" :disabled="verifying" @click="verifyGateway(true)">
                 {{ verifying ? 'Đang kiểm tra…' : 'Kiểm tra trạng thái từ cổng' }}
@@ -272,7 +277,7 @@
             <div v-if="o.paymentStatus !== 'PAID' && o.status !== 'CANCELLED' && isGatewayMethod" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
 
               <button type="button" class="btn btn-sm btn-block" :disabled="paying || switchingPay" style="background:#f05a1a;color:#fff;display:flex;align-items:center;justify-content:center;gap:6px" @click="redirectToGateway">
-                <span>{{ paying ? 'Đang chuyển tới cổng…' : `Thanh toán qua cổng ${o.paymentMethod} (${vnd(o.total - o.paidAmount)}) ↗` }}</span>
+                <span>{{ paying ? 'Đang chuyển tới cổng…' : `Thanh toán qua cổng ${o.paymentMethod} (${vnd(o.total - o.paidAmount)})` }}</span>
               </button>
               <button v-if="canVerifyGateway" type="button" class="btn btn-sm btn-outline btn-block" :disabled="verifying" @click="verifyGateway(true)">
                 {{ verifying ? 'Đang kiểm tra…' : 'Kiểm tra trạng thái thanh toán từ cổng' }}
@@ -341,7 +346,7 @@ import ReturnWizard from '../components/ReturnWizard.vue'
 
 import Breadcrumb from '../components/Breadcrumb.vue'
 
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 
 import { useRoute, useRouter } from 'vue-router'
 
@@ -441,6 +446,62 @@ const canVerifyGateway = computed(() => {
 })
 
 const paying = ref(false), verifying = ref(false), switchingPay = ref(false), gatewayErr = ref(''), payCfg = ref({})
+const pollingActive = ref(false), livePaid = ref(false), autoHomeSec = ref(0)
+let pollTimer = null, pollTicks = 0, homeTimer = null
+
+function stopPolling() {
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null }
+  pollingActive.value = false
+}
+
+function cancelAutoHome() {
+  if (homeTimer) { clearInterval(homeTimer); homeTimer = null }
+  autoHomeSec.value = 0
+}
+
+function goHomeNow() {
+  cancelAutoHome()
+  stopPolling()
+  router.push('/')
+}
+
+function startAutoHome() {
+  cancelAutoHome()
+  autoHomeSec.value = 5
+  homeTimer = setInterval(() => {
+    if (autoHomeSec.value <= 1) {
+      goHomeNow()
+    } else {
+      autoHomeSec.value--
+    }
+  }, 1000)
+}
+
+function startPolling() {
+  if (pollTimer || !o.value || o.value.paymentStatus === 'PAID' || o.value.status === 'CANCELLED') return
+  pollingActive.value = true
+  pollTicks = 0
+  pollTimer = setInterval(async () => {
+    pollTicks++
+    if (pollTicks > 200 || !o.value || o.value.status === 'CANCELLED') {
+      stopPolling()
+      return
+    }
+    try {
+      const { data } = await api.get(`/payment/status/${encodeURIComponent(o.value.code)}`)
+      if (data?.paymentStatus === 'PAID') {
+        stopPolling()
+        livePaid.value = true
+        await load()
+        toast('Thanh toán đã được xác nhận! Hệ thống đã đồng bộ sang Bot.')
+        startAutoHome()
+      } else if (data?.status === 'CANCELLED') {
+        stopPolling()
+        await load()
+      }
+    } catch {}
+  }, 3000)
+}
 
 const canSwitchPaymentMethod = computed(() =>
   Boolean(o.value && o.value.paymentStatus !== 'PAID' && Number(o.value.paidAmount || 0) === 0
@@ -463,12 +524,12 @@ const switchableMethods = computed(() => {
 const payBanner = computed(() => {
   const ps = route.query.pay_status
   const gw = String(route.query.gw || o.value?.paymentMethod || '').toUpperCase()
-  if (!ps) return null
-  if (ps === 'success' || o.value?.paymentStatus === 'PAID') {
+  if (o.value?.paymentStatus === 'PAID' && (livePaid.value || ps === 'success' || route.query.auto_home === '1')) {
     return { cls: 'alert-success', title: `Thanh toán ${gw} thành công!`, text: 'Cổng thanh toán đã xác nhận giao dịch. Đơn hàng của bạn đang được xử lý.' }
   }
-  if (ps === 'pending') {
-    return { cls: 'alert-info', title: `Đang chờ xác nhận từ cổng ${gw}`, text: 'Giao dịch đang được đối soát với cổng thanh toán. Bạn có thể bấm "Kiểm tra trạng thái từ cổng" bên dưới.' }
+  if (!ps) return null
+  if (ps === 'success' || ps === 'pending') {
+    return { cls: 'alert-info', title: `Đang chờ xác nhận từ cổng ${gw}`, text: 'Giao dịch đang được đối soát với cổng thanh toán. Hệ thống tự động kiểm tra hoặc bạn có thể bấm "Kiểm tra trạng thái từ cổng" bên dưới.' }
   }
   if (ps === 'invalid') {
     return { cls: 'alert-error', title: 'Chữ ký trả về không hợp lệ', text: 'Dữ liệu phản hồi từ cổng thanh toán không khớp chữ ký bảo mật. Đơn hàng chưa được thanh toán.' }
@@ -494,7 +555,10 @@ async function redirectToGateway() {
     MOMO: '/payment/momo/create-url'
   }
   const ep = endpoints[o.value.paymentMethod]
-  if (!ep) { paying.value = false; return }
+  if (!ep) {
+    paying.value = false
+    return
+  }
   try {
     const payload = { orderCode: o.value.code, returnOrigin: window.location.origin }
     if (o.value.paymentMethod === 'MOMO') payload.requestType = 'payWithATM'
@@ -535,7 +599,10 @@ async function verifyGateway(notifyUser = false) {
     const { data } = await api.post(`/payment/${gw}/verify/${o.value.code}`)
     await load()
     if (data.paid) {
+      stopPolling()
+      livePaid.value = true
       toast('Cổng thanh toán đã xác nhận giao dịch thành công!')
+      startAutoHome()
     } else if (notifyUser) {
       toast('Cổng thanh toán chưa ghi nhận hoàn tất giao dịch này.', 'info')
     }
@@ -560,6 +627,19 @@ onMounted(async () => {
   if (o.value && o.value.paymentStatus !== 'PAID' && !['failed', 'invalid'].includes(String(route.query.pay_status || '')) && canVerifyGateway.value) {
     await verifyGateway(false)
   }
+  if (o.value?.paymentStatus === 'PAID') {
+    if (route.query.auto_home === '1' || route.query.pay_status === 'success') {
+      startAutoHome()
+    }
+  } else if (o.value && o.value.status !== 'CANCELLED' && (isGatewayMethod.value || (o.value.paymentMethod === 'BANK_QR' && bank.value?.autoConfirm))
+      && (route.query.await_pay === '1' || route.query.pay_status === 'pending' || canVerifyGateway.value)) {
+    startPolling()
+  }
+})
+
+onUnmounted(() => {
+  stopPolling()
+  cancelAutoHome()
 })
 
 </script>

@@ -6,6 +6,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
 import java.net.URI;
@@ -55,6 +57,10 @@ public class ZaloBotClient implements ChannelAdapter {
     @PostConstruct
     public void init() {
         configService.addReloadListener(this::reload);
+    }
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void onReady() {
         reload();
     }
 
@@ -351,13 +357,16 @@ public class ZaloBotClient implements ChannelAdapter {
 
     private boolean sendViaPersonalBridge(String chatId, BotReply reply) {
         try {
-            String raw = json.writeValueAsString(Map.of(
-                    "chatId", chatId,
-                    "text", formatZaloText(reply)
-            ));
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("chatId", chatId);
+            payload.put("text", formatZaloText(reply));
+            if (reply.imageUrl() != null && reply.imageUrl().startsWith("http")) {
+                payload.put("imageUrl", reply.imageUrl());
+            }
+            String raw = json.writeValueAsString(payload);
             HttpRequest req = HttpRequest.newBuilder()
                     .uri(URI.create(bridgeUrl + "/send"))
-                    .timeout(Duration.ofSeconds(8))
+                    .timeout(Duration.ofSeconds(15))
                     .header("Content-Type", "application/json")
                     .header("X-Bridge-Secret", bridgeSecret)
                     .POST(HttpRequest.BodyPublishers.ofString(raw))
@@ -408,15 +417,29 @@ public class ZaloBotClient implements ChannelAdapter {
         if (actionCode == null) return null;
         if ("CMD:DONCHO".equals(actionCode)) return "/doncho";
         if ("CMD:STATS".equals(actionCode)) return "/stats";
+        if ("CMD:RETURNS".equals(actionCode)) return "/doitra";
+        if ("CMD:TICKETS".equals(actionCode)) return "/ticket";
         if (actionCode.startsWith("ORD:")) {
             String[] p = actionCode.split(":", 3);
             if (p.length == 3) {
                 return switch (p[1]) {
                     case "CONFIRM" -> "/duyet " + p[2];
+                    case "RECONCILE" -> "/tra " + p[2];
                     case "SHIP" -> "/giao " + p[2];
                     case "COMPLETE" -> "/hoanthanh " + p[2];
                     case "PAID" -> "/paid " + p[2];
                     case "CANCEL" -> "/huy " + p[2];
+                    default -> null;
+                };
+            }
+        }
+        if (actionCode.startsWith("RET:")) {
+            String[] p = actionCode.split(":", 3);
+            if (p.length == 3) {
+                return switch (p[1]) {
+                    case "APPROVE" -> "/duyetdoitra " + p[2];
+                    case "REJECT" -> "/tuchoidoitra " + p[2];
+                    case "REFUND" -> "/hoantien " + p[2];
                     default -> null;
                 };
             }

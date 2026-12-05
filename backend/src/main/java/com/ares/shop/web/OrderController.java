@@ -97,11 +97,21 @@ public class OrderController {
         if (next == Enums.PaymentMethod.ONEPAY && onePaySandbox != null && !onePaySandbox.enabled()) {
             throw ApiException.bad("Cổng OnePAY Sandbox chưa được bật");
         }
+        boolean wasUnpaidGateway = o.paymentStatus != Enums.PaymentStatus.PAID && (
+                o.paymentMethod == Enums.PaymentMethod.ZALOPAY
+                        || o.paymentMethod == Enums.PaymentMethod.ONEPAY
+                        || o.paymentMethod == Enums.PaymentMethod.VNPAY
+                        || o.paymentMethod == Enums.PaymentMethod.MOMO
+        );
         o.paymentMethod = next;
         if (o.transactionRef != null && o.transactionRef.contains("-PENDING:")) {
             o.transactionRef = null;
         }
-        return orders.save(o);
+        CustomerOrder saved = orders.save(o);
+        if (wasUnpaidGateway && (next == Enums.PaymentMethod.COD || next == Enums.PaymentMethod.BANK_QR) && events != null) {
+            events.publishEvent(new com.ares.shop.service.OrderEvents.OrderPlaced(saved));
+        }
+        return saved;
     }
 
     public record ReturnReq(String kind, String reason, List<String> images) {}
@@ -120,7 +130,9 @@ public class OrderController {
         x.kind = "REFUND".equals(r.kind()) ? "REFUND" : "RETURN"; x.reason = r.reason().trim(); x.refundAmount = o.paidAmount;
         if (r.images() != null) x.images = new ArrayList<>(r.images());
         notify.send(o.user, "ORDER", "Đã nhận yêu cầu đổi trả", "Yêu cầu cho đơn " + o.code + " đang được xem xét trong 24h.", "/orders/" + o.code);
-        return returns.save(x);
+        ReturnRequest saved = returns.save(x);
+        if (events != null) events.publishEvent(new com.ares.shop.service.OrderEvents.ReturnRequested(saved));
+        return saved;
     }
 
     private CustomerOrder own(String code) {

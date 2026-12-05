@@ -4,6 +4,7 @@ import com.ares.shop.model.*;
 import com.ares.shop.repo.*;
 import com.ares.shop.service.bot.*;
 import com.ares.shop.service.bot.BotHubTypes.*;
+import com.ares.shop.service.payment.PaymentConfirmationService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +24,14 @@ class BotHubIntegrationTest {
     @Autowired BotChannelLinkRepo links;
     @Autowired UserRepo users;
     @Autowired OrderRepo orders;
+    @Autowired TicketRepo tickets;
+    @Autowired ReturnRepo returns;
+    @Autowired ProductRepo products;
+    @Autowired StockRepo stocks;
+    @Autowired AuditRepo audits;
+    @Autowired BotOutboxJobRepo outboxJobs;
+    @Autowired OmnichannelDispatcher dispatcher;
+    @Autowired PaymentConfirmationService paymentConfirm;
 
     private CustomerOrder sampleOrder(User owner, String code) {
         CustomerOrder o = new CustomerOrder();
@@ -149,5 +158,252 @@ class BotHubIntegrationTest {
         assertNotNull(admReply);
         assertTrue(admReply.adminResponse());
         assertEquals(Enums.OrderStatus.CONFIRMED, orders.findByCode(o.code).orElseThrow().status);
+    }
+
+    @Test
+    void customerSupportAndAdminReturnInventoryAuditFlow() {
+        User customer = new User();
+        customer.email = "botops-cust@example.com";
+        customer.fullName = "Khách Nghiệp Vụ";
+        customer.role = Enums.Role.USER;
+        customer = users.save(customer);
+
+        User admin = new User();
+        admin.email = "botops-adm@example.com";
+        admin.fullName = "Admin Nghiệp Vụ";
+        admin.role = Enums.Role.ADMIN;
+        admin = users.save(admin);
+
+        Product p = new Product();
+        p.name = "Porsche 911 GT3 Bot Test";
+        p.sku = "BOT-TEST-01";
+        p.price = 290_000;
+        p.stock = 2;
+        p = products.save(p);
+
+        CustomerOrder o = sampleOrder(customer, "TS26112999880009");
+
+        ReturnRequest rr = new ReturnRequest();
+        rr.order = o;
+        rr.orderCode = o.code;
+        rr.user = customer;
+        rr.customerName = customer.fullName;
+        rr.kind = "REFUND";
+        rr.reason = "Lỗi bánh xe";
+        rr.refundAmount = 290_000;
+        rr.status = Enums.ReturnStatus.PENDING;
+        rr = returns.save(rr);
+
+        // Link both accounts
+        String cCode = String.valueOf(configService.createPairingCode(customer).get("code"));
+        router.handle(new IncomingBotMessage("ZALO", "z-ops-cust", "z-ops-cust", "Khách", "/link " + cCode, null, false));
+        String aCode = String.valueOf(configService.createPairingCode(admin).get("code"));
+        router.handle(new IncomingBotMessage("TELEGRAM", "tg-ops-adm", "tg-ops-adm", "Boss", "/link " + aCode, null, false));
+
+        // 1. Customer opens support ticket via /hotro
+        BotReply ticketRes = router.handle(new IncomingBotMessage("ZALO", "z-ops-cust", "z-ops-cust", "Khách", "/hotro Cần hỗ trợ đơn hàng", null, false));
+        assertFalse(ticketRes.adminResponse());
+        assertEquals("TICKET_CREATED", ticketRes.actionTaken());
+        Ticket createdTicket = tickets.findByUserIdOrderByUpdatedAtDesc(customer.id).get(0);
+
+        // Admin views tickets and replies
+        BotReply admTickets = router.handle(new IncomingBotMessage("TELEGRAM", "tg-ops-adm", "tg-ops-adm", "Boss", "/ticket", null, false));
+        assertTrue(admTickets.adminResponse());
+        assertTrue(admTickets.text().contains(createdTicket.code));
+
+        BotReply admReplied = router.handle(new IncomingBotMessage("TELEGRAM", "tg-ops-adm", "tg-ops-adm", "Boss", "/traloi " + createdTicket.code + " Đã kiểm tra xong", null, false));
+        assertTrue(admReplied.adminResponse());
+        assertEquals("TICKET_REPLIED", admReplied.actionTaken());
+        assertEquals(Enums.TicketStatus.ANSWERED, tickets.findByCode(createdTicket.code).orElseThrow().status);
+
+        // 2. Admin lists returns, approves, and refunds (with AuditLog + idempotency check)
+        BotReply retList = router.handle(new IncomingBotMessage("TELEGRAM", "tg-ops-adm", "tg-ops-adm", "Boss", "/doitra", null, false));
+        assertTrue(retList.text().contains("#" + rr.id));
+
+        BotReply approved = router.handle(new IncomingBotMessage("TELEGRAM", "tg-ops-adm", "tg-ops-adm", "Boss", "", "RET:APPROVE:" + rr.id, false));
+        assertEquals("RETURN_APPROVED", approved.actionTaken());
+        assertEquals(Enums.ReturnStatus.APPROVED, returns.findById(rr.id).orElseThrow().status);
+
+        long auditsBefore = audits.count();
+        BotReply refunded = router.handle(new IncomingBotMessage("TELEGRAM", "tg-ops-adm", "tg-ops-adm", "Boss", "", "RET:REFUND:" + rr.id, false));
+        assertEquals("RETURN_REFUNDED", refunded.actionTaken());
+        assertEquals(Enums.ReturnStatus.REFUNDED, returns.findById(rr.id).orElseThrow().status);
+        assertTrue(audits.count() > auditsBefore);
+
+        // Idempotent call returns RETURN_UNCHANGED without duplicating AuditLog
+        BotReply refundAgain = router.handle(new IncomingBotMessage("TELEGRAM", "tg-ops-adm", "tg-ops-adm", "Boss", "", "RET:REFUND:" + rr.id, false));
+        assertEquals("RETURN_UNCHANGED", refundAgain.actionTaken());
+
+        // 3. Inventory check & restock via /kho and /nhapkho
+        BotReply lowStockAll = router.handle(new IncomingBotMessage("TELEGRAM", "tg-ops-adm", "tg-ops-adm", "Boss", "/kho", null, false));
+        assertEquals("INV_LOOKUP", lowStockAll.actionTaken());
+        BotReply lowStock = router.handle(new IncomingBotMessage("TELEGRAM", "tg-ops-adm", "tg-ops-adm", "Boss", "/kho BOT-TEST-01", null, false));
+        assertTrue(lowStock.text().contains("BOT-TEST-01"));
+
+        long stockMovsBefore = stocks.count();
+        BotReply restocked = router.handle(new IncomingBotMessage("TELEGRAM", "tg-ops-adm", "tg-ops-adm", "Boss", "/nhapkho BOT-TEST-01 +5", null, false));
+        assertEquals("INV_RESTOCKED", restocked.actionTaken());
+        assertEquals(7, products.findById(p.id).orElseThrow().stock);
+        assertTrue(stocks.count() > stockMovsBefore);
+
+        // 4. Daily digest summary
+        BotReply digest = router.buildDailyDigestReply();
+        assertEquals("DAILY_DIGEST", digest.actionTaken());
+        assertFalse(digest.text().isBlank());
+    }
+
+    @Test
+    void outboxRetryBackoffAndLinkPreferences() {
+        User u = new User();
+        u.email = "outbox-prefs@example.com";
+        u.fullName = "Outbox Pref User";
+        u = users.save(u);
+
+        String code = String.valueOf(configService.createPairingCode(u).get("code"));
+        router.handle(new IncomingBotMessage("TELEGRAM", "tg-pref-1", "tg-pref-1", "User Pref", "/link " + code, null, false));
+
+        BotChannelLink savedLink = links.findByUserIdOrderByLinkedAtDesc(u.id).get(0);
+        assertTrue(Boolean.TRUE.equals(savedLink.notifyOrders));
+        assertTrue(Boolean.TRUE.equals(savedLink.notifyAuctions));
+        assertTrue(Boolean.TRUE.equals(savedLink.notifyAlerts));
+        savedLink.notifyAuctions = false;
+        links.save(savedLink);
+        assertFalse(links.findById(savedLink.id).orElseThrow().notifyAuctions);
+
+        // Disable Telegram so delivery deterministically fails and triggers retry backoff -> FAILED after 3 attempts
+        configService.saveFromAdmin(Map.of("telegram", Map.of("enabled", false)));
+        BotOutboxJob job = new BotOutboxJob();
+        job.platform = "TELEGRAM";
+        job.chatId = "tg-pref-1";
+        job.actorRole = "CUSTOMER";
+        job.kind = "ORDER_TEST";
+        job.text = "Tin nhắn test retry";
+        job.status = "PENDING";
+        job.attempts = 0;
+        job.maxAttempts = 3;
+        job = outboxJobs.save(job);
+
+        Map<String, Object> r1 = dispatcher.retryJob(job.id);
+        assertEquals(false, r1.get("ok"));
+        BotOutboxJob after1 = outboxJobs.findById(job.id).orElseThrow();
+        assertEquals(1, after1.attempts);
+        assertEquals("PENDING", after1.status);
+        assertNotNull(after1.nextRetryAt);
+
+        dispatcher.retryJob(job.id);
+        BotOutboxJob after2 = outboxJobs.findById(job.id).orElseThrow();
+        assertEquals(2, after2.attempts);
+        assertEquals("PENDING", after2.status);
+
+        dispatcher.retryJob(job.id);
+        BotOutboxJob after3 = outboxJobs.findById(job.id).orElseThrow();
+        assertEquals(3, after3.attempts);
+        assertEquals("FAILED", after3.status);
+        assertNull(after3.nextRetryAt);
+    }
+
+    @Test
+    void unpaidOnlineOrderGuardReconcileAndCodCompletionPaymentSync() {
+        User customer = new User();
+        customer.email = "payguard-cust@example.com";
+        customer.fullName = "Khách Thanh Toán";
+        customer.role = Enums.Role.USER;
+        customer = users.save(customer);
+
+        User admin = new User();
+        admin.email = "payguard-adm@example.com";
+        admin.fullName = "Admin Thanh Toán";
+        admin.role = Enums.Role.ADMIN;
+        admin = users.save(admin);
+
+        String aCode = String.valueOf(configService.createPairingCode(admin).get("code"));
+        router.handle(new IncomingBotMessage("TELEGRAM", "tg-pay-adm", "tg-pay-adm", "Boss Pay", "/link " + aCode, null, false));
+
+        // 1. Unpaid PENDING online order shows standard ORD:CONFIRM button (no awaiting-payment button)
+        CustomerOrder onlineOrder = sampleOrder(customer, "TS26120399880011");
+        onlineOrder.paymentMethod = Enums.PaymentMethod.ZALOPAY;
+        onlineOrder.transactionRef = "ZALOPAY-PENDING:261203_" + onlineOrder.code + "_test";
+        onlineOrder = orders.save(onlineOrder);
+
+        final String onlineCode = onlineOrder.code;
+        var btns = router.adminButtonsFor(onlineOrder);
+        assertTrue(btns.stream().anyMatch(b -> b.actionCode().equals("ORD:CONFIRM:" + onlineCode)));
+        assertFalse(btns.stream().anyMatch(b -> b.actionCode().equals("ORD:RECONCILE:" + onlineCode)));
+
+        // Reconcile button reports unpaid cleanly while still pending
+        BotReply recUnpaid = router.handle(new IncomingBotMessage("TELEGRAM", "tg-pay-adm", "tg-pay-adm", "Boss Pay", "", "ORD:RECONCILE:" + onlineOrder.code, false));
+        assertEquals("RECONCILED_UNPAID", recUnpaid.actionTaken());
+
+        // Attempting to COMPLETE an unpaid online order via bot is rejected and stays UNPAID
+        onlineOrder.status = Enums.OrderStatus.SHIPPING;
+        orders.save(onlineOrder);
+        BotReply blockedComplete = router.handle(new IncomingBotMessage("TELEGRAM", "tg-pay-adm", "tg-pay-adm", "Boss Pay", "", "ORD:COMPLETE:" + onlineOrder.code, false));
+        assertEquals("ACTION_REJECTED", blockedComplete.actionTaken());
+        assertEquals(Enums.PaymentStatus.UNPAID, orders.findByCode(onlineOrder.code).orElseThrow().paymentStatus);
+
+        // 2. When gateway confirms payment, order flips to PAID + CONFIRMED and bot lookup reflects PAID
+        var res = paymentConfirm.applyGateway("ZALOPAY", "ZP-LIVE-9991", onlineOrder.code, onlineOrder.total, "{}", Enums.PaymentMethod.ZALOPAY);
+        assertEquals(PaymentConfirmationService.Result.APPLIED, res);
+        CustomerOrder paidOrder = orders.findByCode(onlineOrder.code).orElseThrow();
+        assertEquals(Enums.PaymentStatus.PAID, paidOrder.paymentStatus);
+
+        // 3. COD order completed via bot marks PAID automatically
+        CustomerOrder codOrder = sampleOrder(customer, "TS26120399880012");
+        codOrder.paymentMethod = Enums.PaymentMethod.COD;
+        codOrder.status = Enums.OrderStatus.SHIPPING;
+        codOrder = orders.save(codOrder);
+
+        BotReply codCompleted = router.handle(new IncomingBotMessage("TELEGRAM", "tg-pay-adm", "tg-pay-adm", "Boss Pay", "", "ORD:COMPLETE:" + codOrder.code, false));
+        assertEquals("ADMIN_COMPLETE", codCompleted.actionTaken());
+        CustomerOrder codAfter = orders.findByCode(codOrder.code).orElseThrow();
+        assertEquals(Enums.OrderStatus.COMPLETED, codAfter.status);
+        assertEquals(Enums.PaymentStatus.PAID, codAfter.paymentStatus);
+    }
+
+    @Test
+    void unpaidOnlineGatewayOrderSuppressesNewOrderUntilPaid() {
+        User customer = new User();
+        customer.email = "gate-suppress-cust@example.com";
+        customer.fullName = "Khách Gateway";
+        customer.role = Enums.Role.USER;
+        customer = users.save(customer);
+
+        CustomerOrder onlineOrder = sampleOrder(customer, "TS26120499880021");
+        onlineOrder.paymentMethod = Enums.PaymentMethod.ZALOPAY;
+        onlineOrder = orders.save(onlineOrder);
+
+        CustomerOrder codOrder = sampleOrder(customer, "TS26120499880022");
+        codOrder.paymentMethod = Enums.PaymentMethod.COD;
+        codOrder = orders.save(codOrder);
+
+        configService.saveFromAdmin(Map.of(
+                "zalo", Map.of("enabled", true, "mode", "PERSONAL_QR", "adminChatIds", "z-gate-adm"),
+                "telegram", Map.of("enabled", false),
+                "discord", Map.of("enabled", false),
+                "notifyAdminNewOrder", true,
+                "notifyAdminPaid", true
+        ));
+        try {
+            final String onlineCode = onlineOrder.code;
+            final String codCode = codOrder.code;
+
+            // 1. Unpaid online-gateway order must NOT dispatch NEW_ORDER to admin bot
+            dispatcher.onOrderPlaced(new OrderEvents.OrderPlaced(onlineOrder));
+            assertFalse(outboxJobs.findAll().stream().anyMatch(j ->
+                    "NEW_ORDER".equals(j.kind) && j.text != null && j.text.contains(onlineCode)));
+
+            // 2. COD order DOES dispatch NEW_ORDER immediately
+            dispatcher.onOrderPlaced(new OrderEvents.OrderPlaced(codOrder));
+            assertTrue(outboxJobs.findAll().stream().anyMatch(j ->
+                    "NEW_ORDER".equals(j.kind) && j.text != null && j.text.contains(codCode)));
+
+            // 3. Online-gateway order DOES dispatch PAYMENT_CONFIRMED once gateway confirms payment
+            var res = paymentConfirm.applyGateway("ZALOPAY", "ZP-GATE-1001", onlineCode, onlineOrder.total, "{}", Enums.PaymentMethod.ZALOPAY);
+            assertEquals(PaymentConfirmationService.Result.APPLIED, res);
+            assertTrue(outboxJobs.findAll().stream().anyMatch(j ->
+                    "PAYMENT_CONFIRMED".equals(j.kind) && j.text != null && j.text.contains(onlineCode)));
+        } finally {
+            configService.saveFromAdmin(Map.of("zalo", Map.of("enabled", false)));
+        }
     }
 }

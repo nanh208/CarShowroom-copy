@@ -15,6 +15,7 @@ public class AuctionService {
     private final AuctionRepo auctions; private final BidRepo bids; private final OrderService orders;
     private final AuctionProxyBidRepo proxies;
     private final NotifyService notify;
+    @org.springframework.beans.factory.annotation.Autowired(required = false) private org.springframework.context.ApplicationEventPublisher events;
     public AuctionService(AuctionRepo auctions, BidRepo bids, OrderService orders, NotifyService notify, AuctionProxyBidRepo proxies) {
         this.notify = notify;
         this.auctions = auctions; this.bids = bids; this.orders = orders; this.proxies = proxies;
@@ -34,7 +35,10 @@ public class AuctionService {
         if (a.endTime != null && a.endTime.minusMinutes(2).isBefore(LocalDateTime.now())) a.endTime = a.endTime.plusMinutes(2);
         auctions.save(a);
         previousTop.filter(t -> !t.user.id.equals(user.id))
-                .ifPresent(t -> notify.send(t.user, "AUCTION", "Bạn đã bị trả giá cao hơn", a.title + ": giá mới " + String.format("%,d", amount) + "đ. Đặt giá lại để giữ vị trí dẫn đầu.", "/auctions/" + a.id));
+                .ifPresent(t -> {
+                    notify.send(t.user, "AUCTION", "Bạn đã bị trả giá cao hơn", a.title + ": giá mới " + String.format("%,d", amount) + "đ. Đặt giá lại để giữ vị trí dẫn đầu.", "/auctions/" + a.id);
+                    if (events != null) events.publishEvent(new OrderEvents.AuctionOutbid(a, t.user, amount));
+                });
         return bids.save(b);
     }
 
@@ -130,6 +134,7 @@ public class AuctionService {
             a.orderCode = orders.auctionOrder(top.user, a.title, top.amount,
                     "Thắng đấu giá phiên #" + a.id + ". Vui lòng đặt cọc 10% trong 48 giờ.").code;
             notify.send(top.user, "AUCTION", "Chúc mừng! Bạn đã thắng đấu giá", a.title + " — vui lòng đặt cọc 10% trong 48 giờ.", "/orders/" + a.orderCode);
+            if (events != null) events.publishEvent(new OrderEvents.AuctionWon(a, top.user, a.orderCode, top.amount));
         });
         a.finalized = true;
         return auctions.save(a);

@@ -704,6 +704,13 @@ CREATE TABLE `users` (
   `garage_slug` VARCHAR(64),
   `garage_title` VARCHAR(120),
   `garage_public` TINYINT(1),
+  `email_verified` TINYINT(1),
+  `token_version` INT,
+  `base_salary` BIGINT,
+  `hourly_rate` BIGINT,
+  `meal_allowance` BIGINT,
+  `standard_work_days` INT,
+  `default_shift` VARCHAR(32),
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_users_1` (`email`),
   UNIQUE KEY `uk_users_2` (`garage_slug`),
@@ -1115,6 +1122,90 @@ CREATE TABLE `customer_order_timeline` (
   `timeline` DATETIME(6),
   `timeline_key` VARCHAR(255) NOT NULL,
   PRIMARY KEY (`customer_order_id`, `timeline_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `staff_attendance`;
+CREATE TABLE `staff_attendance` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `staff_id` BIGINT,
+  `staff_name` VARCHAR(255),
+  `staff_code` VARCHAR(255),
+  `role` VARCHAR(64),
+  `work_date` DATE,
+  `shift_type` VARCHAR(32),
+  `work_mode` VARCHAR(32),
+  `check_in_at` DATETIME(6),
+  `check_out_at` DATETIME(6),
+  `worked_minutes` INT,
+  `overtime_minutes` INT,
+  `late_minutes` INT,
+  `early_leave_minutes` INT,
+  `work_units` DOUBLE,
+  `status` VARCHAR(32),
+  `check_in_ip` VARCHAR(128),
+  `note` VARCHAR(500),
+  `checkout_note` VARCHAR(500),
+  `adjusted_by` VARCHAR(255),
+  `created_at` DATETIME(6),
+  PRIMARY KEY (`id`),
+  KEY `idx_staff_attendance_staff_date` (`staff_id`, `work_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `staff_bonus_penalty`;
+CREATE TABLE `staff_bonus_penalty` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `staff_id` BIGINT,
+  `staff_name` VARCHAR(255),
+  `period_month` VARCHAR(16),
+  `kind` VARCHAR(32),
+  `category` VARCHAR(64),
+  `amount` BIGINT NOT NULL,
+  `reason` VARCHAR(1000),
+  `created_by` VARCHAR(255),
+  `created_at` DATETIME(6),
+  PRIMARY KEY (`id`),
+  KEY `idx_staff_bp_staff_month` (`staff_id`, `period_month`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `staff_payrolls`;
+CREATE TABLE `staff_payrolls` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(64),
+  `period_month` VARCHAR(16),
+  `staff_id` BIGINT,
+  `staff_name` VARCHAR(255),
+  `staff_code` VARCHAR(255),
+  `department` VARCHAR(255),
+  `role` VARCHAR(64),
+  `standard_days` INT NOT NULL,
+  `worked_days` DOUBLE NOT NULL,
+  `worked_hours` DOUBLE NOT NULL,
+  `overtime_hours` DOUBLE NOT NULL,
+  `late_count` INT NOT NULL,
+  `late_minutes` INT NOT NULL,
+  `monthly_sales` BIGINT NOT NULL,
+  `sales_target` BIGINT NOT NULL,
+  `base_salary_config` BIGINT NOT NULL,
+  `prorated_base_salary` BIGINT NOT NULL,
+  `overtime_pay` BIGINT NOT NULL,
+  `allowance_amount` BIGINT NOT NULL,
+  `attendance_bonus` BIGINT NOT NULL,
+  `kpi_bonus` BIGINT NOT NULL,
+  `commission_amount` BIGINT NOT NULL,
+  `manual_bonus` BIGINT NOT NULL,
+  `late_penalty` BIGINT NOT NULL,
+  `manual_penalty` BIGINT NOT NULL,
+  `debt_deduction` BIGINT NOT NULL,
+  `net_salary` BIGINT NOT NULL,
+  `status` VARCHAR(32),
+  `payment_method` VARCHAR(64),
+  `paid_at` DATETIME(6),
+  `paid_by` VARCHAR(255),
+  `note` VARCHAR(1000),
+  `created_at` DATETIME(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_staff_payrolls_code` (`code`),
+  KEY `idx_staff_payrolls_month` (`period_month`, `staff_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Foreign Keys

@@ -8,6 +8,8 @@ import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
 import java.net.URI;
@@ -45,6 +47,7 @@ public class DiscordBotClient implements ChannelAdapter {
     private volatile ScheduledExecutorService heartbeatExec;
     private volatile Long lastSeq;
     private volatile String botUserId = "";
+    private volatile String applicationId = "";
     private volatile String lastError = "";
     private volatile LocalDateTime lastActivity;
     private volatile int intents = FULL_INTENTS;
@@ -60,6 +63,10 @@ public class DiscordBotClient implements ChannelAdapter {
     @PostConstruct
     public void init() {
         configService.addReloadListener(this::reload);
+    }
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void onReady() {
         reload();
     }
 
@@ -193,11 +200,16 @@ public class DiscordBotClient implements ChannelAdapter {
                 JsonNode d = root.path("d");
                 if ("READY".equals(t)) {
                     botUserId = d.path("user").path("id").asText(botUserId);
+                    String appId = d.path("application").path("id").asText(applicationId);
+                    applicationId = appId;
                     String name = d.path("user").path("username").asText("");
                     if (!name.isBlank()) configService.updateBotName("DISCORD", "@" + name);
                     lastError = intents == BASE_INTENTS
                             ? "Đã kết nối (nên bật Message Content Intent trong Discord Developer Portal để đọc lệnh text trong kênh)."
                             : "";
+                    if (appId != null && !appId.isBlank()) {
+                        workers.execute(() -> registerSlashCommands(token, appId));
+                    }
                 } else if ("MESSAGE_CREATE".equals(t)) {
                     handleMessageCreate(token, d);
                 } else if ("INTERACTION_CREATE".equals(t)) {
@@ -258,24 +270,54 @@ public class DiscordBotClient implements ChannelAdapter {
         sendToChannel(token, channelId, reply);
     }
 
+    private void registerSlashCommands(String token, String appId) {
+        try {
+            List<Map<String, Object>> cmds = List.of(
+                    Map.of("name", "help", "description", "Xem hướng dẫn & danh sách lệnh ARES Toys"),
+                    Map.of("name", "id", "description", "Lấy Discord ID để liên kết tài khoản ARES"),
+                    Map.of("name", "tra", "description", "Tra cứu đơn hàng theo mã",
+                            "options", List.of(Map.of("name", "ma_don", "description", "Mã đơn hàng (VD: TS20260405001)", "type", 3, "required", true))),
+                    Map.of("name", "hotro", "description", "Gửi phiếu hỗ trợ tới CSKH ARES",
+                            "options", List.of(Map.of("name", "noi_dung", "description", "Nội dung cần hỗ trợ", "type", 3, "required", true))),
+                    Map.of("name", "doncho", "description", "[Admin] Danh sách đơn hàng đang chờ duyệt"),
+                    Map.of("name", "doitra", "description", "[Admin] Danh sách yêu cầu đổi trả / hoàn tiền"),
+                    Map.of("name", "ticket", "description", "[Admin] Phiếu hỗ trợ khách hàng đang mở"),
+                    Map.of("name", "kho", "description", "[Admin] Kiểm tra sản phẩm tồn kho thấp"),
+                    Map.of("name", "stats", "description", "[Admin] Báo cáo tổng quan & doanh thu hôm nay")
+            );
+            rest("PUT", "/applications/" + appId + "/commands", token, cmds);
+        } catch (Exception ignored) {}
+    }
+
     private void handleInteraction(String token, JsonNode d) {
-        if (d.path("type").asInt(0) != 3) return; // Message Component button click
+        int type = d.path("type").asInt(0);
+        if (type != 2 && type != 3) return;
         String interactionId = d.path("id").asText("");
         String interactionToken = d.path("token").asText("");
-        String customId = d.path("data").path("custom_id").asText("");
         String channelId = d.path("channel_id").asText("");
         JsonNode userNode = d.path("member").path("user").isMissingNode() ? d.path("user") : d.path("member").path("user");
         String userId = userNode.path("id").asText("");
         String username = userNode.path("username").asText(userId);
         lastActivity = LocalDateTime.now();
 
-        BotReply reply = router.handle(new IncomingBotMessage("DISCORD", channelId, userId, username, "", customId, false));
+        BotReply reply;
+        int respType = 4;
+        if (type == 2) {
+            String name = d.path("data").path("name").asText("");
+            StringBuilder cmd = new StringBuilder("/").append(name);
+            JsonNode opts = d.path("data").path("options");
+            if (opts.isArray() && !opts.isEmpty()) {
+                String arg = opts.get(0).path("value").asText("").trim();
+                if (!arg.isBlank()) cmd.append(" ").append(arg);
+            }
+            reply = router.handle(new IncomingBotMessage("DISCORD", channelId, userId, username, cmd.toString(), null, false));
+        } else {
+            String customId = d.path("data").path("custom_id").asText("");
+            reply = router.handle(new IncomingBotMessage("DISCORD", channelId, userId, username, "", customId, false));
+            respType = (customId.startsWith("ORD:") || customId.startsWith("RET:")) ? 7 : 4;
+        }
         try {
-            Map<String, Object> msgData = new LinkedHashMap<>();
-            msgData.put("content", trimDiscord(reply.text()));
-            List<Map<String, Object>> comps = buttonComponents(reply.buttons());
-            msgData.put("components", comps);
-            int respType = customId.startsWith("ORD:") ? 7 : 4; // 7 updates existing card in-place
+            Map<String, Object> msgData = buildDiscordPayload(reply, respType == 7);
             rest("POST", "/interactions/" + interactionId + "/" + interactionToken + "/callback",
                     token, Map.of("type", respType, "data", msgData));
         } catch (Exception e) {
@@ -319,10 +361,7 @@ public class DiscordBotClient implements ChannelAdapter {
 
     private boolean sendToChannel(String token, String channelId, BotReply reply) {
         try {
-            Map<String, Object> body = new LinkedHashMap<>();
-            body.put("content", trimDiscord(reply.text()));
-            List<Map<String, Object>> comps = buttonComponents(reply.buttons());
-            if (!comps.isEmpty()) body.put("components", comps);
+            Map<String, Object> body = buildDiscordPayload(reply, false);
             HttpResponse<String> r = rest("POST", "/channels/" + channelId + "/messages", token, body);
             if (r.statusCode() >= 200 && r.statusCode() < 300) {
                 lastError = "";
@@ -334,6 +373,41 @@ public class DiscordBotClient implements ChannelAdapter {
             lastError = e.getMessage();
             return false;
         }
+    }
+
+    private Map<String, Object> buildDiscordPayload(BotReply reply, boolean includeEmptyComponents) {
+        Map<String, Object> embed = new LinkedHashMap<>();
+        embed.put("description", trimEmbed(reply.text()));
+        embed.put("color", resolveEmbedColor(reply.actionTaken()));
+        if (reply.imageUrl() != null && reply.imageUrl().startsWith("http")) {
+            embed.put("thumbnail", Map.of("url", reply.imageUrl()));
+        }
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("content", "");
+        body.put("embeds", List.of(embed));
+        List<Map<String, Object>> comps = buttonComponents(reply.buttons());
+        if (!comps.isEmpty() || includeEmptyComponents) {
+            body.put("components", comps);
+        }
+        return body;
+    }
+
+    private int resolveEmbedColor(String actionTaken) {
+        String a = actionTaken == null ? "" : actionTaken.toUpperCase(Locale.ROOT);
+        if (a.contains("CONFIRM") || a.contains("PAID") || a.contains("APPROVE")
+                || a.contains("REFUND") || a.contains("RESTOCK") || a.contains("COMPLETE") || a.contains("WON")) {
+            return 0x22c55e;
+        }
+        if (a.contains("CANCEL") || a.contains("REJECT") || a.contains("DROP")
+                || a.contains("OUTBID") || a.contains("LOW_STOCK")) {
+            return 0xef4444;
+        }
+        return 0x38bdf8;
+    }
+
+    private static String trimEmbed(String s) {
+        if (s == null) return "";
+        return s.length() > 3950 ? s.substring(0, 3950) : s;
     }
 
     private List<Map<String, Object>> buttonComponents(List<ActionButton> buttons) {
@@ -361,7 +435,7 @@ public class DiscordBotClient implements ChannelAdapter {
         if ("GET".equals(method)) {
             b.GET();
         } else {
-            b.POST(HttpRequest.BodyPublishers.ofString(body == null ? "{}" : json.writeValueAsString(body)));
+            b.method(method, HttpRequest.BodyPublishers.ofString(body == null ? "{}" : json.writeValueAsString(body)));
         }
         return http.send(b.build(), HttpResponse.BodyHandlers.ofString());
     }

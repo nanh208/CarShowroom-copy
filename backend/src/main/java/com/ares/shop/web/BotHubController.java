@@ -2,12 +2,15 @@ package com.ares.shop.web;
 
 import com.ares.shop.model.BotChannelLink;
 import com.ares.shop.model.BotMessageLog;
+import com.ares.shop.model.BotOutboxJob;
 import com.ares.shop.model.User;
 import com.ares.shop.repo.BotChannelLinkRepo;
 import com.ares.shop.repo.BotMessageLogRepo;
+import com.ares.shop.repo.BotOutboxJobRepo;
 import com.ares.shop.service.bot.*;
 import com.ares.shop.service.bot.BotHubTypes.*;
 import com.fasterxml.jackson.databind.JsonNode;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,6 +25,7 @@ public class BotHubController {
     private final ZaloBotClient zalo;
     private final BotChannelLinkRepo links;
     private final BotMessageLogRepo botLogs;
+    @Autowired(required = false) private BotOutboxJobRepo outbox;
 
     public BotHubController(BotConfigService configService,
                             BotCommandRouter router,
@@ -73,7 +77,12 @@ public class BotHubController {
             return Map.of("ok", true, "handled", false, "reply", "");
         }
         BotReply reply = zalo.handlePersonalEvent(body);
-        return Map.of("ok", true, "handled", reply != null, "reply", reply == null ? "" : ZaloBotClient.formatZaloText(reply));
+        return Map.of(
+                "ok", true,
+                "handled", reply != null,
+                "reply", reply == null ? "" : ZaloBotClient.formatZaloText(reply),
+                "imageUrl", reply == null || reply.imageUrl() == null ? "" : reply.imageUrl()
+        );
     }
 
     // ===== Customer & Staff Self-Linking =====
@@ -92,6 +101,21 @@ public class BotHubController {
     @PostMapping("/api/account/bot-links/code")
     public Map<String, Object> generateLinkCode() {
         return configService.createPairingCode(Current.user());
+    }
+
+    @PutMapping("/api/account/bot-links/{id}/prefs")
+    public Map<String, Object> updateMyLinkPrefs(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        User u = Current.user();
+        BotChannelLink link = links.findById(id)
+                .filter(l -> l.user != null && l.user.id.equals(u.id))
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy liên kết"));
+        if (body != null) {
+            if (body.containsKey("notifyOrders")) link.notifyOrders = boolVal(body.get("notifyOrders"), true);
+            if (body.containsKey("notifyAuctions")) link.notifyAuctions = boolVal(body.get("notifyAuctions"), true);
+            if (body.containsKey("notifyAlerts")) link.notifyAlerts = boolVal(body.get("notifyAlerts"), true);
+            links.save(link);
+        }
+        return linkView(link);
     }
 
     @DeleteMapping("/api/account/bot-links/{id}")
@@ -167,8 +191,45 @@ public class BotHubController {
     }
 
     @GetMapping("/api/admin/bots/logs")
-    public List<BotMessageLog> logs() {
-        return botLogs.findTop100ByOrderByCreatedAtDesc();
+    public List<BotMessageLog> logs(@RequestParam(required = false) String platform,
+                                    @RequestParam(required = false) String role,
+                                    @RequestParam(required = false) String q) {
+        String pf = platform == null ? "" : platform.trim().toUpperCase(Locale.ROOT);
+        String rl = role == null ? "" : role.trim().toUpperCase(Locale.ROOT);
+        String kw = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
+        return botLogs.findTop100ByOrderByCreatedAtDesc().stream()
+                .filter(m -> pf.isBlank() || pf.equalsIgnoreCase(m.platform))
+                .filter(m -> rl.isBlank() || rl.equalsIgnoreCase(m.actorRole))
+                .filter(m -> kw.isBlank()
+                        || (m.messageText != null && m.messageText.toLowerCase(Locale.ROOT).contains(kw))
+                        || (m.senderName != null && m.senderName.toLowerCase(Locale.ROOT).contains(kw))
+                        || (m.chatId != null && m.chatId.toLowerCase(Locale.ROOT).contains(kw))
+                        || (m.actionTaken != null && m.actionTaken.toLowerCase(Locale.ROOT).contains(kw)))
+                .toList();
+    }
+
+    @GetMapping("/api/admin/bots/outbox")
+    public Map<String, Object> outboxList() {
+        if (outbox == null) {
+            return Map.of("jobs", List.of(), "pending", 0, "failed", 0, "sent", 0);
+        }
+        List<BotOutboxJob> jobs = outbox.findTop100ByOrderByCreatedAtDesc();
+        return Map.of(
+                "jobs", jobs,
+                "pending", outbox.countByStatus("PENDING"),
+                "failed", outbox.countByStatus("FAILED"),
+                "sent", outbox.countByStatus("SENT")
+        );
+    }
+
+    @PostMapping("/api/admin/bots/outbox/{id}/retry")
+    public Map<String, Object> retryOutbox(@PathVariable Long id) {
+        return dispatcher.retryJob(id);
+    }
+
+    @PostMapping("/api/admin/bots/digest/send")
+    public Map<String, Object> sendDigestNow() {
+        return dispatcher.sendDailyDigestNow();
     }
 
     private Map<String, Object> linkView(BotChannelLink l) {
@@ -179,6 +240,9 @@ public class BotHubController {
         m.put("chatId", l.chatId);
         m.put("externalName", l.externalName);
         m.put("linkedAt", l.linkedAt);
+        m.put("notifyOrders", l.notifyOrders == null || l.notifyOrders);
+        m.put("notifyAuctions", l.notifyAuctions == null || l.notifyAuctions);
+        m.put("notifyAlerts", l.notifyAlerts == null || l.notifyAlerts);
         if (l.user != null) {
             m.put("userId", l.user.id);
             m.put("userEmail", l.user.email);
@@ -186,5 +250,11 @@ public class BotHubController {
             m.put("userRole", l.user.role.name());
         }
         return m;
+    }
+
+    private static boolean boolVal(Object v, boolean def) {
+        if (v instanceof Boolean b) return b;
+        if (v == null) return def;
+        return Boolean.parseBoolean(String.valueOf(v));
     }
 }

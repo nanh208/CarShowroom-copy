@@ -2,10 +2,13 @@ package com.ares.shop.service.payment;
 
 import com.ares.shop.model.CustomerOrder;
 import com.ares.shop.model.Enums;
+import com.ares.shop.repo.OrderRepo;
 import com.ares.shop.service.MoMoService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -23,7 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class GatewayReconciliationService {
     private static final Logger log = LoggerFactory.getLogger(GatewayReconciliationService.class);
-    private static final Duration COOLDOWN = Duration.ofSeconds(5);
+    private static final Duration COOLDOWN = Duration.ofSeconds(3);
 
     private final ZaloPaySandboxService zaloPaySandbox;
     private final MoMoService moMo;
@@ -31,6 +34,7 @@ public class GatewayReconciliationService {
     private final PaymentConfirmationService confirm;
     private final boolean enabled;
     private final Map<String, Instant> lastChecked = new ConcurrentHashMap<>();
+    @Autowired(required = false) private OrderRepo orderRepo;
 
     public GatewayReconciliationService(ZaloPaySandboxService zaloPaySandbox,
                                         MoMoService moMo,
@@ -101,6 +105,24 @@ public class GatewayReconciliationService {
             log.warn("Auto-reconcile skipped for {}: {}", o.code, e.getMessage());
         }
         return o;
+    }
+
+    @Scheduled(fixedDelay = 8_000)
+    public void pollPendingGatewayOrders() {
+        if (!enabled || orderRepo == null) return;
+        try {
+            List<CustomerOrder> pending = orderRepo.findPendingGatewayOrders(LocalDateTime.now().minusHours(24));
+            int count = 0;
+            for (CustomerOrder o : pending) {
+                if (count >= 10) break;
+                count++;
+                try {
+                    reconcileIfPending(o);
+                } catch (Exception ignored) {}
+            }
+        } catch (Exception e) {
+            log.warn("Background gateway reconciliation skipped: {}", e.getMessage());
+        }
     }
 
     public List<CustomerOrder> reconcileList(List<CustomerOrder> list) {

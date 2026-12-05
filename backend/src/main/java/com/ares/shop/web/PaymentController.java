@@ -92,7 +92,7 @@ public class PaymentController {
         String main = normalizeOrigin(frontend);
         if (!main.isEmpty()) set.add(main);
         if ("http://localhost:5173".equals(main)) {
-            set.addAll(List.of("http://localhost:4173", "http://localhost:5174",
+            set.addAll(List.of("http://127.0.0.1:5173", "http://localhost:4173", "http://localhost:5174",
                     "http://localhost:5176", "http://localhost:5177"));
         }
         if (extraOrigins != null) {
@@ -159,7 +159,8 @@ public class PaymentController {
     private ResponseEntity<Void> redirectToOrderPage(String code, String gw, String payStatus) {
         String cleanCode = code == null ? "" : code.trim().toUpperCase(Locale.ROOT);
         String url = originFor(cleanCode) + "/orders/" + enc(cleanCode)
-                + "?gw=" + enc(gw) + "&pay_status=" + enc(payStatus);
+                + "?gw=" + enc(gw) + "&pay_status=" + enc(payStatus)
+                + ("success".equalsIgnoreCase(payStatus) ? "&auto_home=1" : "");
         return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(url)).build();
     }
 

@@ -24,6 +24,8 @@ public class DataSeeder implements CommandLineRunner {
     private final OrderService orderService; private final OrderRepo orders; private final TicketRepo tickets; private final AddressRepo addresses;
     @org.springframework.beans.factory.annotation.Autowired private com.ares.shop.repo.PosShiftRepo posShifts;
     @org.springframework.beans.factory.annotation.Autowired private com.ares.shop.repo.StaffCommissionTxRepo commissionTxRepo;
+    @org.springframework.beans.factory.annotation.Autowired private com.ares.shop.repo.StaffAttendanceRepo staffAttendanceRepo;
+    @org.springframework.beans.factory.annotation.Autowired private com.ares.shop.repo.StaffBonusPenaltyRepo staffBonusPenaltyRepo;
 
     public DataSeeder(UserRepo users, BrandRepo brands, ProductRepo products, ReviewRepo reviews, PromotionRepo promos, AuctionRepo auctions,
                       PasswordEncoder enc, CategoryRepo categories, VariantRepo variants, FlashSaleRepo flash, BannerRepo banners,
@@ -687,17 +689,33 @@ public class DataSeeder implements CommandLineRunner {
                 u.monthlySalesTarget = 100_000_000L;
                 changed = true;
             }
+            if (u.baseSalary == null || u.baseSalary <= 8_000_000L) {
+                u.baseSalary = 15_000_000L;
+                u.hourlyRate = 75_000L;
+                u.mealAllowance = 1_200_000L;
+                u.standardWorkDays = 26;
+                changed = true;
+            }
             if (changed) users.save(u);
         });
 
         users.findByEmailIgnoreCase("staff@ares.vn").ifPresent(u -> {
+            boolean ch = false;
             if (u.staffCode == null) {
                 u.staffCode = "NV-001";
                 u.department = "Thu ngân & Bán hàng tại quầy";
                 u.commissionRate = 3.0;
                 u.monthlySalesTarget = 60_000_000L;
-                users.save(u);
+                ch = true;
             }
+            if (u.baseSalary == null) {
+                u.baseSalary = 8_500_000L;
+                u.hourlyRate = 45_000L;
+                u.mealAllowance = 750_000L;
+                u.standardWorkDays = 26;
+                ch = true;
+            }
+            if (ch) users.save(u);
         });
 
         if (!users.existsByEmailIgnoreCase("ngan.cashier@ares.vn")) {
@@ -814,6 +832,56 @@ public class DataSeeder implements CommandLineRunner {
                 i2.image = p2.images != null && !p2.images.isEmpty() ? p2.images.get(0) : "";
                 o2.items.add(i2);
                 orders.save(o2);
+            }
+        }
+
+        // Seed lịch sử chấm công các ngày trước hôm nay (không seed ngày hôm nay để cổng chấm công bắt buộc luôn hoạt động)
+        if (staffAttendanceRepo != null && staffAttendanceRepo.count() == 0) {
+            LocalDate today = com.ares.shop.service.AttendancePayrollService.todayVn();
+            List<User> hrUsers = new ArrayList<>();
+            users.findByEmailIgnoreCase("admin@ares.vn").ifPresent(hrUsers::add);
+            users.findByEmailIgnoreCase("staff@ares.vn").ifPresent(hrUsers::add);
+            for (User u : hrUsers) {
+                for (int d = 1; d <= 5; d++) {
+                    LocalDate day = today.minusDays(d);
+                    if (day.getMonthValue() != today.getMonthValue() && today.getDayOfMonth() > 1) {
+                        continue;
+                    }
+                    com.ares.shop.model.StaffAttendance att = new com.ares.shop.model.StaffAttendance();
+                    att.staffId = u.id;
+                    att.staffName = u.fullName;
+                    att.staffCode = u.staffCode != null ? u.staffCode : ("NV-" + u.id);
+                    att.role = u.role != null ? u.role.name() : "STAFF";
+                    att.workDate = day;
+                    att.shiftType = "FULL_DAY";
+                    att.workMode = u.role == Enums.Role.ADMIN ? "ONLINE_SUPPORT" : "SHOWROOM";
+                    int late = (d == 2 && u.role == Enums.Role.STAFF) ? 15 : 0;
+                    int ot = (d == 1) ? 60 : 0;
+                    att.checkInAt = day.atTime(8, late);
+                    att.checkOutAt = day.atTime(17 + (ot > 0 ? 1 : 0), 30);
+                    att.lateMinutes = late;
+                    att.overtimeMinutes = ot;
+                    att.workedMinutes = 480 + ot;
+                    att.workUnits = 1.0;
+                    att.status = late > 0 ? "LATE" : "COMPLETED";
+                    att.note = late > 0 ? "Kẹt xe đầu giờ" : "Đủ công ca hành chính";
+                    staffAttendanceRepo.save(att);
+                }
+            }
+            if (staffBonusPenaltyRepo != null && staffBonusPenaltyRepo.count() == 0) {
+                String ym = java.time.YearMonth.from(today).toString();
+                users.findByEmailIgnoreCase("staff@ares.vn").ifPresent(staff -> {
+                    com.ares.shop.model.StaffBonusPenalty bp = new com.ares.shop.model.StaffBonusPenalty();
+                    bp.staffId = staff.id;
+                    bp.staffName = staff.fullName;
+                    bp.periodMonth = ym;
+                    bp.kind = "BONUS";
+                    bp.category = "SPOT_BONUS";
+                    bp.amount = 300_000L;
+                    bp.reason = "Thưởng nóng hỗ trợ khách chốt đơn tại quầy";
+                    bp.createdBy = "Hệ thống";
+                    staffBonusPenaltyRepo.save(bp);
+                });
             }
         }
     }

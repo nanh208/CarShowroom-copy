@@ -869,7 +869,12 @@ CREATE TABLE dbo.[users] (
   [totp_secret] NVARCHAR(255) NULL,
   [vip_card_number] NVARCHAR(255) NULL,
   [email_verified] BIT NULL,
-  [token_version] INT NULL
+  [token_version] INT NULL,
+  [base_salary] BIGINT NULL,
+  [hourly_rate] BIGINT NULL,
+  [meal_allowance] BIGINT NULL,
+  [standard_work_days] INT NULL,
+  [default_shift] NVARCHAR(32) NULL
 );
 
 CREATE TABLE dbo.[warehouse_stock] (
@@ -906,6 +911,80 @@ CREATE TABLE dbo.[workshop_bookings] (
   [technician_note] NVARCHAR(1500) NULL,
   [updated_at] DATETIME2(6) NULL,
   [user_id] BIGINT NULL
+);
+
+CREATE TABLE dbo.[staff_attendance] (
+  [id] BIGINT IDENTITY(1,1) NOT NULL,
+  [adjusted_by] NVARCHAR(255) NULL,
+  [check_in_at] DATETIME2(6) NULL,
+  [check_in_ip] NVARCHAR(255) NULL,
+  [check_out_at] DATETIME2(6) NULL,
+  [checkout_note] NVARCHAR(500) NULL,
+  [created_at] DATETIME2(6) NULL,
+  [early_leave_minutes] INT NULL,
+  [late_minutes] INT NULL,
+  [note] NVARCHAR(500) NULL,
+  [overtime_minutes] INT NULL,
+  [role] NVARCHAR(255) NULL,
+  [shift_type] NVARCHAR(255) NULL,
+  [staff_code] NVARCHAR(255) NULL,
+  [staff_id] BIGINT NULL,
+  [staff_name] NVARCHAR(255) NULL,
+  [status] NVARCHAR(255) NULL,
+  [work_date] DATE NULL,
+  [work_mode] NVARCHAR(255) NULL,
+  [work_units] FLOAT NULL,
+  [worked_minutes] INT NULL
+);
+
+CREATE TABLE dbo.[staff_bonus_penalty] (
+  [id] BIGINT IDENTITY(1,1) NOT NULL,
+  [amount] BIGINT NOT NULL,
+  [category] NVARCHAR(255) NULL,
+  [created_at] DATETIME2(6) NULL,
+  [created_by] NVARCHAR(255) NULL,
+  [kind] NVARCHAR(255) NULL,
+  [period_month] NVARCHAR(255) NULL,
+  [reason] NVARCHAR(1000) NULL,
+  [staff_id] BIGINT NULL,
+  [staff_name] NVARCHAR(255) NULL
+);
+
+CREATE TABLE dbo.[staff_payrolls] (
+  [id] BIGINT IDENTITY(1,1) NOT NULL,
+  [allowance_amount] BIGINT NOT NULL,
+  [attendance_bonus] BIGINT NOT NULL,
+  [base_salary_config] BIGINT NOT NULL,
+  [code] NVARCHAR(255) NULL,
+  [commission_amount] BIGINT NOT NULL,
+  [created_at] DATETIME2(6) NULL,
+  [debt_deduction] BIGINT NOT NULL,
+  [department] NVARCHAR(255) NULL,
+  [kpi_bonus] BIGINT NOT NULL,
+  [late_count] INT NOT NULL,
+  [late_minutes] INT NOT NULL,
+  [late_penalty] BIGINT NOT NULL,
+  [manual_bonus] BIGINT NOT NULL,
+  [manual_penalty] BIGINT NOT NULL,
+  [monthly_sales] BIGINT NOT NULL,
+  [net_salary] BIGINT NOT NULL,
+  [note] NVARCHAR(1000) NULL,
+  [overtime_hours] FLOAT NOT NULL,
+  [overtime_pay] BIGINT NOT NULL,
+  [paid_at] DATETIME2(6) NULL,
+  [paid_by] NVARCHAR(255) NULL,
+  [payment_method] NVARCHAR(255) NULL,
+  [period_month] NVARCHAR(255) NULL,
+  [prorated_base_salary] BIGINT NOT NULL,
+  [role] NVARCHAR(255) NULL,
+  [sales_target] BIGINT NOT NULL,
+  [staff_code] NVARCHAR(255) NULL,
+  [staff_id] BIGINT NULL,
+  [staff_name] NVARCHAR(255) NULL,
+  [standard_days] INT NOT NULL,
+  [status] NVARCHAR(255) NULL,
+  [worked_days] FLOAT NOT NULL,
+  [worked_hours] FLOAT NOT NULL
 );
 
 ALTER TABLE dbo.[abandoned_cart] ADD CONSTRAINT [PK__abandone__3213E83F1696E998] PRIMARY KEY CLUSTERED ([id]);
@@ -968,6 +1047,13 @@ ALTER TABLE dbo.[review_vote] ADD CONSTRAINT [PK__review_v__3213E83F9C671900] PR
 ALTER TABLE dbo.[saved_cart] ADD CONSTRAINT [PK__saved_ca__3213E83F25933B27] PRIMARY KEY CLUSTERED ([id]);
 ALTER TABLE dbo.[staff_commission_tx] ADD CONSTRAINT [PK__staff_co__3213E83F4172D0B4] PRIMARY KEY CLUSTERED ([id]);
 ALTER TABLE dbo.[staff_debts] ADD CONSTRAINT [PK__staff_de__3213E83FFA606A69] PRIMARY KEY CLUSTERED ([id]);
+ALTER TABLE dbo.[staff_attendance] ADD CONSTRAINT [PK_staff_attendance] PRIMARY KEY CLUSTERED ([id]);
+ALTER TABLE dbo.[staff_bonus_penalty] ADD CONSTRAINT [PK_staff_bonus_penalty] PRIMARY KEY CLUSTERED ([id]);
+ALTER TABLE dbo.[staff_payrolls] ADD CONSTRAINT [PK_staff_payrolls] PRIMARY KEY CLUSTERED ([id]);
+CREATE UNIQUE INDEX [ux_staff_payrolls_code_notnull] ON dbo.[staff_payrolls] ([code]) WHERE ([code] IS NOT NULL);
+CREATE INDEX [idx_staff_attendance_staff_date] ON dbo.[staff_attendance] ([staff_id], [work_date]);
+CREATE INDEX [idx_staff_bp_staff_month] ON dbo.[staff_bonus_penalty] ([staff_id], [period_month]);
+CREATE INDEX [idx_staff_payrolls_month] ON dbo.[staff_payrolls] ([period_month], [staff_id]);
 ALTER TABLE dbo.[stock_movement] ADD CONSTRAINT [PK__stock_mo__3213E83F9B60F91E] PRIMARY KEY CLUSTERED ([id]);
 ALTER TABLE dbo.[stock_notify] ADD CONSTRAINT [PK__stock_no__3213E83F5BEA227D] PRIMARY KEY CLUSTERED ([id]);
 ALTER TABLE dbo.[subscriber] ADD CONSTRAINT [PK__subscrib__3213E83F3C0DF668] PRIMARY KEY CLUSTERED ([id]);

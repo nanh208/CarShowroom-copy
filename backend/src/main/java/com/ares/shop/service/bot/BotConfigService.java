@@ -106,6 +106,13 @@ public class BotConfigService {
         if (body.containsKey("notifyAdminPaid")) cur.notifyAdminPaid = asBool(body.get("notifyAdminPaid"), cur.notifyAdminPaid);
         if (body.containsKey("notifyAdminLowStock")) cur.notifyAdminLowStock = asBool(body.get("notifyAdminLowStock"), cur.notifyAdminLowStock);
         if (body.containsKey("notifyCustomerProgress")) cur.notifyCustomerProgress = asBool(body.get("notifyCustomerProgress"), cur.notifyCustomerProgress);
+        if (body.containsKey("notifyAdminReturn")) cur.notifyAdminReturn = asBool(body.get("notifyAdminReturn"), cur.notifyAdminReturn);
+        if (body.containsKey("notifyAdminTicket")) cur.notifyAdminTicket = asBool(body.get("notifyAdminTicket"), cur.notifyAdminTicket);
+        if (body.containsKey("notifyCustomerAuction")) cur.notifyCustomerAuction = asBool(body.get("notifyCustomerAuction"), cur.notifyCustomerAuction);
+        if (body.containsKey("notifyCustomerAlerts")) cur.notifyCustomerAlerts = asBool(body.get("notifyCustomerAlerts"), cur.notifyCustomerAlerts);
+        if (body.containsKey("dailyDigestEnabled")) cur.dailyDigestEnabled = asBool(body.get("dailyDigestEnabled"), cur.dailyDigestEnabled);
+        if (body.containsKey("dailyDigestHour")) cur.dailyDigestHour = asHour(body.get("dailyDigestHour"), cur.dailyDigestHour);
+        if (body.containsKey("alertZaloSessionDrop")) cur.alertZaloSessionDrop = asBool(body.get("alertZaloSessionDrop"), cur.alertZaloSessionDrop);
 
         saveRaw(cur);
         reloadListeners.forEach(r -> {
@@ -164,6 +171,15 @@ public class BotConfigService {
         return "true".equalsIgnoreCase(String.valueOf(v));
     }
 
+    private static int asHour(Object v, int def) {
+        try {
+            int h = v instanceof Number n ? n.intValue() : Integer.parseInt(String.valueOf(v).trim());
+            return Math.max(0, Math.min(23, h));
+        } catch (Exception e) {
+            return def;
+        }
+    }
+
     public Map<String, Object> maskedView() {
         BotHubConfig cfg = load();
         Map<String, Object> out = new LinkedHashMap<>();
@@ -177,6 +193,13 @@ public class BotConfigService {
         out.put("notifyAdminPaid", cfg.notifyAdminPaid);
         out.put("notifyAdminLowStock", cfg.notifyAdminLowStock);
         out.put("notifyCustomerProgress", cfg.notifyCustomerProgress);
+        out.put("notifyAdminReturn", cfg.notifyAdminReturn);
+        out.put("notifyAdminTicket", cfg.notifyAdminTicket);
+        out.put("notifyCustomerAuction", cfg.notifyCustomerAuction);
+        out.put("notifyCustomerAlerts", cfg.notifyCustomerAlerts);
+        out.put("dailyDigestEnabled", cfg.dailyDigestEnabled);
+        out.put("dailyDigestHour", cfg.dailyDigestHour);
+        out.put("alertZaloSessionDrop", cfg.alertZaloSessionDrop);
         return out;
     }
 
